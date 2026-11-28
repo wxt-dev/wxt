@@ -1,6 +1,11 @@
+import { consola } from 'consola';
+
 import { version } from '../version';
 import { isAliasedCommand } from './cli-utils';
 import cli from './commands';
+
+// Prevent consola from logging the timestamp
+consola.options.formatOptions.date = false;
 
 // Grab the command that we're trying to run
 cli.parse(process.argv, { run: false });
