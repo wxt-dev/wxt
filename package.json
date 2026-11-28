@@ -47,12 +47,12 @@
     "vite": "catalog:"
   },
   "engines": {
-    "bun": ">=1.4.4"
+    "bun": ">=1.4.5"
   },
   "packageManager": "bun@1.4.4",
   "catalog": {
     "@aklinker1/check": "^3.0.2",
-    "@types/bun": "^1.4.4",
+    "@types/bun": "^1.4.5",
     "@types/node": "^22",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
