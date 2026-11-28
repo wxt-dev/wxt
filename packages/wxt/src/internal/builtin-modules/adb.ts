@@ -1,5 +1,6 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
+
 import { defineWxtModule } from '../../modules';
 import { Wxt } from '../../types';
 
