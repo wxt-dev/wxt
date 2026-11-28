@@ -48,7 +48,8 @@
     "pre-commit": "./node_modules/.bin/nano-staged"
   },
   "nano-staged": {
-    "*": "oxfmt --no-error-on-unmatched-pattern"
+    "*": "oxfmt --no-error-on-unmatched-pattern",
+    "cspell.yml": "bun run cspell-order:format"
   },
   "engines": {
     "bun": ">=1.4.5"
