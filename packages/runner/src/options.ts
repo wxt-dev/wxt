@@ -1,4 +1,4 @@
-import { mkdtemp, open } from 'node:fs/promises';
+import { access, mkdtemp } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { styleText } from 'node:util';
@@ -232,11 +232,12 @@ function deduplicateArgs(
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await open(path, 'r');
+    await access(path);
     return true;
   } catch (err) {
-    // @ts-expect-error: Unknown error type
-    if (err?.code === 'ENOENT') return false;
+    if (err instanceof Error && 'code' in err && err.code === 'ENOENT') {
+      return false;
+    }
     throw err;
   }
 }
