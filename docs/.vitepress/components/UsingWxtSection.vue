@@ -25,15 +25,15 @@ const extensionEntries = _extensionEntries as Array<{
   edgeId?: string;
 }>;
 
-const chromeIds = extensionEntries.flatMap((e) =>
-  e.chromeId ? [e.chromeId] : [],
-);
+const chromeIds = extensionEntries
+  .filter((e) => e.chromeId)
+  .map((e) => e.chromeId!);
 const firefoxSlugs = [
   ...new Set(
-    extensionEntries.flatMap((e) => (e.firefoxSlug ? [e.firefoxSlug] : [])),
+    extensionEntries.filter((e) => e.firefoxSlug).map((e) => e.firefoxSlug!),
   ),
 ];
-const edgeIds = extensionEntries.flatMap((e) => (e.edgeId ? [e.edgeId] : []));
+const edgeIds = extensionEntries.filter((e) => e.edgeId).map((e) => e.edgeId!);
 
 const { data, isLoading } = useListExtensionDetails(
   chromeIds,
@@ -48,58 +48,53 @@ function addUtmSource(storeUrl: string): string {
 }
 
 const sortedExtensions = computed((): ListedExtension[] => {
-  if (!data.value) return [];
-
-  const chromeById = new Map(
-    (data.value.chrome ?? []).filter(Boolean).map((e) => [e.id, e]),
-  );
-  const firefoxBySlug = new Map(
-    (data.value.firefox ?? []).filter(Boolean).map((e) => [e.id, e]),
-  );
-  const edgeById = new Map(
-    (data.value.edge ?? []).filter(Boolean).map((e) => [e.id, e]),
-  );
-
   const results: ListedExtension[] = [];
 
-  for (const entry of extensionEntries) {
-    const chrome = entry.chromeId ? chromeById.get(entry.chromeId) : undefined;
-    const firefox = entry.firefoxSlug
-      ? firefoxBySlug.get(entry.firefoxSlug)
-      : undefined;
-    const edge = entry.edgeId ? edgeById.get(entry.edgeId) : undefined;
+  if (data.value) {
+    const chromeById = new Map(
+      (data.value.chrome ?? []).filter(Boolean).map((e) => [e.id, e]),
+    );
+    const firefoxBySlug = new Map(
+      (data.value.firefox ?? []).filter(Boolean).map((e) => [e.id, e]),
+    );
+    const edgeById = new Map(
+      (data.value.edge ?? []).filter(Boolean).map((e) => [e.id, e]),
+    );
 
-    if (!chrome && !firefox && !edge) continue;
+    for (const entry of extensionEntries) {
+      const chrome = chromeById.get(entry.chromeId ?? '');
+      const firefox = firefoxBySlug.get(entry.firefoxSlug ?? '');
+      const edge = edgeById.get(entry.edgeId ?? '');
+      const primary = chrome ?? firefox ?? edge;
 
-    const primary = chrome ?? firefox ?? edge!;
-    const users =
-      (chrome?.users ?? 0) + (firefox?.users ?? 0) + (edge?.users ?? 0);
-    const rating = chrome?.rating ?? firefox?.rating ?? edge?.rating;
+      if (primary) {
+        const users =
+          (chrome?.users ?? 0) + (firefox?.users ?? 0) + (edge?.users ?? 0);
+        const stores: StoreLink[] = [];
+        if (chrome) {
+          stores.push({ label: 'Chrome', url: addUtmSource(chrome.storeUrl) });
+        }
+        if (firefox) {
+          stores.push({
+            label: 'Firefox',
+            url: addUtmSource(firefox.storeUrl),
+          });
+        }
+        if (edge) {
+          stores.push({ label: 'Edge', url: addUtmSource(edge.storeUrl) });
+        }
 
-    const stores: StoreLink[] = [];
-    if (chrome) {
-      stores.push({ label: 'Chrome', url: addUtmSource(chrome.storeUrl) });
+        results.push({
+          id: entry.chromeId ?? entry.firefoxSlug ?? `edge:${entry.edgeId}`,
+          name: primary.name,
+          iconUrl: primary.iconUrl,
+          shortDescription: primary.shortDescription,
+          users,
+          rating: chrome?.rating ?? firefox?.rating ?? edge?.rating,
+          stores,
+        });
+      }
     }
-    if (firefox) {
-      stores.push({ label: 'Firefox', url: addUtmSource(firefox.storeUrl) });
-    }
-    if (edge) {
-      stores.push({ label: 'Edge', url: addUtmSource(edge.storeUrl) });
-    }
-
-    results.push({
-      id:
-        entry.chromeId ??
-        (entry.firefoxSlug
-          ? `firefox:${entry.firefoxSlug}`
-          : `edge:${entry.edgeId}`),
-      name: primary.name,
-      iconUrl: primary.iconUrl,
-      shortDescription: primary.shortDescription,
-      users,
-      rating,
-      stores,
-    });
   }
 
   const score = (e: ListedExtension) => ((e.rating ?? 5) / 5) * e.users;
@@ -112,14 +107,14 @@ function formatUsers(n: number): string {
 
 function formatStars(r: number): string {
   const rounded = Math.round(r * 10) / 10;
-  return `${rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)} stars`;
+  return `${rounded} stars`;
 }
 </script>
 
 <template>
   <p v-if="isLoading" style="text-align: center; opacity: 50%">Loading...</p>
   <p
-    v-else-if="sortedExtensions.length === 0"
+    v-else-if="!sortedExtensions.length"
     style="text-align: center; opacity: 50%"
   >
     Failed to load extension details.
@@ -142,7 +137,7 @@ function formatStars(r: number): string {
         <p class="description" :title="extension.shortDescription">
           {{ extension.shortDescription }}
         </p>
-        <div v-if="extension.stores.length > 0" class="store-stats">
+        <div v-if="extension.stores.length" class="store-stats">
           <p class="store-stats-info">
             <span>{{ formatUsers(extension.users) }}</span>
             <template v-if="extension.rating">
@@ -282,6 +277,7 @@ function formatStars(r: number): string {
 .extension-grid > li .extension-name {
   display: -webkit-box;
   -webkit-line-clamp: 1;
+  line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
   cursor: pointer;
@@ -299,6 +295,7 @@ function formatStars(r: number): string {
   opacity: 90%;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin-bottom: 0 !important;
