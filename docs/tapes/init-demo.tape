@@ -64,6 +64,6 @@ Sleep 5s
 
 Hide
 # Delete the temporary folder
-Type 'cd .."' Enter
+Type 'cd ..' Enter
 Type 'rm -rf init-demo' Enter
 Show
