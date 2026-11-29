@@ -1,3 +1,4 @@
+import type { DetachedWindowAPI, IFetchInterceptor } from 'happy-dom';
 /** @vitest-environment happy-dom */
 import { describe, it, beforeEach, vi, expect, afterEach } from 'vitest';
 
@@ -43,16 +44,13 @@ describe('Content Script UIs', () => {
   beforeEach(() => {
     // Happy DOM cannot fetch chrome-extension:// URLs. Enable iframe loading and
     // return an empty document so mount() does not log unsupported-scheme errors.
-    const settings = (window as any).happyDOM.settings;
+    const settings = (
+      window as Window & typeof globalThis & { happyDOM: DetachedWindowAPI }
+    ).happyDOM.settings;
     settings.enableIframePageLoading = true;
-    settings.fetch.interceptor = {
-      beforeAsyncRequest: async ({
-        request,
-        window: iframeWindow,
-      }: {
-        request: Request;
-        window: Window & typeof globalThis;
-      }) => {
+
+    const interceptor: IFetchInterceptor = {
+      async beforeAsyncRequest({ request, window: iframeWindow }) {
         if (request.url.startsWith('chrome-extension://')) {
           return new iframeWindow.Response('<!doctype html><html></html>', {
             headers: { 'Content-Type': 'text/html' },
@@ -60,6 +58,7 @@ describe('Content Script UIs', () => {
         }
       },
     };
+    settings.fetch.interceptor = interceptor;
 
     document.body.innerHTML = `
       <div id="parent">
