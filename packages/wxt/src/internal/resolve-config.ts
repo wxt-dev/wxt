@@ -11,7 +11,7 @@ import { createFsCache } from '../internal-utils/cache-utils';
 import { loadEnv } from '../internal-utils/env-utils';
 import { getEslintVersion } from '../internal-utils/eslint-utils';
 import { pathExists } from '../internal-utils/fs-utils';
-import { createWxtLogger } from '../internal-utils/log/wxt-logger';
+import { createWxtLogger } from '../internal-utils/log';
 import { safeStringToNumber } from '../internal-utils/number-utils';
 import { normalizePath } from '../internal-utils/path-utils';
 import { NullishRequired } from '../internal-utils/type-utils';
@@ -175,7 +175,6 @@ export async function resolveConfig(
   }
 
   const userModules = await resolveWxtUserModules(
-    root,
     modulesDir,
     mergedConfig.modules,
   );
@@ -586,7 +585,6 @@ export async function mergeBuilderConfig(
 }
 
 export async function resolveWxtUserModules(
-  root: string,
   modulesDir: string,
   modules: string[] = [],
 ): Promise<WxtModuleWithMetadata<any>[]> {

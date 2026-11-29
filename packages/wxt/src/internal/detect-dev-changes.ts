@@ -167,20 +167,17 @@ function findEffectedSteps(
     switch (chunk.type) {
       // If it's an HTML file with the same path, is is effected because HTML files need to be re-rendered
       // - fileName is normalized, relative bundle path, "<entrypoint-name>.html"
-      case 'asset': {
+      case 'asset':
         return changedPath
           .replace('/index.html', '.html')
           .endsWith(chunk.fileName);
-      }
       // If it's a chunk that depends on the changed file, it is effected
       // - moduleIds are absolute, normalized paths
-      case 'chunk': {
+      case 'chunk':
         const modulePaths = chunk.moduleIds.map((path) => path.split('?')[0]);
         return modulePaths.includes(changedPath);
-      }
-      default: {
+      default:
         return false;
-      }
     }
   };
 

@@ -86,7 +86,7 @@ export default defineWxtModule<AutoIconsOptions>({
           }
         }
 
-        mkdir(resolve(outputFolder, 'icons'), { recursive: true });
+        await mkdir(resolve(outputFolder, 'icons'), { recursive: true });
         await resizedImage.toFile(resolve(outputFolder, `icons/${size}.png`));
 
         output.publicAssets.push({
@@ -96,7 +96,7 @@ export default defineWxtModule<AutoIconsOptions>({
       }
     });
 
-    wxt.hooks.hook('prepare:publicPaths', (wxt, paths) => {
+    wxt.hooks.hook('prepare:publicPaths', (_, paths) => {
       for (const size of sizes) {
         paths.push(`icons/${size}.png`);
       }

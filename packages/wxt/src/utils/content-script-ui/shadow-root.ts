@@ -14,6 +14,8 @@ import type { ContentScriptUi, ContentScriptUiOptions } from './types';
  *
  * > This function is async because it has to load the CSS via a network call.
  *
+ * @param ctx - The content script context. See {@link ContentScriptContext} for
+ *   details.
  * @param options - Shadow root options. See {@link ContentScriptUiOptions} for
  *   shared positioning, anchoring, `append`, and removal options.
  * @see https://wxt.dev/guide/essentials/content-scripts.html#shadow-root

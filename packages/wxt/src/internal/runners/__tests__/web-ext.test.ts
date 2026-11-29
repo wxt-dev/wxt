@@ -140,7 +140,7 @@ describe('WebExtRunner', () => {
 
     it('should merge the config sources correctly', async () => {
       webExtConfig = {
-        startUrls: ['http://example.com'],
+        startUrls: ['https://example.com'],
       };
       await openBrowser();
 
@@ -163,7 +163,7 @@ describe('WebExtRunner', () => {
           noReload: true,
           noReloadManagerExtension: true,
           sourceDir: expect.any(String),
-          startUrl: ['http://example.com'],
+          startUrl: ['https://example.com'],
           target: 'chromium',
         },
         {
