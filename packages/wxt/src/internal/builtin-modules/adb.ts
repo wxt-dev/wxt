@@ -18,6 +18,8 @@ export default defineWxtModule({
     let detectedDevice: string | undefined;
 
     wxt.hooks.hook('config:resolved', async (wxt) => {
+      // Only dev mode opens a browser, other commands must not depend on adb
+      if (wxt.config.command !== 'serve') return;
       const config = wxt.config.webExt.config;
       if (config?.target !== 'firefox-android' || config.adbDevice) return;
       detectedDevice ??= await findSingleAdbDevice(wxt, config.adbBin ?? 'adb');
@@ -44,12 +46,7 @@ async function findSingleAdbDevice(
 ): Promise<string | undefined> {
   try {
     const { stdout } = await execFileAsync(adbBin, ['devices']);
-    const devices = stdout
-      .split('\n')
-      .slice(1)
-      .map((line) => line.trim().split(/\s+/))
-      .filter((parts) => parts.length === 2 && parts[1] === 'device')
-      .map((parts) => parts[0]);
+    const devices = parseAdbDevices(stdout);
     if (devices.length === 1) {
       wxt.logger.info(`Using ADB device: ${devices[0]}`);
       return devices[0];
@@ -64,6 +61,19 @@ async function findSingleAdbDevice(
     );
   }
   return undefined;
+}
+
+/**
+ * Serials from `adb devices` output. Offline and unauthorized devices are left
+ * out, adb can't run commands on them.
+ */
+export function parseAdbDevices(stdout: string): string[] {
+  return stdout
+    .split('\n')
+    .slice(1)
+    .map((line) => line.trim().split(/\s+/))
+    .filter((parts) => parts.length === 2 && parts[1] === 'device')
+    .map((parts) => parts[0]);
 }
 
 async function setupAdbReverse(
