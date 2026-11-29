@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { bun } from '../bun';
 
@@ -23,6 +23,20 @@ describe('Bun Package Management Utils', () => {
         { name: 'mime-db', version: '1.52.0' },
         { name: 'mime-types', version: '2.1.35' },
       ]);
+    });
+
+    it('should list dependencies when Bun emits ANSI colors', async () => {
+      vi.stubEnv('FORCE_COLOR', '1');
+      try {
+        const actual = await bun.listDependencies({ cwd, all: true });
+        expect(actual).toEqual([
+          { name: 'flatten', version: '1.0.3' },
+          { name: 'mime-db', version: '1.52.0' },
+          { name: 'mime-types', version: '2.1.35' },
+        ]);
+      } finally {
+        vi.unstubAllEnvs();
+      }
     });
   });
 });

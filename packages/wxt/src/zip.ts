@@ -74,8 +74,11 @@ export async function zip(config?: InlineConfig): Promise<string[]> {
       ),
     ].map((paths) => paths.replaceAll('\\', '/')); // TODO: Use normalizePath?
     await wxt.hooks.callHook('zip:sources:start', wxt);
-    const { overrides, files: downloadedPackages } =
-      await downloadPrivatePackages();
+    const {
+      overrides,
+      localPackages,
+      files: downloadedPackages,
+    } = await downloadPrivatePackages();
     const sourcesZipFilename = applyTemplate(wxt.config.zip.sourcesTemplate);
     const sourcesZipPath = path.resolve(
       wxt.config.outBaseDir,
@@ -86,7 +89,12 @@ export async function zip(config?: InlineConfig): Promise<string[]> {
       exclude: excludeSources,
       transform(absolutePath, zipPath, content) {
         if (zipPath.endsWith('package.json')) {
-          return addOverridesToPackageJson(absolutePath, content, overrides);
+          return addOverridesToPackageJson(
+            absolutePath,
+            content,
+            overrides,
+            localPackages,
+          );
         }
       },
       additionalFiles: downloadedPackages,
@@ -169,6 +177,8 @@ async function zipDir(
 
 async function downloadPrivatePackages() {
   const overrides: Record<string, string> = {};
+  const localPackages: Array<{ name: string; id: string; version: string }> =
+    [];
   const files: string[] = [];
 
   if (wxt.config.zip.downloadPackages.length > 0) {
@@ -196,16 +206,24 @@ async function downloadPrivatePackages() {
       const normalizedId = id.replace(/^(.+?)(@.+)@(.+)$/, '$1@$3');
 
       overrides[normalizedId] = tgzPath;
+      if (/^(?:file:|link:|\.{1,2}[\\/])/.test(pkg.version)) {
+        localPackages.push({
+          name: pkg.name,
+          id: normalizedId,
+          version: pkg.version,
+        });
+      }
     }
   }
 
-  return { overrides, files };
+  return { overrides, localPackages, files };
 }
 
 function addOverridesToPackageJson(
   absolutePackageJsonPath: string,
   content: string,
   overrides: Record<string, string>,
+  localPackages: Array<{ name: string; id: string; version: string }>,
 ): string {
   if (Object.keys(overrides).length === 0) return content;
 
@@ -215,9 +233,48 @@ function addOverridesToPackageJson(
     ...oldPackage,
     [wxt.pm.overridesKey]: { ...oldPackage[wxt.pm.overridesKey] },
   };
-  Object.entries(overrides).forEach(([key, absolutePath]) => {
+  const remainingOverrides = { ...overrides };
+  if (wxt.pm.name === 'bun') {
+    // Bun does not apply version-scoped overrides to direct local dependencies.
+    for (const section of [
+      'dependencies',
+      'devDependencies',
+      'optionalDependencies',
+    ]) {
+      const dependencies = oldPackage[section];
+      if (!dependencies) continue;
+      for (const { name, id, version } of localPackages) {
+        if (
+          typeof dependencies[name] !== 'string' ||
+          !/^(?:file:|link:)/.test(dependencies[name]) ||
+          path.resolve(
+            packageJsonDir,
+            dependencies[name].replace(/^(?:file|link):/, ''),
+          ) !==
+            path.resolve(
+              wxt.config.root,
+              version.replace(/^(?:file|link):/, ''),
+            )
+        ) {
+          continue;
+        }
+        newPackage[section] = { ...newPackage[section] };
+        newPackage[section][name] =
+          'file:./' +
+          normalizePath(path.relative(packageJsonDir, overrides[id]));
+        delete remainingOverrides[id];
+      }
+    }
+  }
+  Object.entries(remainingOverrides).forEach(([key, absolutePath]) => {
     newPackage[wxt.pm.overridesKey][key] =
       'file://./' + normalizePath(path.relative(packageJsonDir, absolutePath));
   });
+  if (
+    oldPackage[wxt.pm.overridesKey] == null &&
+    Object.keys(newPackage[wxt.pm.overridesKey]).length === 0
+  ) {
+    delete newPackage[wxt.pm.overridesKey];
+  }
   return JSON.stringify(newPackage, null, 2);
 }

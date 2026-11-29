@@ -1,3 +1,5 @@
+import { lstat, readFile } from 'node:fs/promises';
+
 import { describe, expect, it } from 'vitest';
 
 import { exec, unzip } from '../../src/internal-utils/testing/exec';
@@ -77,32 +79,34 @@ describe('Zipping', () => {
       browser: 'firefox',
       zip: { downloadPackages: ['@local/file', '@local/link'] },
     });
-    expect(await project.fileExists('.output/')).toBe(true);
+    expect(await project.pathExists('.output/')).toBe(true);
 
-    await extract(sourcesZip, { dir: unzipDir });
-    // Update package json wxt path
-    const packageJsonPath = project.resolvePath(unzipDir, 'package.json');
-    const packageJson = JSON.parse(await readFile(packageJsonPath, 'utf-8'));
-    packageJson.dependencies.wxt = '../../../../..';
-    await writeFile(
-      packageJsonPath,
-      JSON.stringify(packageJson, null, 2),
-      'utf-8',
-    );
-
+    await unzip(sourcesZip, unzipDir);
     // Build zipped extension
     await expect(
-      spawn('pnpm', ['i', '--ignore-workspace', '--frozen-lockfile', 'false'], {
-        cwd: unzipDir,
-      }),
-    ).resolves.not.toHaveProperty('exitCode');
+      exec('bun', ['install'], { cwd: unzipDir }),
+    ).resolves.toMatchObject({ exitCode: 0 });
+    for (const name of ['file', 'link']) {
+      const installedDir = project.resolvePath(
+        unzipDir,
+        'node_modules/@local',
+        name,
+      );
+      expect((await lstat(installedDir)).isSymbolicLink()).toBe(false);
+      expect(
+        JSON.parse(
+          await readFile(
+            project.resolvePath(installedDir, 'package.json'),
+            'utf-8',
+          ),
+        ),
+      ).toMatchObject({ name: 'local-package', version: '0.0.0' });
+    }
     await expect(
-      spawn('pnpm', ['wxt', 'build', '-b', 'firefox'], {
-        cwd: unzipDir,
-      }),
-    ).resolves.not.toHaveProperty('exitCode');
+      exec('bun', ['wxt', 'build', '-b', 'firefox'], { cwd: unzipDir }),
+    ).resolves.toMatchObject({ exitCode: 0 });
 
-    await expect(project.fileExists(unzipDir, '.output')).resolves.toBe(true);
+    await expect(project.pathExists(unzipDir, '.output')).resolves.toBe(true);
     expect(
       await project.serializeFile(
         project.resolvePath(unzipDir, 'package.json'),
@@ -115,13 +119,8 @@ describe('Zipping', () => {
         "description": "Example description",
         "version": "1.0.0",
         "dependencies": {
-          "wxt": "../../../../..",
-          "@local/file": "file:../../tests/__fixtures__/local-package",
-          "@local/link": "link:../../tests/__fixtures__/local-package"
-        },
-        "resolutions": {
-          "@local/file@file:../../tests/__fixtures__/local-package": "file://./.wxt/local_modules/local-package-0.0.0.tgz",
-          "@local/link@link:../../tests/__fixtures__/local-package": "file://./.wxt/local_modules/local-package-0.0.0.tgz"
+          "@local/file": "file:./.wxt/local_modules/local-package-0.0.0.tgz",
+          "@local/link": "file:./.wxt/local_modules/local-package-0.0.0.tgz"
         }
       }"
     `);

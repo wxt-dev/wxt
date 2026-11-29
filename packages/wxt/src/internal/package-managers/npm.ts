@@ -91,12 +91,13 @@ interface PackedDependency {
 }
 
 /**
- * Normalizes `file:` or `link:` package ids to point to an absolute path so
- * they can be resolved from downloadDir.
+ * Normalizes local package ids to point to an absolute path so they can be
+ * resolved from downloadDir. Bun can report file dependencies as bare paths.
  */
 function normalizeId(id: string, cwd?: string) {
-  // This regex matches `file:` and `link:` dependencies with optional alias
-  const match = id.match(/^(@?[^@]+)(?:@@?[^@]+)?@(?:file|link):(.+)$/);
+  const match = id.match(
+    /^(@?[^@]+)(?:@@?[^@]+)?@(?:(?:file|link):|(?=\.{1,2}[\\/]))(.+)$/,
+  );
 
   if (!match) {
     return id;
