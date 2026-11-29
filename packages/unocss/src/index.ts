@@ -1,7 +1,7 @@
 import 'wxt';
-import { defineWxtModule } from 'wxt/modules';
 import defu from 'defu';
 import UnoCSS from 'unocss/vite';
+import { defineWxtModule } from 'wxt/modules';
 
 export default defineWxtModule<UnoCSSOptions>({
   name: '@wxt-dev/unocss',
@@ -52,8 +52,7 @@ export interface UnoCSSOptions<Theme extends object = object> {
    * it from specific builds.
    *
    * @example
-   *   {undefined} ('popup',
-   *   'options');
+   *   ['popup', 'options'];
    *
    * @default [ ]
    */

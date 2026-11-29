@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import background from '../background';
 
 browser.i18n.getMessage = () => 'fake-message';
@@ -17,7 +18,7 @@ describe('Background Entrypoint', () => {
 
     background.main();
 
-    expect(logMock).toBeCalledWith(id);
+    expect(logMock).toHaveBeenCalledWith(id);
   });
 
   it('should set the start time in storage', async () => {

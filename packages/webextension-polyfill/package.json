@@ -1,23 +1,26 @@
 {
   "name": "@wxt-dev/webextension-polyfill",
+  "version": "1.0.0",
   "description": "Use webextension-polyfill with WXT",
+  "keywords": [
+    "module",
+    "webextension-polyfill",
+    "wxt"
+  ],
+  "homepage": "https://github.com/wxt-dev/wxt/blob/main/packages/webextension-polyfill/README.md",
+  "license": "MIT",
+  "author": {
+    "name": "Aaron Klinker",
+    "email": "aaronklinker1+wxt@gmail.com"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wxt-dev/wxt.git",
     "directory": "packages/webextension-polyfill"
   },
-  "homepage": "https://github.com/wxt-dev/wxt/blob/main/packages/webextension-polyfill/README.md",
-  "keywords": [
-    "wxt",
-    "module",
-    "webextension-polyfill"
+  "files": [
+    "dist"
   ],
-  "author": {
-    "name": "Aaron Klinker",
-    "email": "aaronklinker1+wxt@gmail.com"
-  },
-  "license": "MIT",
-  "version": "1.0.0",
   "type": "module",
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
@@ -31,24 +34,25 @@
       "default": "./dist/browser.mjs"
     }
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
     "dev": "wxt",
-    "check": "pnpm build && check",
+    "check": "bun run build && check",
     "build": "buildc -- tsdown",
-    "prepare": "buildc --deps-only -- wxt prepare"
+    "postinstall": "buildc --deps-only -- wxt prepare",
+    "test": "echo 'noop'",
+    "prepack": "bun run build"
+  },
+  "devDependencies": {
+    "@aklinker1/buildc": "catalog:",
+    "@types/webextension-polyfill": "^0.12.5",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "webextension-polyfill": "^0.12.0",
+    "wxt": "workspace:*"
   },
   "peerDependencies": {
     "webextension-polyfill": "*",
     "wxt": ">=0.20.0"
-  },
-  "devDependencies": {
-    "@types/webextension-polyfill": "^0.12.5",
-    "publint": "^0.3.18",
-    "typescript": "^5.9.3",
-    "webextension-polyfill": "^0.12.0",
-    "wxt": "workspace:*"
   }
 }

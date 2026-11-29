@@ -36,6 +36,7 @@ This is usually caused by one of two things (or both) when using `createShadowRo
    Some component libraries manually add CSS to the page by adding a `<style>` or `<link>` element. They place this element in the document's `<head>` by default. This causes your styles to be placed outside the `ShadowRoot` and it's isolation blocks the styles from being applied to your UI.
 
    When a library does this, **you need to tell the library where to put its styles**. Here's the documentation for a few popular component libraries:
+
    - Ant Design: [`StyleProvider`](https://ant.design/docs/react/compatible-style#shadow-dom-usage)
    - Mantine: [`MantineProvider#getRootElement` and `MantineProvider#cssVariablesSelector`](https://mantine.dev/theming/mantine-provider/)
 
@@ -46,9 +47,10 @@ This is usually caused by one of two things (or both) when using `createShadowRo
    ```tsx
    import { StyleProvider } from '@ant-design/cssinjs';
    import ReactDOM from 'react-dom/client';
+
    import App from './App.tsx';
 
-   const ui = await create`ShadowRoot`Ui(ctx, {
+   const ui = await createShadowRootUi(ctx, {
      // ...
      onMount: (container, shadow) => {
        const cssContainer = shadow.querySelector('head')!;
@@ -78,9 +80,10 @@ This is usually caused by one of two things (or both) when using `createShadowRo
 
    ```ts [Vue]
    import { createApp } from 'vue';
+
    import App from './App.vue';
 
-   const ui = await create`ShadowRoot`Ui(ctx, {
+   const ui = await createShadowRootUi(ctx, {
      // ...
      onMount: (container, shadow) => {
        const teleportTarget = shadow.querySelector('body')!;
@@ -101,10 +104,12 @@ This is usually caused by one of two things (or both) when using `createShadowRo
 
    // entrypoints/example.content.ts
    import ReactDOM from 'react-dom/client';
-   import App from './App.tsx';
+
    import PortalTargetContext from '~/hooks/PortalTargetContext';
 
-   const ui = await create`ShadowRoot`Ui(ctx, {
+   import App from './App.tsx';
+
+   const ui = await createShadowRootUi(ctx, {
      // ...
      onMount: (container, shadow) => {
        const portalTarget = shadow.querySelector('body')!;
@@ -145,6 +150,7 @@ This is usually caused by one of two things (or both) when using `createShadowRo
    ```tsx [React]
    import { useContext } from 'react';
    import { createPortal } from 'react-dom';
+
    import PortalTargetContext from '~/hooks/PortalTargetContext';
 
    const MyComponent = () => {
@@ -164,9 +170,39 @@ Both issues have the same cause: the library puts something outside the `ShadowR
 
 Both issues have the same fix: tell the library to put elements inside the `ShadowRoot`, not outside it. See the details above for more information and example fixes for each problem.
 
+## My content script UI looks different on certain websites
+
+If your `createShadowRootUi` looks correct on most sites but appears at the wrong size on others (e.g., Reddit), it's because `rem` unit is relative to the `<html>` element's `font-size`, which lives outside the Shadow DOM. When a website overrides it, your UI scales incorrectly.
+
+The fix is to convert `rem` units to `px` at build time using [`postcss-rem-to-responsive-pixel`](https://www.npmjs.com/package/postcss-rem-to-responsive-pixel). This eliminates the dependency on the host page's root font-size.
+
+1. Install the package:
+
+   ```sh
+   bun i -D postcss-rem-to-responsive-pixel
+   ```
+
+2. Configure your PostCSS config:
+
+   ```js [postcss.config.mjs]
+   import remToPx from 'postcss-rem-to-responsive-pixel';
+
+   export default {
+     plugins: [
+       remToPx({
+         rootValue: 16,
+         propList: ['*'],
+         transformUnit: 'px',
+       }),
+     ],
+   };
+   ```
+
+See [Issue #678](https://github.com/wxt-dev/wxt/issues/678) for additional context on this behavior.
+
 ## Does WXT provide docs for LLMs?
 
-Yes, WXT's documentation provides markdown files based on the [the /llms.txt proposal](https://llmstxt.org/).
+Yes, see the [AI Agents](/guide/resources/ai-agents) page for details.
 
 ## Is there an LLM trained on WXT's docs that I chat with?
 
@@ -190,6 +226,18 @@ To run the WXT dev server in a devcontainer, but load the dev build of your exte
 
 3. **Tell WXT to listen on all network interfaces**
    To enable hot-reloading, your extension has to connect to the WXT dev server running inside your container. WXT will only listen on `localhost` by default, which prevents connections from outside the devcontainer. To fix this you can instruct WXT to listen on all interfaces with `wxt --host 0.0.0.0`.
+
+4. **Enable polling if file changes are not detected**
+   Some container, WSL, and network file system setups do not emit native file events reliably. Configure Chokidar polling in `wxt.config.ts`:
+
+   ```ts
+   export default defineConfig({
+     watchOptions: {
+       usePolling: true,
+       interval: 1000,
+     },
+   });
+   ```
 
 ## How do I use the new Prompt API in Chrome?
 

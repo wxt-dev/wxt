@@ -1,11 +1,12 @@
 /** @module wxt/utils/content-script-ui/shadow-root */
-import { browser } from 'wxt/browser';
-import { ContentScriptContext } from '../content-script-context';
-import type { ContentScriptUi, ContentScriptUiOptions } from './types';
 import { createIsolatedElement } from '@webext-core/isolated-element';
-import { applyPosition, createMountFunctions, mountUi } from './shared';
+import { browser } from 'wxt/browser';
+
+import { ContentScriptContext } from '../content-script-context';
 import { logger } from '../internal/logger';
 import { splitShadowRootCss } from '../split-shadow-root-css';
+import { applyPosition, createMountFunctions, mountUi } from './shared';
+import type { ContentScriptUi, ContentScriptUiOptions } from './types';
 
 /**
  * Create a content script UI inside a
@@ -13,6 +14,8 @@ import { splitShadowRootCss } from '../split-shadow-root-css';
  *
  * > This function is async because it has to load the CSS via a network call.
  *
+ * @param options - Shadow root options. See {@link ContentScriptUiOptions} for
+ *   shared positioning, anchoring, `append`, and removal options.
  * @see https://wxt.dev/guide/essentials/content-scripts.html#shadow-root
  */
 export async function createShadowRootUi<TMounted>(
@@ -55,7 +58,7 @@ export async function createShadowRootUi<TMounted>(
   const mount = () => {
     // Add shadow root element to DOM
     mountUi(shadowHost, options);
-    applyPosition(shadowHost, shadow.querySelector('html'), options);
+    applyPosition(shadowHost, uiContainer, options);
 
     // Add document CSS
     if (
@@ -151,6 +154,11 @@ export interface ShadowRootContentScriptUi<
   shadow: ShadowRoot;
 }
 
+/**
+ * {@inheritDoc wxt/utils/content-script-ui/types!ContentScriptUiOptions}
+ *
+ * @interface
+ */
 export type ShadowRootContentScriptUiOptions<TMounted> =
   ContentScriptUiOptions<TMounted> & {
     /**

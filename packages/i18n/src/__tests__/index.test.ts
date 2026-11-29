@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createI18n } from '../index';
 import { browser } from '@wxt-dev/browser';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { createI18n } from '../index';
 
 vi.mock('@wxt-dev/browser', async () => {
   const { vi } = await import('vitest');
@@ -31,8 +32,8 @@ describe('createI18n', () => {
     const actual = i18n.t(input);
 
     expect(actual).toBe(expectedValue);
-    expect(getMessageMock).toBeCalledTimes(1);
-    expect(getMessageMock).toBeCalledWith(expectedKey);
+    expect(getMessageMock).toHaveBeenCalledTimes(1);
+    expect(getMessageMock).toHaveBeenCalledWith(expectedKey);
   });
 
   it.each([
@@ -58,14 +59,57 @@ describe('createI18n', () => {
       const actual = i18n.t(key, count);
 
       expect(actual).toBe(expected);
-      expect(getMessageMock).toBeCalledTimes(1);
-      expect(getMessageMock).toBeCalledWith(key, [String(count)]);
+      expect(getMessageMock).toHaveBeenCalledTimes(1);
+      expect(getMessageMock).toHaveBeenCalledWith(key, [String(count)]);
     },
   );
 
   it('should allow overriding the plural substitutions', () => {
     const i18n = createI18n();
     i18n.t('key', 3, ['custom']);
-    expect(getMessageMock).toBeCalledWith('key', ['custom']);
+    expect(getMessageMock).toHaveBeenCalledWith('key', ['custom']);
+  });
+
+  it('should replace named substitutions', () => {
+    const i18n = createI18n();
+    getMessageMock.mockReturnValue('My name is {name}, and I use {tool}.');
+
+    const actual = i18n.t('key', {
+      name: 'Ada',
+      tool: 'WXT',
+    });
+
+    expect(actual).toBe('My name is Ada, and I use WXT.');
+    expect(getMessageMock).toHaveBeenCalledTimes(1);
+    expect(getMessageMock).toHaveBeenCalledWith('key');
+  });
+
+  it('should leave unknown named substitutions unchanged', () => {
+    const i18n = createI18n();
+    getMessageMock.mockReturnValue('Hello {name} from {team}.');
+
+    const actual = i18n.t('key', { name: 'Ada' });
+
+    expect(actual).toBe('Hello Ada from {team}.');
+  });
+
+  it('should combine positional and named substitutions', () => {
+    const i18n = createI18n();
+    getMessageMock.mockReturnValue('Hello Ada from {team}.');
+
+    const actual = i18n.t('key', ['Ada'], { team: 'WXT' });
+
+    expect(actual).toBe('Hello Ada from WXT.');
+    expect(getMessageMock).toHaveBeenCalledWith('key', ['Ada']);
+  });
+
+  it('should replace named substitutions after pluralization', () => {
+    const i18n = createI18n();
+    getMessageMock.mockReturnValue('One {item} | Multiple {item}');
+
+    const actual = i18n.t('key', 2, { item: 'files' });
+
+    expect(actual).toBe('Multiple files');
+    expect(getMessageMock).toHaveBeenCalledWith('key', ['2']);
   });
 });

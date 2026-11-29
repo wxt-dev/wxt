@@ -1,8 +1,6 @@
 import { DefaultTheme } from 'vitepress';
 
 type SidebarItem = DefaultTheme.SidebarItem;
-type NavItem = DefaultTheme.NavItem;
-type NavItemWithLink = DefaultTheme.NavItemWithLink;
 type NavItemWithChildren = DefaultTheme.NavItemWithChildren;
 type NavItemChildren = DefaultTheme.NavItemChildren;
 
@@ -19,7 +17,7 @@ export function navItem(text: string, arg2?: unknown): any {
 }
 
 export function menuRoot(items: SidebarItem[]) {
-  return items.map((item, index) => {
+  return items.map((item) => {
     // item.collapsed = false; // uncomment to expand all level-0 items
     return item;
   });
@@ -43,10 +41,14 @@ export function menuGroup(
   c?: boolean,
 ): SidebarItem {
   if (typeof a === 'string' && Array.isArray(b)) {
+    const resolve = (item: SidebarItem): SidebarItem => ({
+      ...item,
+      link: item.link && !item.link.startsWith('/') ? a + item.link : item.link,
+      items: item.items?.map(resolve),
+    });
     return {
       text,
-      base: a,
-      items: b,
+      items: b.map(resolve),
       collapsed: c,
     };
   }
@@ -58,12 +60,6 @@ export function menuGroup(
     };
 
   throw Error('Unknown overload');
-}
-
-export function menuItems(items: SidebarItem[]) {
-  return {
-    items,
-  };
 }
 
 export function menuItem(
@@ -79,9 +75,6 @@ export function menuItem(
 
 /** Clean up and add badges to typedoc leaf sections */
 export function prepareTypedocSidebar(items: SidebarItem[]) {
-  // skip contents file
-  const filtered = items.slice(1);
-
   // remove Typedoc's collapse: true from text nodes
   const prepareItems = (items: DefaultTheme.SidebarItem[], depth = 0) => {
     for (const item of items) {
@@ -97,9 +90,7 @@ export function prepareTypedocSidebar(items: SidebarItem[]) {
     }
   };
 
-  // process
-  prepareItems(filtered);
+  prepareItems(items);
 
-  // return
-  return filtered;
+  return items;
 }

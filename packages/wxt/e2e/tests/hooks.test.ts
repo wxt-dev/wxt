@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { TestProject } from '../utils';
+
 import type { WxtHooks } from '../../src';
+import { TestProject } from '../utils';
 
 const hooks: WxtHooks = {
   ready: vi.fn(),
   'config:resolved': vi.fn(),
   'prepare:types': vi.fn(),
+  'prepare:tsconfig': vi.fn(),
   'prepare:publicPaths': vi.fn(),
   'build:before': vi.fn(),
   'build:done': vi.fn(),
@@ -27,7 +29,7 @@ const hooks: WxtHooks = {
   'server:closed': vi.fn(),
 };
 
-function expectHooksToBeCalled(
+function expectHooksToHaveBeenCalled(
   called: Record<keyof WxtHooks, boolean | number>,
 ) {
   Object.keys(hooks).forEach((key) => {
@@ -37,7 +39,7 @@ function expectHooksToBeCalled(
     expect(
       hooks[hookName],
       `Expected "${hookName}" to be called ${times} time(s)`,
-    ).toBeCalledTimes(times);
+    ).toHaveBeenCalledTimes(times);
   });
 }
 
@@ -52,10 +54,11 @@ describe('Hooks', () => {
 
     await project.prepare({ hooks });
 
-    expectHooksToBeCalled({
+    expectHooksToHaveBeenCalled({
       ready: true,
       'config:resolved': true,
       'prepare:types': true,
+      'prepare:tsconfig': true,
       'prepare:publicPaths': true,
       'build:before': false,
       'build:done': false,
@@ -84,10 +87,11 @@ describe('Hooks', () => {
 
     await project.build({ hooks });
 
-    expectHooksToBeCalled({
+    expectHooksToHaveBeenCalled({
       ready: true,
       'config:resolved': true,
       'prepare:types': true,
+      'prepare:tsconfig': true,
       'prepare:publicPaths': true,
       'build:before': true,
       'build:done': true,
@@ -116,10 +120,11 @@ describe('Hooks', () => {
 
     await project.zip({ hooks });
 
-    expectHooksToBeCalled({
+    expectHooksToHaveBeenCalled({
       ready: true,
       'config:resolved': true,
       'prepare:types': true,
+      'prepare:tsconfig': true,
       'prepare:publicPaths': true,
       'build:before': true,
       'build:done': true,
@@ -148,10 +153,11 @@ describe('Hooks', () => {
 
     await project.zip({ hooks, browser: 'firefox' });
 
-    expectHooksToBeCalled({
+    expectHooksToHaveBeenCalled({
       ready: true,
       'config:resolved': true,
       'prepare:types': true,
+      'prepare:tsconfig': true,
       'prepare:publicPaths': true,
       'build:before': true,
       'build:done': true,
@@ -184,13 +190,14 @@ describe('Hooks', () => {
         disabled: true,
       },
     });
-    expect(hooks['server:closed']).not.toBeCalled();
+    expect(hooks['server:closed']).not.toHaveBeenCalled();
     await server.stop();
 
-    expectHooksToBeCalled({
+    expectHooksToHaveBeenCalled({
       ready: true,
       'config:resolved': true,
       'prepare:types': true,
+      'prepare:tsconfig': true,
       'prepare:publicPaths': true,
       'build:before': true,
       'build:done': true,

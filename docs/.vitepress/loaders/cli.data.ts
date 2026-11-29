@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
-import consola from 'consola';
-import spawn from 'nano-spawn';
+
+import { version } from '../../../packages/wxt/package.json';
 
 const cliDir = resolve('packages/wxt/src/cli/commands');
 const cliDirGlob = resolve(cliDir, '**');
@@ -8,7 +8,7 @@ const cliDirGlob = resolve(cliDir, '**');
 export default {
   watch: [cliDirGlob],
   async load() {
-    consola.info(`Generating CLI docs`);
+    console.info('Generating CLI docs');
 
     const [wxt, build, zip, prepare, clean, init, submit, submitInit] =
       await Promise.all([
@@ -22,7 +22,7 @@ export default {
         getPublishExtensionHelp('init'),
       ]);
 
-    consola.success(`Generated CLI docs`);
+    console.info('Generated CLI docs');
     return {
       wxt,
       build,
@@ -38,24 +38,30 @@ export default {
 
 async function getHelp(command: string): Promise<string> {
   const args = command.split(' ');
-  const res = await spawn(args[0], [...args.slice(1), '--help'], {
+  const proc = Bun.spawn([...args, '--help'], {
     cwd: 'packages/wxt',
+    stdout: 'pipe',
+    stderr: 'inherit',
   });
-  return res.stdout;
+  const [stdout, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    proc.exited,
+  ]);
+  if (exitCode !== 0)
+    throw Error(
+      `\`${args.join(' ')} --help\` failed with exit code ${exitCode}`,
+    );
+  return stdout.trimEnd();
 }
 
-function getWxtHelp(command: string): Promise<string> {
-  return getHelp(`pnpm -s wxt ${command}`.trim());
+async function getWxtHelp(command: string): Promise<string> {
+  const res = await getHelp(`bun run --silent wxt ${command}`.trim());
+  return res.replaceAll('{{version}}', version);
 }
 
 async function getPublishExtensionHelp(command: string): Promise<string> {
   const res = await getHelp(
-    `./node_modules/.bin/publish-extension ${command}`.trim(),
+    `bun run --silent publish-extension ${command}`.trim(),
   );
   return res.replace(/\$ publish-extension/g, '$ wxt submit');
-}
-
-export interface Command {
-  name: string;
-  docs: string;
 }

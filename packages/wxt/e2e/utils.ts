@@ -1,19 +1,25 @@
-import { glob } from 'tinyglobby';
-import fs, { mkdir } from 'fs-extra';
-import merge from 'lodash.merge';
-import spawn from 'nano-spawn';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createServer as createNetServer } from 'node:net';
 import { dirname, relative, resolve } from 'path';
+
+import { glob } from 'tinyglobby';
+import * as vite from 'vite';
+
 import {
   InlineConfig,
   UserConfig,
+  WxtCommand,
   build,
   createServer,
   prepare,
   zip,
 } from '../src';
-import { normalizePath } from '../src/core/utils';
+import { pathExists, readJson } from '../src/internal-utils/fs-utils';
+import { normalizePath } from '../src/internal-utils/path-utils';
+import { exec, ExecResult } from '../src/internal-utils/testing/exec';
+import { registerWxt } from '../src/internal/wxt';
 
-// Run "pnpm wxt" to use the "wxt" dev script, not the "wxt" binary from the
+// Run "bun wxt" to use the "wxt" dev script, not the "wxt" binary from the
 // wxt package. This uses the TS files instead of the compiled JS package
 // files.
 export const WXT_PACKAGE_DIR = resolve(__dirname, '..');
@@ -21,6 +27,18 @@ export const WXT_PACKAGE_DIR = resolve(__dirname, '..');
 export const E2E_DIR = resolve(WXT_PACKAGE_DIR, 'e2e');
 
 export class TestProject {
+  /**
+   * Create the simplest WXT project possible: one blank popup entrypoint, no
+   * custom config.
+   */
+  static simple(): TestProject {
+    const project = new TestProject();
+
+    project.addFile('entrypoints/popup.html', '<html></html>');
+
+    return project;
+  }
+
   files: Array<[string, string]> = [];
   config: UserConfig | undefined;
   readonly root: string;
@@ -42,17 +60,12 @@ export class TestProject {
     this.files.push([
       'package.json',
       JSON.stringify(
-        merge(
-          {
-            name: 'E2E Extension',
-            description: 'Example description',
-            version: '0.0.0',
-            dependencies: {
-              wxt: '../../..',
-            },
-          },
-          packageJson,
-        ),
+        {
+          name: 'E2E Extension',
+          description: 'Example description',
+          version: '0.0.0',
+          ...packageJson,
+        },
         null,
         2,
       ),
@@ -85,24 +98,33 @@ export class TestProject {
     return this.resolvePath(filename);
   }
 
+  /**
+   * Register the global `wxt` object for this project. After calling, you can
+   * import `wxt` like normal and inspect it.
+   */
+  async registerWxt(command: WxtCommand, config: InlineConfig = {}) {
+    await this.writeProjectToDisk();
+    await registerWxt(command, this.generateWxtConfig(config));
+  }
+
   async prepare(config: InlineConfig = {}) {
     await this.writeProjectToDisk();
-    await prepare({ ...config, root: this.root });
+    await prepare(this.generateWxtConfig(config));
   }
 
   async build(config: InlineConfig = {}) {
     await this.writeProjectToDisk();
-    return await build({ ...config, root: this.root });
+    return await build(this.generateWxtConfig(config));
   }
 
   async zip(config: InlineConfig = {}) {
     await this.writeProjectToDisk();
-    await zip({ ...config, root: this.root });
+    await zip(this.generateWxtConfig(config));
   }
 
   async startServer(config: InlineConfig = {}) {
     await this.writeProjectToDisk();
-    const server = await createServer({ ...config, root: this.root });
+    const server = await createServer(this.generateWxtConfig(config));
     await server.start();
     return server;
   }
@@ -112,6 +134,31 @@ export class TestProject {
     return resolve(this.root, ...path);
   }
 
+  private generateWxtConfig(inline: InlineConfig): InlineConfig {
+    return {
+      ...inline,
+      vite: async (...args) => {
+        const inlineVite = (await inline.vite?.(...args)) ?? {};
+        return vite.mergeConfig<vite.UserConfig, vite.UserConfig>(
+          {
+            build: {
+              rolldownOptions: {
+                experimental: {
+                  // Disable region comments - sometimes these included the e2e
+                  // project's root, which changes every test, changing the chunk
+                  // hashes and output strings every test run.
+                  attachDebugInfo: 'none',
+                },
+              },
+            },
+          },
+          inlineVite,
+        );
+      },
+      root: this.root,
+    };
+  }
+
   private async writeProjectToDisk() {
     if (this.config == null) this.setConfigFileConfig();
 
@@ -119,16 +166,14 @@ export class TestProject {
       const [name, content] = file;
       const filePath = this.resolvePath(name);
       const fileDir = dirname(filePath);
-      await fs.ensureDir(fileDir);
-      await fs.writeFile(filePath, content ?? '', 'utf-8');
+      await mkdir(fileDir, { recursive: true });
+      await writeFile(filePath, content ?? '', 'utf-8');
     }
 
     // Only install dependencies if the project has custom ones - otherwise the
     // project will reuse the ones in `packages/wxt/node_modules`!
     if (this.hasCustomDependencies) {
-      await spawn('pnpm', ['--ignore-workspace', 'i', '--ignore-scripts'], {
-        cwd: this.root,
-      });
+      await exec('bun', ['install', '--ignore-scripts'], { cwd: this.root });
     }
 
     await mkdir(resolve(this.root, 'public'), { recursive: true }).catch(
@@ -183,17 +228,45 @@ export class TestProject {
     const absolutePath = this.resolvePath(path);
     return [
       normalizePath(relative(this.root, absolutePath)),
-      ignoreContents ? '<contents-ignored>' : await fs.readFile(absolutePath),
+      ignoreContents
+        ? '<contents-ignored>'
+        : await readFile(absolutePath, 'utf-8'),
     ].join(`\n${''.padEnd(40, '-')}\n`);
   }
 
   pathExists(...path: string[]): Promise<boolean> {
-    return fs.pathExists(this.resolvePath(...path));
+    return pathExists(this.resolvePath(...path));
   }
 
   getOutputManifest(
     path: string = '.output/chrome-mv3/manifest.json',
   ): Promise<any> {
-    return fs.readJson(this.resolvePath(path));
+    return readJson(this.resolvePath(path));
   }
+
+  /** Run a command using the project's package manager. */
+  async run(...args: string[]): Promise<ExecResult> {
+    return await this.runWithEnv({}, ...args);
+  }
+
+  async runWithEnv(
+    env: Record<string, string>,
+    ...args: string[]
+  ): Promise<ExecResult> {
+    return await exec('bun', args, {
+      cwd: this.root,
+      env: { ...process.env, ...env },
+    });
+  }
+}
+
+/** Starts a TCP server on the given port and returns a cleanup function. */
+export function occupyPort(port: number): Promise<() => Promise<void>> {
+  return new Promise((resolve, reject) => {
+    const srv = createNetServer();
+    srv.listen(port, 'localhost', () => {
+      resolve(() => new Promise<void>((res) => srv.close(() => res())));
+    });
+    srv.on('error', reject);
+  });
 }

@@ -1,12 +1,16 @@
 .DS_Store
 .env
 .env.*
+!packages/wxt/src/internal-utils/__tests__/fixtures/.env
 .idea
 .output
 .webextrc
 .wxt
 .wxt-runner
 *.log
+*.tgz
+# Copied from the root before packing in release.yml
+/packages/*/LICENSE
 /docs/.vitepress/cache
 docs/.vitepress/.temp
 coverage
@@ -20,6 +24,7 @@ templates/*/yarn.lock
 templates/*/package-lock.json
 docs/api/reference
 stats.html
-.tool-versions
 .cache
 *-stats.txt
+/packages/wxt/inline
+.screenshots

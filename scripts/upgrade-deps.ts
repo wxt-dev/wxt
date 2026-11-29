@@ -1,16 +1,22 @@
-import { glob } from 'tinyglobby';
-import fs from 'fs-extra';
-import * as semver from 'semver';
 import { dirname } from 'node:path';
-import consola from 'consola';
-import spawn from 'nano-spawn';
+import { styleText } from 'node:util';
+
 import pMap from 'p-map';
+import {
+  difference,
+  findMinimumForRange,
+  IncrementType,
+  isGreaterThan,
+  isStable,
+  normalize,
+  satisfies,
+} from 'verkit';
 
 const HELP_MESSAGE = `
 Upgrades dependencies throughout WXT using custom rules.
 
 Usage:
-  pnpm tsx scripts/upgrade-deps.ts [options]
+  bun run scripts/upgrade-deps.ts [options]
 
 Options:
   --write, -w       Write changes to package.json files
@@ -29,8 +35,6 @@ const IGNORED_PACKAGES = [
   'esbuild',
   // Maintained manually to match min-node version
   '@types/node',
-  // License changed in newer versions
-  'ua-parser-js',
 ];
 
 await main();
@@ -53,31 +57,31 @@ async function main(): Promise<never> {
     dependencyVersionsMap,
   );
 
-  consola.start(
+  console.log(
     `Fetching ${Object.keys(dependencyVersionsMap).length} dependencies...`,
   );
   const dependencies = await fetchAllPackageInfos(dependencyVersionMap);
-  consola.success('Done!');
+  console.log('Done!');
 
   const isMajor = ['-m', '--major'].some((arg) => args.includes(arg));
   const upgrades = await detectUpgrades(dependencies, isMajor);
 
   if (!upgrades.length) {
-    consola.info("\nNo upgrades found, you're up to date!\n");
+    console.log("\nNo upgrades found, you're up to date!\n");
     process.exit(0);
   }
 
   printUpgrades(upgrades);
 
   if (!isWrite) {
-    consola.info('Run with `-w` to write changes to package.json files\n');
+    console.log('Run with `-w` to write changes to package.json files\n');
     process.exit(0);
   }
 
-  consola.start('Writing new versions to package.json files...');
+  console.log('Writing new versions to package.json files...');
   await writeUpgrades(packageJsonFiles, upgrades);
-  consola.success('Done!');
-  consola.info('\nRun `pnpm i` to install new dependencies\n');
+  console.log('Done!');
+  console.log('\nRun `bun install` to install new dependencies\n');
   process.exit(0);
 }
 
@@ -95,13 +99,13 @@ async function getPackageJsonDependencies(
   packageJsonFiles: string[];
   dependencyVersionsMap: DependencyVersionsMap;
 }> {
-  const packageJsonFiles = await glob(
-    ['package.json', '*/*/package.json', '!**/node_modules'],
-    { onlyFiles: true, expandDirectories: false },
-  );
+  const packageJsonFiles = [
+    'package.json',
+    ...(await Array.fromAsync(new Bun.Glob('*/*/package.json').scan('.'))),
+  ].filter((path) => !path.includes('node_modules'));
   const packageJsons: PackageJsonData[] = await Promise.all(
     packageJsonFiles.map(async (path) => ({
-      content: await fs.readJson(path),
+      content: await Bun.file(path).json(),
       path,
       folder: dirname(path),
     })),
@@ -155,25 +159,53 @@ function validateNoMultipleVersions(
   const maxWidth = Math.max(
     ...depsWithMultipleVersions.map(([name]) => name.length),
   );
-  console.log(maxWidth);
-  const addCyan = (text: string) => `\x1b[36m${text}\x1b[0m`;
 
-  consola.info('Found multiple versions of:');
+  console.log('Found multiple versions of:');
   for (const [name, versions] of depsWithMultipleVersions) {
     console.log(
-      `    \x1b[35m${name.padEnd(maxWidth)}\x1b[0m  ${Array.from(versions)
-        .map(addCyan)
+      `    ${styleText('magenta', name.padEnd(maxWidth))}  ${Array.from(
+        versions,
+      )
+        .map((text) => styleText('cyan', text))
         .join('\t')}`,
     );
   }
-  consola.error(`${depsWithMultipleVersions.length} problem(s) found`);
+  console.error(`${depsWithMultipleVersions.length} problem(s) found`);
   process.exit(1);
 }
 
+async function spawnJson(cmd: string[]): Promise<any> {
+  const child = Bun.spawn({ cmd });
+  const exitCode = await child.exited;
+  if (exitCode !== 0)
+    throw new Error(`Command failed with exit code ${exitCode}`);
+
+  return JSON.parse(
+    // @ts-ignore: text() is an untyped util Bun provides for ReadableStreams
+    await child.stdout.text(),
+  );
+}
+
 async function fetchPackageInfo(name: string): Promise<PackageInfo> {
-  // Use PNPM instead of API in case dependencies don't come from NPM
-  const res = await spawn('pnpm', ['view', name, '--json']);
-  return JSON.parse(res.stdout);
+  // Use Bun instead of API in case dependencies don't come from NPM.
+  const partial = await spawnJson(['bun', 'info', name, '--json']);
+
+  // Bun doesn't return the dist-tags and time fields by default, have to fetch
+  // them separately.
+  const distTags = await spawnJson([
+    'bun',
+    'info',
+    name,
+    'dist-tags',
+    '--json',
+  ]);
+  const time = await spawnJson(['bun', 'info', name, 'time', '--json']);
+
+  return {
+    ...partial,
+    'dist-tags': distTags,
+    time,
+  };
 }
 
 type PackageInfo = {
@@ -219,7 +251,7 @@ type UpgradeDetails = {
   upgradeToVersion: string;
   upgradeToVersionReleasedAt: Date;
   upgradeToRange: string;
-  diff: semver.ReleaseType | null;
+  diff: IncrementType | null;
   latestVersion: string;
   latestVersionReleasedAt: Date;
 };
@@ -240,7 +272,7 @@ async function detectUpgrades(
 
     const rangePrefix = lastRange.match(/^(.?)(\d+\.\d+\.\d+)/)?.[1] ?? '';
 
-    const currentVersion = semver.minVersion(lastRange)?.version;
+    const currentVersion = normalize(findMinimumForRange(lastRange)!);
     if (currentVersion == null)
       throw Error(`Invalid version specifier: ${dep.name}@${currentRange}`);
 
@@ -256,11 +288,11 @@ async function detectUpgrades(
       : // Otherwise use the last stable version greater than the current version that is not a major release
         (dep.info.versions.findLast(
           (v) =>
-            semver.gt(v, currentVersion) &&
+            isGreaterThan(v, currentVersion) &&
             (isPre1 ? ['patch'] : ['patch', 'minor']).includes(
-              semver.diff(v, currentVersion)!,
+              difference(v, currentVersion)!,
             ) &&
-            semver.prerelease(v) == null,
+            isStable(v),
         ) ?? currentVersion);
     const upgradeToVersionReleasedAt = new Date(
       dep.info.time[upgradeToVersion],
@@ -268,12 +300,12 @@ async function detectUpgrades(
 
     let upgradeToRange = `${rangePrefix}${upgradeToVersion}`;
     upgradeToRange = isUnion
-      ? semver.satisfies(upgradeToVersion, currentRange)
+      ? satisfies(upgradeToVersion, currentRange)
         ? currentRange
         : `${currentRange} || ${upgradeToRange}`
       : upgradeToRange;
 
-    let diff = semver.diff(currentVersion, upgradeToVersion);
+    let diff = difference(currentVersion, upgradeToVersion);
     if (isPre1) {
       if (diff === 'minor') diff = 'major';
       if (diff === 'patch') diff = 'minor';
@@ -309,28 +341,38 @@ function printUpgrades(upgrades: UpgradeDetails[]): void {
   );
   const numberPadding = String(upgrades.length + 1).length + 1;
 
-  consola.info(`Found ${upgrades.length} upgrades:\n`);
+  console.log(`Found ${upgrades.length} upgrades:\n`);
 
   for (let i = 0; i < upgrades.length; i++) {
     const upgrade = upgrades[i];
-    const num = `\x1b[2m${(i + 1).toString().padStart(numberPadding)}.\x1b[0m`;
-    const name = `\x1b[35m${upgrade.name.padEnd(namePadding)}\x1b[0m`;
+    const num = styleText(
+      'bold',
+      (i + 1).toString().padStart(numberPadding) + '.',
+    );
+    const name = styleText('magenta', upgrade.name.padEnd(namePadding));
     const color =
       upgrade.diff == null
-        ? '\x1b[2m'
+        ? 'bold'
         : upgrade.diff === 'patch'
-          ? '\x1b[32m'
+          ? 'green'
           : upgrade.diff === 'minor'
-            ? '\x1b[33m'
-            : '\x1b[31m';
-    const currentVersion = `\x1b[2m${upgrade.currentRange.padEnd(currentVersionPadding)}\x1b[0m`;
-    const upgradeToVersion = `${color}${upgrade.upgradeToRange.padEnd(upgradeToVersionPadding)}\x1b[0m`;
+            ? 'yellow'
+            : 'red';
+    const currentVersion = styleText(
+      'bold',
+      upgrade.currentRange.padEnd(currentVersionPadding),
+    );
+    const upgradeToVersion = styleText(
+      color,
+      upgrade.upgradeToRange.padEnd(upgradeToVersionPadding),
+    );
     const latest =
       upgrade.latestVersion !== upgrade.upgradeToVersion
-        ? ` \x1b[2m\x1b[31m(${upgrade.latestVersion} available)\x1b[0m`
+        ? ' ' +
+          styleText(['bold', 'red'], `(${upgrade.latestVersion} available)`)
         : '';
     console.log(
-      `  ${num} ${name}  ${currentVersion}  \x1b[2m→\x1b[0m  ${upgradeToVersion}${latest}`,
+      `  ${num} ${name}  ${currentVersion}  ${styleText('dim', '→')}  ${upgradeToVersion}${latest}`,
     );
   }
   console.log();
@@ -341,7 +383,8 @@ async function writeUpgrades(
   upgrades: UpgradeDetails[],
 ) {
   for (const packageJsonFile of packageJsonFiles) {
-    const oldText = await fs.readFile(packageJsonFile, 'utf8');
+    const file = Bun.file(packageJsonFile);
+    const oldText = await file.text();
     let newText = oldText;
     for (const upgrade of upgrades) {
       const search = `"${upgrade.name}": "${upgrade.currentRange}"`;
@@ -349,7 +392,7 @@ async function writeUpgrades(
       newText = newText.replaceAll(search, replace);
     }
     if (newText !== oldText) {
-      await fs.writeFile(packageJsonFile, newText, 'utf8');
+      await file.write(newText);
     }
   }
 }
