@@ -97,11 +97,7 @@ async function setupAdbReverse(
     };
     const onSignal = (signal: NodeJS.Signals) => {
       removeSync();
-      try {
-        process.kill(process.pid, signal);
-      } catch {
-        process.exit(130);
-      }
+      process.exit(signal === 'SIGINT' ? 130 : 143);
     };
     process.once('exit', removeSync);
     process.once('SIGINT', onSignal);

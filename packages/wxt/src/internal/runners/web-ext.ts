@@ -77,6 +77,9 @@ export class WebExtRunner implements ExtensionRunner {
     this.config.logger.debug('web-ext options:', options);
 
     this.instance = await this.webExt.cmd.run(finalConfig, options);
+    if (finalConfig.target === 'firefox-android' && process.stdin.isTTY) {
+      process.stdin.setRawMode(false);
+    }
 
     const duration = Date.now() - startTime;
     this.config.logger.success(`Opened browser in ${formatDuration(duration)}`);

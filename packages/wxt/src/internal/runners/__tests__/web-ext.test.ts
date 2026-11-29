@@ -2,7 +2,7 @@ import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, MockProxy } from 'vitest-mock-extended';
 import webExt, { WebExtRunInstance } from 'web-ext';
 import logger from 'web-ext/util/logger';
@@ -197,6 +197,34 @@ describe('WebExtRunner', () => {
           shouldExitProgram: false,
         },
       );
+    });
+  });
+
+  describe('when web-ext leaves stdin in raw mode', () => {
+    const stdin = process.stdin as any;
+    const original = { isTTY: stdin.isTTY, setRawMode: stdin.setRawMode };
+
+    beforeEach(() => {
+      stdin.isTTY = true;
+      stdin.setRawMode = vi.fn();
+    });
+    afterEach(() => {
+      Object.assign(stdin, original);
+    });
+
+    it('should restore it for Firefox for Android so Ctrl+C works', async () => {
+      targetBrowser = 'firefox';
+      webExtConfig = { target: 'firefox-android' };
+
+      await setupRunner().openBrowser();
+
+      expect(stdin.setRawMode).toHaveBeenCalledWith(false);
+    });
+
+    it('should leave stdin alone for other targets', async () => {
+      await setupRunner().openBrowser();
+
+      expect(stdin.setRawMode).not.toHaveBeenCalled();
     });
   });
 
