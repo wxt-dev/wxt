@@ -1255,8 +1255,6 @@ export interface WebExtConfig {
   startUrls?: string[];
   /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#keep-profile-changes */
   keepProfileChanges?: boolean;
-  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#target */
-  target?: 'firefox-desktop' | 'firefox-android' | 'chromium' | (string & {});
   /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-device */
   adbDevice?: string;
   /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-bin */
@@ -1615,7 +1613,15 @@ export interface ResolvedConfig {
   imports: WxtResolvedUnimportOptions;
   manifest: UserManifest;
   fsCache: FsCache;
-  webExt: C12ResolvedConfig<WebExtConfig>;
+  webExt: C12ResolvedConfig<
+    WebExtConfig & {
+      /**
+       * Set by WXT when running with `-b firefox-android`. Not configurable, it
+       * also decides the manifest version and dev server host.
+       */
+      target?: 'firefox-android';
+    }
+  >;
   /** @deprecated Use `wxt.runner` instead of `wxt.config.runner` */
   runner: ExtensionRunner;
   zip: {

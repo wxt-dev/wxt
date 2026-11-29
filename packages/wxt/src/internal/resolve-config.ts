@@ -69,28 +69,10 @@ export async function resolveConfig(
   const logger = createWxtLogger(mergedConfig.logger ?? consola);
   if (debug) logger.level = LogLevels.debug;
 
-  const root = path.resolve(
-    inlineConfig.root ?? userConfig.root ?? process.cwd(),
-  );
-  const webExt = await loadConfig<WebExtConfig>({
-    name: 'web-ext',
-    cwd: root,
-    globalRc: true,
-    rcFile: '.webextrc',
-    overrides: inlineConfig.webExt,
-    defaults: userConfig.webExt,
-  });
-
   // "firefox-android" is an alias for the firefox build targeting an Android device
   const requestedBrowser = mergedConfig.browser ?? 'chrome';
-  const isAndroid =
-    requestedBrowser === 'firefox-android' ||
-    webExt.config?.target === 'firefox-android';
-  const browser =
-    requestedBrowser === 'firefox-android' ? 'firefox' : requestedBrowser;
-  if (isAndroid) {
-    webExt.config = { ...webExt.config, target: 'firefox-android' };
-  }
+  const isAndroid = requestedBrowser === 'firefox-android';
+  const browser = isAndroid ? 'firefox' : requestedBrowser;
   const targetBrowsers = mergedConfig.targetBrowsers ?? [];
   if (targetBrowsers.length > 0 && !targetBrowsers.includes(browser)) {
     throw new Error(
@@ -106,6 +88,9 @@ export async function resolveConfig(
 
   loadEnv(mode, browser); // Load any environment variables used below
 
+  const root = path.resolve(
+    inlineConfig.root ?? userConfig.root ?? process.cwd(),
+  );
   const wxtDir = path.resolve(root, '.wxt');
   const wxtModuleDir = resolveWxtModuleDir();
   const srcDir = path.resolve(root, mergedConfig.srcDir ?? root);
@@ -141,6 +126,23 @@ export async function resolveConfig(
 
   const outDir = path.resolve(outBaseDir, outDirTemplate);
   const reloadCommand = mergedConfig.dev?.reloadCommand ?? 'Alt+R';
+  const userWebExt = await loadConfig<WebExtConfig>({
+    name: 'web-ext',
+    cwd: root,
+    globalRc: true,
+    rcFile: '.webextrc',
+    overrides: inlineConfig.webExt,
+    defaults: userConfig.webExt,
+  });
+  // Overwrite any `target` from web-ext config files: it must follow the
+  // browser flag, otherwise it would apply to every browser and command.
+  const webExt: ResolvedConfig['webExt'] = {
+    ...userWebExt,
+    config: {
+      ...userWebExt.config,
+      target: isAndroid ? 'firefox-android' : undefined,
+    },
+  };
   // Make sure alias are absolute
   const alias = Object.fromEntries(
     Object.entries({
