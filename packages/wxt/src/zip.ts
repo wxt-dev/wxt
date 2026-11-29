@@ -12,6 +12,7 @@ import { createZip, type Zip } from '@aklinker1/zero-zip';
 import * as tar from 'tar';
 import { glob } from 'tinyglobby';
 
+import { resolveCatalogDependencies } from './internal-utils/catalog-utils';
 import { printFileList } from './internal-utils/log';
 import { normalizePath } from './internal-utils/path-utils';
 import { safeFilename } from './internal-utils/string-utils';
@@ -114,14 +115,21 @@ export async function zip(config?: InlineConfig): Promise<string[]> {
             )
           : []),
       ],
-      transform(absolutePath, zipPath, content) {
+      async transform(absolutePath, zipPath, content) {
         if (zipPath.endsWith('package.json')) {
-          return addOverridesToPackageJson(
+          const updated = addOverridesToPackageJson(
             absolutePath,
             content,
             overrides,
             localPackages,
           );
+          if (wxt.pm.name !== 'bun') return updated;
+          const manifest = JSON.parse(updated);
+          const changed = await resolveCatalogDependencies(
+            manifest,
+            path.dirname(absolutePath),
+          );
+          return changed ? JSON.stringify(manifest, null, 2) : updated;
         }
       },
       additionalFiles: downloadedPackages,
@@ -273,6 +281,9 @@ async function downloadPrivatePackages() {
       await tar.x({ file: tgzPath, cwd: tmp, strict: true });
       const manifestPath = path.join(tmp, 'package', 'package.json');
       const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'));
+      const catalogChanged =
+        wxt.pm.name === 'bun' &&
+        (await resolveCatalogDependencies(manifest, workspaceDir));
       const dependencies: Array<{ name: string; version: string }> = [];
       for (const section of [
         'dependencies',
@@ -293,7 +304,7 @@ async function downloadPrivatePackages() {
           dependencies.push({ name, version: spec });
         }
       }
-      if (dependencies.length > 0) {
+      if (dependencies.length > 0 || catalogChanged) {
         await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
         const archive = path.join(tmp, 'rewritten.tgz');
         await tar.c({ cwd: tmp, gzip: true, file: archive }, ['package']);

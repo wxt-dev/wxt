@@ -197,6 +197,7 @@ export default defineConfig({
 Depending on your package manager, the `package.json` in the sources zip will be modified to use the downloaded dependencies via the `overrides` or `resolutions` field.
 For Bun, direct local `file:` and `link:` dependencies are instead rewritten to point to the downloaded archives.
 When Bun reports a direct `workspace:` dependency selected in `downloadPackages`, WXT also packages its transitive workspace dependencies and rewrites their references to use the packaged archives. The source ZIP omits the project's lockfile in this case because it still references the original workspace; a fresh installation generates a new lockfile.
+For Bun projects, `catalog:` references in included `package.json` files and downloaded workspace packages are replaced with their catalog version ranges.
 
 :::warning
 WXT uses the command `npm pack <package-name>` to download the package. That means regardless of your package manager, you need to properly setup a `.npmrc` file. NPM and PNPM both respect `.npmrc` files, but Yarn and Bun have their own ways of authorizing private registries, so you'll need to add a `.npmrc` file.

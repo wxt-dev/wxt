@@ -130,8 +130,16 @@ describe('Zipping', () => {
     const project = new TestProject({
       name: 'test',
       version: '1.0.0',
-      workspaces: ['packages/*'],
-      dependencies: { '@test/workspace-package': 'workspace:*' },
+      workspaces: {
+        packages: ['packages/*'],
+        catalog: { flatten: '1.0.3' },
+        catalogs: { named: { 'mime-types': '2.1.35' } },
+      },
+      dependencies: {
+        '@test/workspace-package': 'workspace:*',
+        flatten: 'catalog:',
+        'mime-types': 'catalog:named',
+      },
     });
     project.addFile(
       'packages/workspace-package/package.json',
@@ -140,6 +148,7 @@ describe('Zipping', () => {
         version: '1.2.3',
         main: 'index.js',
         dependencies: { '@test/workspace-child': 'workspace:*' },
+        devDependencies: { flatten: 'catalog:' },
         scripts: {
           prepack: `node -e "require('fs').writeFileSync('generated.js', 'export const value = 43;'); console.log('prepack')"`,
         },
@@ -202,6 +211,8 @@ describe('Zipping', () => {
     expect(packageJson.dependencies['@test/workspace-package']).toBe(
       'file:./.wxt/local_modules/test-workspace-package-1.2.3.tgz',
     );
+    expect(packageJson.dependencies.flatten).toBe('1.0.3');
+    expect(packageJson.dependencies['mime-types']).toBe('2.1.35');
     expect(await project.pathExists(unzipDir, 'bun.lock')).toBe(false);
     const originalManifest = JSON.parse(
       await readFile(
@@ -218,6 +229,13 @@ describe('Zipping', () => {
       'node_modules/@test/workspace-package',
     );
     expect((await lstat(installedDir)).isSymbolicLink()).toBe(false);
+    const installedManifest = JSON.parse(
+      await readFile(
+        project.resolvePath(installedDir, 'package.json'),
+        'utf-8',
+      ),
+    );
+    expect(installedManifest.devDependencies.flatten).toBe('1.0.3');
     expect(
       await readFile(
         project.resolvePath(installedDir, 'generated.js'),
