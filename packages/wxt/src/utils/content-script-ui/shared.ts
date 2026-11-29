@@ -15,6 +15,9 @@ import type {
   MountFunctions,
 } from './types';
 
+/** Minimum time between remounts caused by the page removing the UI. */
+const REMOUNT_INTERVAL_MS = 1000;
+
 export function applyPosition(
   root: HTMLElement,
   positionedElement: HTMLElement | undefined | null,
@@ -115,8 +118,10 @@ export function mountUi(
 export function createMountFunctions<TMounted>(
   baseFunctions: BaseMountFunctions,
   options: ContentScriptUiOptions<TMounted>,
+  /** The element `mount` adds to the page. */
+  uiElement: Element,
 ): MountFunctions {
-  let autoMountInstance: AutoMount | undefined;
+  let autoMountInstance: ReturnType<typeof autoMountUi> | undefined;
 
   const stopAutoMount = () => {
     autoMountInstance?.stopAutoMount();
@@ -137,8 +142,11 @@ export function createMountFunctions<TMounted>(
   const autoMount = (autoMountOptions?: AutoMountOptions) => {
     if (autoMountInstance) {
       logger.warn('autoMount is already set.');
+      // Left running, it would mount the UI again after `remove`.
+      autoMountInstance.abort();
     }
     autoMountInstance = autoMountUi(
+      uiElement,
       { mount, unmount, stopAutoMount },
       {
         ...options,
@@ -155,17 +163,19 @@ export function createMountFunctions<TMounted>(
 }
 
 function autoMountUi(
+  uiElement: Element,
   uiCallbacks: {
     mount: () => void;
     unmount: () => void;
     stopAutoMount: () => void;
   },
   options: ContentScriptAnchoredOptions & AutoMountOptions,
-): AutoMount {
+): AutoMount & { abort: () => void } {
   const abortController = new AbortController();
   const EXPLICIT_STOP_REASON = 'explicit_stop_auto_mount';
+  const abort = () => abortController.abort(EXPLICIT_STOP_REASON);
   const _stopAutoMount = () => {
-    abortController.abort(EXPLICIT_STOP_REASON);
+    abort();
     options.onStop?.();
   };
 
@@ -177,29 +187,59 @@ function autoMountUi(
     );
   }
 
+  // Fires when the anchor is gone, or when the page removed the UI and left an
+  // anchor behind.
+  const anchorOrUiRemovedDetector = (anchor: Element | null) =>
+    anchor === null || !uiElement.isConnected
+      ? { isDetected: true as const, result: anchor }
+      : { isDetected: false as const };
+
   async function observeElement(selector: string | null | undefined) {
-    let isAnchorExist = !!getAnchor(options);
+    let isMounted = false;
+    // Some `append` options don't add the UI to the document during `mount`.
+    // Its absence means nothing then, so only the anchor can be watched.
+    let wasUiAdded = false;
+    let lastRemountTime = 0;
+
+    const mount = () => {
+      uiCallbacks.mount();
+      isMounted = true;
+      wasUiAdded = uiElement.isConnected;
+    };
 
     // Mount if anchor exists at initialization.
-    if (isAnchorExist) {
-      uiCallbacks.mount();
+    if (getAnchor(options)) {
+      mount();
     }
 
     while (!abortController.signal.aborted) {
       try {
-        const changedAnchor = await waitElement(selector ?? 'body', {
+        const anchor = await waitElement(selector ?? 'body', {
           customMatcher: () => getAnchor(options) ?? null,
-          detector: isAnchorExist ? removeDetector : mountDetector,
+          detector: !isMounted
+            ? mountDetector
+            : wasUiAdded
+              ? anchorOrUiRemovedDetector
+              : removeDetector,
           signal: abortController.signal,
         });
-        isAnchorExist = !!changedAnchor;
-        if (isAnchorExist) {
-          uiCallbacks.mount();
-        } else {
-          uiCallbacks.unmount();
-          if (options.once) {
-            uiCallbacks.stopAutoMount();
-          }
+        if (!isMounted) {
+          mount();
+          continue;
+        }
+
+        uiCallbacks.unmount();
+        isMounted = false;
+        if (options.once) {
+          uiCallbacks.stopAutoMount();
+        } else if (anchor) {
+          // The anchor is still there, so the next iteration mounts again. Wait
+          // first so a page that keeps removing the UI can't lock up the tab.
+          const delay = lastRemountTime + REMOUNT_INTERVAL_MS - Date.now();
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          lastRemountTime = Date.now();
+          // `ui.mount` may have been called while waiting.
+          isMounted = wasUiAdded = uiElement.isConnected;
         }
       } catch (error) {
         if (
@@ -215,5 +255,5 @@ function autoMountUi(
   }
   void observeElement(resolvedAnchor);
 
-  return { stopAutoMount: _stopAutoMount };
+  return { stopAutoMount: _stopAutoMount, abort };
 }
