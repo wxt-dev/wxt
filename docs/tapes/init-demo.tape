@@ -11,8 +11,8 @@ Require bun
 
 
 # === Scene ====
-Set Width 1400
-Set Height 800
+Set Width 1800
+Set Height 1029
 
 # The maximum FPS for GIF is `50` FPS.
 Set Framerate 50
@@ -28,6 +28,8 @@ Set Shell "bash"
 
 # Terminal prompt. It looks like "● command ..."
 Env PS1 "\e[0;32m●\e[0m "
+# Ensure enough columns for consola's fancy reporter to right-align timestamps (#2461)
+Env COLUMNS "100"
 
 
 # ===== Preparation =====
