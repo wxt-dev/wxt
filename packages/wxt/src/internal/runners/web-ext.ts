@@ -49,58 +49,24 @@ export class WebExtRunner implements ExtensionRunner {
     if (this.config.browser !== 'firefox' && wxtUserConfig?.chromiumProfile) {
       await mkdir(wxtUserConfig.chromiumProfile, { recursive: true });
     }
-    const target =
-      wxtUserConfig?.target ??
-      (this.config.browser === 'firefox' ? 'firefox-desktop' : 'chromium');
-
-    // Options for known targets, anything else passes through to web-ext as-is
-    let targetConfig: Record<string, unknown> = {};
-    if (target === 'firefox-desktop') {
-      targetConfig = {
-        firefox: wxtUserConfig?.binaries?.firefox,
-        firefoxProfile: wxtUserConfig?.firefoxProfile,
-        pref: wxtUserConfig?.firefoxPref,
-        args: wxtUserConfig?.firefoxArgs,
-      };
-    } else if (target === 'firefox-android') {
-      targetConfig = {
-        adbDevice: wxtUserConfig?.adbDevice,
-        adbBin: wxtUserConfig?.adbBin,
-        firefoxApk: wxtUserConfig?.firefoxApk ?? 'org.mozilla.fenix',
-        pref: wxtUserConfig?.firefoxPref,
-      };
-    } else if (target === 'chromium') {
-      targetConfig = {
-        chromiumBinary: wxtUserConfig?.binaries?.[this.config.browser],
-        chromiumProfile: wxtUserConfig?.chromiumProfile,
-        chromiumPref: defu(wxtUserConfig?.chromiumPref, DEFAULT_CHROMIUM_PREFS),
-        args: [
-          '--unsafely-disable-devtools-self-xss-warnings',
-          '--test-type',
-          ...(wxtUserConfig?.chromiumArgs ?? []),
-        ],
-      };
-    }
-
     const userConfig = {
       browserConsole: wxtUserConfig?.openConsole,
       devtools: wxtUserConfig?.openDevtools,
       startUrl: wxtUserConfig?.startUrls,
       keepProfileChanges: wxtUserConfig?.keepProfileChanges,
       chromiumPort: wxtUserConfig?.chromiumPort,
-      ...targetConfig,
     };
 
     const finalConfig = {
       ...userConfig,
-      target,
       sourceDir: this.config.outDir,
       // Don't add a "Reload Manager" extension alongside dev extension, WXT
       // already handles reloads internally.
       noReloadManagerExtension: true,
-      // WXT handles reloads, except on Android where web-ext must re-push
-      noReload: target !== 'firefox-android',
+      // WXT handles reloads, so disable auto-reload behaviors in web-ext
+      noReload: true,
       noInput: true,
+      ...this.getWebExtTargetConfig(),
     };
     const options = {
       // Don't call `process.exit(0)` after starting web-ext
@@ -118,6 +84,43 @@ export class WebExtRunner implements ExtensionRunner {
 
   async closeBrowser(): Promise<void> {
     await this.instance?.exit();
+  }
+
+  /** The web-ext target for the current browser and the options only it accepts. */
+  private getWebExtTargetConfig() {
+    const wxtUserConfig = this.config.webExt.config;
+    if (wxtUserConfig?.target === 'firefox-android') {
+      return {
+        target: 'firefox-android',
+        adbDevice: wxtUserConfig.adbDevice,
+        adbBin: wxtUserConfig.adbBin,
+        firefoxApk: wxtUserConfig.firefoxApk ?? 'org.mozilla.fenix',
+        pref: wxtUserConfig.firefoxPref,
+        // WXT can't reload an extension on the device, web-ext has to re-push it
+        noReload: false,
+      };
+    }
+    if (this.config.browser === 'firefox') {
+      return {
+        target: 'firefox-desktop',
+        firefox: wxtUserConfig?.binaries?.firefox,
+        firefoxProfile: wxtUserConfig?.firefoxProfile,
+        pref: wxtUserConfig?.firefoxPref,
+        args: wxtUserConfig?.firefoxArgs,
+      };
+    }
+    // Every other browser is Chromium-based, Safari never gets here
+    return {
+      target: 'chromium',
+      chromiumBinary: wxtUserConfig?.binaries?.[this.config.browser],
+      chromiumProfile: wxtUserConfig?.chromiumProfile,
+      chromiumPref: defu(wxtUserConfig?.chromiumPref, DEFAULT_CHROMIUM_PREFS),
+      args: [
+        '--unsafely-disable-devtools-self-xss-warnings',
+        '--test-type',
+        ...(wxtUserConfig?.chromiumArgs ?? []),
+      ],
+    };
   }
 
   private logManualReason(reason: string): void {

@@ -8,7 +8,7 @@ import webExt, { WebExtRunInstance } from 'web-ext';
 import logger from 'web-ext/util/logger';
 
 import { setFakeWxt } from '../../../internal-utils/testing/fake-objects';
-import { WebExtConfig } from '../../../types';
+import { ResolvedConfig } from '../../../types';
 import { WebExtRunner } from '../web-ext';
 
 const DEFAULT_IS_WSL = false;
@@ -17,7 +17,8 @@ const DEFAULT_WEB_EXT_CONFIG = undefined;
 
 let isWsl = DEFAULT_IS_WSL;
 let targetBrowser = DEFAULT_TARGET_BROWSER;
-let webExtConfig: WebExtConfig | undefined = DEFAULT_WEB_EXT_CONFIG;
+let webExtConfig: ResolvedConfig['webExt']['config'] | undefined =
+  DEFAULT_WEB_EXT_CONFIG;
 
 vi.mock('is-wsl', () => ({
   get default() {
@@ -165,6 +166,32 @@ describe('WebExtRunner', () => {
           sourceDir: expect.any(String),
           startUrl: ['http://example.com'],
           target: 'chromium',
+        },
+        {
+          shouldExitProgram: false,
+        },
+      );
+    });
+
+    it('should pass the Android options and let web-ext reload when targeting Firefox for Android', async () => {
+      targetBrowser = 'firefox';
+      webExtConfig = {
+        target: 'firefox-android',
+        adbDevice: 'emulator-5554',
+        firefoxPref: { 'some.pref': true },
+      };
+      await openBrowser();
+
+      expect(webExtCmdRunMock).toHaveBeenCalledWith(
+        {
+          adbDevice: 'emulator-5554',
+          firefoxApk: 'org.mozilla.fenix',
+          pref: { 'some.pref': true },
+          noInput: true,
+          noReload: false,
+          noReloadManagerExtension: true,
+          sourceDir: expect.any(String),
+          target: 'firefox-android',
         },
         {
           shouldExitProgram: false,
