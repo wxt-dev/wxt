@@ -30,6 +30,8 @@ Set Shell "bash"
 Env PS1 "\e[0;32m●\e[0m "
 # Ensure enough columns for consola's fancy reporter to right-align timestamps (#2461)
 Env COLUMNS "100"
+# Suppress Nodejs deprecation warnings 
+Env NODE_NO_WARNINGS "1"
 
 
 # ===== Preparation =====
@@ -53,6 +55,8 @@ Sleep 3.25s
 Down@750ms Enter@750ms # Select `vue` template
 Sleep 1.25s
 Down@500ms Down@500ms Enter@750ms # Select `pnpm` as a package manager
+Sleep 500ms
+Enter
 Sleep 5s
 
 
@@ -60,6 +64,6 @@ Sleep 5s
 
 Hide
 # Delete the temporary folder
-Type 'cd .."' Enter
+Type 'cd ..' Enter
 Type 'rm -rf init-demo' Enter
 Show
