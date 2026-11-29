@@ -335,7 +335,10 @@ export interface InlineConfig {
      * and an `overrides` or `resolutions` field (depending on your package
      * manager) will be added to the `package.json`, pointing to the downloaded
      * packages. For Bun, direct local `file:` and `link:` dependencies are
-     * rewritten to point to their downloaded archives instead.
+     * rewritten to point to their downloaded archives instead. Direct
+     * `workspace:` dependencies reported by the package manager and their
+     * transitive workspace dependencies are also packaged and rewritten. The
+     * source ZIP omits the original lockfile when packaging workspaces.
      *
      * > _**DO NOT include versions or version filters.**_ Just the package name.
      * > If multiple versions of a package are present in the project, all

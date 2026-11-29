@@ -126,6 +126,115 @@ describe('Zipping', () => {
     `);
   });
 
+  it('should package workspace dependencies for a standalone source build', async () => {
+    const project = new TestProject({
+      name: 'test',
+      version: '1.0.0',
+      workspaces: ['packages/*'],
+      dependencies: { '@test/workspace-package': 'workspace:*' },
+    });
+    project.addFile(
+      'packages/workspace-package/package.json',
+      JSON.stringify({
+        name: '@test/workspace-package',
+        version: '1.2.3',
+        main: 'index.js',
+        dependencies: { '@test/workspace-child': 'workspace:*' },
+        scripts: {
+          prepack: `node -e "require('fs').writeFileSync('generated.js', 'export const value = 43;'); console.log('prepack')"`,
+        },
+      }),
+    );
+    project.addFile(
+      'packages/workspace-package/index.js',
+      'export { value } from "@test/workspace-child";',
+    );
+    project.addFile(
+      'packages/workspace-package/generated.js',
+      'export const value = 42;',
+    );
+    project.addFile(
+      'packages/workspace-child/package.json',
+      JSON.stringify({
+        name: '@test/workspace-child',
+        version: '2.0.0',
+        main: 'index.js',
+        dependencies: { '@test/workspace-grandchild': 'workspace:*' },
+      }),
+    );
+    project.addFile(
+      'packages/workspace-child/index.js',
+      'export { value } from "@test/workspace-grandchild";',
+    );
+    project.addFile(
+      'packages/workspace-grandchild/package.json',
+      JSON.stringify({
+        name: '@test/workspace-grandchild',
+        version: '3.0.0',
+        main: 'index.js',
+        dependencies: { '@test/workspace-package': 'workspace:*' },
+      }),
+    );
+    project.addFile(
+      'packages/workspace-grandchild/index.js',
+      'export const value = 99;',
+    );
+    project.addFile(
+      'entrypoints/background.ts',
+      "import { value } from '@test/workspace-package'; export default defineBackground(() => console.log(value));",
+    );
+
+    await project.zip({
+      browser: 'firefox',
+      zip: {
+        downloadPackages: ['@test/workspace-package'],
+        excludeSources: ['packages/**'],
+      },
+    });
+    const unzipDir = project.resolvePath('.output/test-1.0.0-sources');
+    await unzip(
+      project.resolvePath('.output/test-1.0.0-sources.zip'),
+      unzipDir,
+    );
+    const packageJson = JSON.parse(
+      await readFile(project.resolvePath(unzipDir, 'package.json'), 'utf-8'),
+    );
+    expect(packageJson.dependencies['@test/workspace-package']).toBe(
+      'file:./.wxt/local_modules/test-workspace-package-1.2.3.tgz',
+    );
+    expect(await project.pathExists(unzipDir, 'bun.lock')).toBe(false);
+    const originalManifest = JSON.parse(
+      await readFile(
+        project.resolvePath('packages/workspace-package/package.json'),
+        'utf-8',
+      ),
+    );
+    expect(originalManifest.dependencies['@test/workspace-child']).toBe(
+      'workspace:*',
+    );
+    await exec('bun', ['install'], { cwd: unzipDir });
+    const installedDir = project.resolvePath(
+      unzipDir,
+      'node_modules/@test/workspace-package',
+    );
+    expect((await lstat(installedDir)).isSymbolicLink()).toBe(false);
+    expect(
+      await readFile(
+        project.resolvePath(installedDir, 'generated.js'),
+        'utf-8',
+      ),
+    ).toContain('43');
+    for (const name of ['workspace-child', 'workspace-grandchild']) {
+      expect(
+        (
+          await lstat(project.resolvePath(unzipDir, 'node_modules/@test', name))
+        ).isSymbolicLink(),
+      ).toBe(false);
+    }
+    await exec('bun', ['wxt', 'build', '-b', 'firefox'], { cwd: unzipDir });
+    expect(await project.pathExists(unzipDir, '.output')).toBe(true);
+  });
+
   it('should correctly apply template variables for zip file names based on provided config', async () => {
     const project = new TestProject({
       name: 'test',

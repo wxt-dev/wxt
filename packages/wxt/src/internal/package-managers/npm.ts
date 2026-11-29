@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 import { x as spawn } from 'tinyexec';
@@ -10,11 +10,15 @@ export const npm: WxtPackageManagerImpl = {
   overridesKey: 'overrides',
   async downloadDependency(id, downloadDir, options) {
     await mkdir(downloadDir, { recursive: true });
-    const normalizedId = normalizeId(id, options?.cwd);
-    const res = await spawn('npm', ['pack', normalizedId, '--json'], {
-      throwOnError: true,
-      nodeOptions: { cwd: downloadDir },
-    });
+    const normalizedId = await normalizeId(id, options?.cwd);
+    const res = await spawn(
+      'npm',
+      ['pack', normalizedId, '--json', '--foreground-scripts=false'],
+      {
+        throwOnError: true,
+        nodeOptions: { cwd: downloadDir },
+      },
+    );
     const packed: PackedDependency[] = JSON.parse(res.stdout);
     return path.resolve(downloadDir, packed[0].filename);
   },
@@ -94,7 +98,11 @@ interface PackedDependency {
  * Normalizes local package ids to point to an absolute path so they can be
  * resolved from downloadDir. Bun can report file dependencies as bare paths.
  */
-function normalizeId(id: string, cwd?: string) {
+async function normalizeId(id: string, cwd?: string) {
+  const workspaceMatch = id.match(/^(@?[^@]+)@workspace:.+$/);
+  if (workspaceMatch) {
+    return resolveWorkspacePackage(workspaceMatch[1], cwd);
+  }
   const match = id.match(
     /^(@?[^@]+)(?:@@?[^@]+)?@(?:(?:file|link):|(?=\.{1,2}[\\/]))(.+)$/,
   );
@@ -106,4 +114,33 @@ function normalizeId(id: string, cwd?: string) {
   const [_, dependency, relativePath] = match;
 
   return `${dependency}@file:${path.resolve(cwd ?? '', relativePath)}`;
+}
+
+export async function resolveWorkspacePackage(name: string, cwd?: string) {
+  let dir = path.resolve(cwd ?? process.cwd());
+  while (true) {
+    const candidate = path.join(dir, 'node_modules', name);
+    let resolved: string;
+    try {
+      resolved = await realpath(candidate);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+      continue;
+    }
+    const manifest = JSON.parse(
+      await readFile(path.join(resolved, 'package.json'), 'utf-8'),
+    );
+    if (manifest.name !== name || resolved === candidate) {
+      throw new Error(
+        `Workspace dependency "${name}" is not linked to its workspace package`,
+      );
+    }
+    return resolved;
+  }
+  throw new Error(
+    `Could not find installed workspace dependency "${name}" from ${cwd ?? process.cwd()}`,
+  );
 }
