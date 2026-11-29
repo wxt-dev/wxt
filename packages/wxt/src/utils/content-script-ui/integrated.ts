@@ -35,6 +35,7 @@ export function createIntegratedUi<TMounted>(
       remove,
     },
     options,
+    wrapper,
   );
 
   ctx.onInvalidated(mountFunctions.remove);
