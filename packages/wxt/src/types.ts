@@ -1731,6 +1731,9 @@ export interface ExtensionRunner {
 
   closeBrowser?(): Promise<void>;
 
+  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#no-reload */
+  reloadExtension?(): Promise<void>;
+
   /** Whether or not this runner actually opens the browser. */
   canOpen?(): Promise<boolean>;
 }

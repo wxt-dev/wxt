@@ -89,6 +89,11 @@ export class WebExtRunner implements ExtensionRunner {
     await this.instance?.exit();
   }
 
+  async reloadExtension(): Promise<void> {
+    if (this.config.webExt.config?.target !== 'firefox-android') return;
+    await this.instance?.reloadAllExtensions();
+  }
+
   /** The web-ext target for the current browser and the options only it accepts. */
   private getWebExtTargetConfig() {
     const wxtUserConfig = this.config.webExt.config;
@@ -99,8 +104,6 @@ export class WebExtRunner implements ExtensionRunner {
         adbBin: wxtUserConfig.adbBin,
         firefoxApk: wxtUserConfig.firefoxApk ?? 'org.mozilla.fenix',
         pref: wxtUserConfig.firefoxPref,
-        // WXT can't reload an extension on the device, web-ext has to re-push it
-        noReload: false,
       };
     }
     if (this.config.browser === 'firefox') {

@@ -173,7 +173,7 @@ describe('WebExtRunner', () => {
       );
     });
 
-    it('should pass the Android options and let web-ext reload when targeting Firefox for Android', async () => {
+    it('should pass the Android options when targeting Firefox for Android', async () => {
       targetBrowser = 'firefox';
       webExtConfig = {
         target: 'firefox-android',
@@ -188,7 +188,7 @@ describe('WebExtRunner', () => {
           firefoxApk: 'org.mozilla.fenix',
           pref: { 'some.pref': true },
           noInput: true,
-          noReload: false,
+          noReload: true,
           noReloadManagerExtension: true,
           sourceDir: expect.any(String),
           target: 'firefox-android',
@@ -253,6 +253,35 @@ describe('WebExtRunner', () => {
       await closeBrowser(runner);
 
       expect(instance.exit).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('reloadExtension', () => {
+    let instance: MockProxy<WebExtRunInstance>;
+
+    beforeEach(() => {
+      instance = mock<WebExtRunInstance>();
+      webExtCmdRunMock.mockResolvedValueOnce(instance);
+    });
+
+    it('should make web-ext reload the extension on Firefox for Android', async () => {
+      targetBrowser = 'firefox';
+      webExtConfig = { target: 'firefox-android' };
+      const runner = setupRunner();
+
+      await runner.openBrowser();
+      await runner.reloadExtension();
+
+      expect(instance.reloadAllExtensions).toHaveBeenCalledTimes(1);
+    });
+
+    it('should do nothing for browsers that read the output directory', async () => {
+      const runner = setupRunner();
+
+      await runner.openBrowser();
+      await runner.reloadExtension();
+
+      expect(instance.reloadAllExtensions).not.toHaveBeenCalled();
     });
   });
 });
