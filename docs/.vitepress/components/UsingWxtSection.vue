@@ -65,24 +65,20 @@ const sortedExtensions = computed((): ListedExtension[] => {
       const chrome = chromeById.get(entry.chromeId ?? '');
       const firefox = firefoxBySlug.get(entry.firefoxSlug ?? '');
       const edge = edgeById.get(entry.edgeId ?? '');
-      const primary = chrome ?? firefox ?? edge;
+      const availableStores = [
+        { label: 'Chrome', extension: chrome },
+        { label: 'Firefox', extension: firefox },
+        { label: 'Edge', extension: edge },
+      ].flatMap(({ label, extension }) =>
+        extension ? [{ label, extension }] : [],
+      );
 
-      if (primary) {
-        const users =
-          (chrome?.users ?? 0) + (firefox?.users ?? 0) + (edge?.users ?? 0);
-        const stores: StoreLink[] = [];
-        if (chrome) {
-          stores.push({ label: 'Chrome', url: addUtmSource(chrome.storeUrl) });
-        }
-        if (firefox) {
-          stores.push({
-            label: 'Firefox',
-            url: addUtmSource(firefox.storeUrl),
-          });
-        }
-        if (edge) {
-          stores.push({ label: 'Edge', url: addUtmSource(edge.storeUrl) });
-        }
+      if (availableStores.length) {
+        const primary = availableStores[0].extension;
+        const users = availableStores.reduce(
+          (total, { extension }) => total + extension.users,
+          0,
+        );
 
         results.push({
           id:
@@ -94,8 +90,12 @@ const sortedExtensions = computed((): ListedExtension[] => {
           iconUrl: primary.iconUrl,
           shortDescription: primary.shortDescription,
           users,
-          rating: chrome?.rating ?? firefox?.rating ?? edge?.rating,
-          stores,
+          rating: availableStores.find(({ extension }) => extension.rating)
+            ?.extension.rating,
+          stores: availableStores.map(({ label, extension }) => ({
+            label,
+            url: addUtmSource(extension.storeUrl),
+          })),
         });
       }
     }
