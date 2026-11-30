@@ -25,7 +25,7 @@ const extensionEntries = _extensionEntries as Array<{
   edgeId?: string;
 }>;
 
-const storeDefinitions = [
+const STORE_DEFINITIONS = [
   { label: 'Chrome', resultKey: 'chrome', entryKey: 'chromeId' },
   { label: 'Firefox', resultKey: 'firefox', entryKey: 'firefoxSlug' },
   { label: 'Edge', resultKey: 'edge', entryKey: 'edgeId' },
@@ -57,7 +57,7 @@ const sortedExtensions = computed((): ListedExtension[] => {
   const results: ListedExtension[] = [];
 
   if (data.value) {
-    const storesById = storeDefinitions.map(
+    const storesById = STORE_DEFINITIONS.map(
       ({ label, resultKey, entryKey }) => ({
         label,
         entryKey,
