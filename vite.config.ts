@@ -21,6 +21,7 @@ export default defineConfig({
       'vp fmt',
     ],
     '*.{json,md,yml,yaml}': ['vp fmt'],
+    'cspell.yml': ['bun run cspell-order:format'],
   },
   lint: {
     options: { typeAware: true, typeCheck: true },
