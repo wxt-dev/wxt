@@ -85,7 +85,11 @@ const sortedExtensions = computed((): ListedExtension[] => {
         }
 
         results.push({
-          id: entry.chromeId ?? entry.firefoxSlug ?? `edge:${entry.edgeId}`,
+          id:
+            entry.chromeId ??
+            (entry.firefoxSlug
+              ? `firefox:${entry.firefoxSlug}`
+              : `edge:${entry.edgeId}`),
           name: primary.name,
           iconUrl: primary.iconUrl,
           shortDescription: primary.shortDescription,
