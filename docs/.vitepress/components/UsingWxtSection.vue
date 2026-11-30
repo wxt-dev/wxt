@@ -25,15 +25,15 @@ const extensionEntries = _extensionEntries as Array<{
   edgeId?: string;
 }>;
 
-const chromeIds = extensionEntries
-  .filter((e) => e.chromeId)
-  .map((e) => e.chromeId!);
+const chromeIds = extensionEntries.flatMap((e) =>
+  e.chromeId ? [e.chromeId] : [],
+);
 const firefoxSlugs = [
   ...new Set(
-    extensionEntries.filter((e) => e.firefoxSlug).map((e) => e.firefoxSlug!),
+    extensionEntries.flatMap((e) => (e.firefoxSlug ? [e.firefoxSlug] : [])),
   ),
 ];
-const edgeIds = extensionEntries.filter((e) => e.edgeId).map((e) => e.edgeId!);
+const edgeIds = extensionEntries.flatMap((e) => (e.edgeId ? [e.edgeId] : []));
 
 const { data, isLoading } = useListExtensionDetails(
   chromeIds,
