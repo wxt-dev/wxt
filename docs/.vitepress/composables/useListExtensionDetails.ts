@@ -63,23 +63,21 @@ export default function (
       },
     })
       .then(async (res) => {
-        isLoading.value = false;
         const { data: responseData } = await res.json();
         data.value = {
           chrome: responseData.chromeExtensions ?? [],
           firefox: responseData.firefoxAddons ?? [],
           edge: responseData.edgeAddons ?? [],
         };
-        err.value = undefined;
       })
       .catch((error) => {
-        isLoading.value = false;
         console.error(error);
         err.value = error;
+      })
+      .finally(() => {
+        isLoading.value = false;
       });
   }
-
-  isLoading.value = false;
 
   return { data, err, isLoading };
 }
