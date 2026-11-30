@@ -2,8 +2,8 @@ import 'wxt';
 import solid, { type Options as PluginOptions } from '@solidjs/vite-plugin';
 import { addImportPreset, addViteConfig, defineWxtModule } from 'wxt/modules';
 
-// unimport's `solid-js` preset still targets Solid 1, so define Solid 2's
-// imports here until it catches up
+// unimport doesn't support Solid 2 yet, defining v2 imports manually for now
+// TODO: Remove once unimport adds a preset for Solid 2: https://github.com/unjs/unimport/pull/588
 const solidCoreImports = [
   // Reactivity
   'createSignal',
