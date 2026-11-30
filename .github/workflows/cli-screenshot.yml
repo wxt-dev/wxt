@@ -1,0 +1,65 @@
+name: 📸 CLI Screenshot
+on:
+  # Called by the release workflow after `wxt` is published
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  screenshot:
+    name: Update CLI Screenshot
+    runs-on: ubuntu-24.04
+    # Skip forks, they can't push with the deploy key
+    if: ${{ github.repository == 'wxt-dev/wxt' }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+          # Checkout the branch tip, not the triggering commit, so the release
+          # commit with the new version is included
+          ref: ${{ github.ref_name }}
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.25.1'
+
+      - name: Install freeze and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin fontconfig
+          go install github.com/charmbracelet/freeze@v0.2.2
+
+          mkdir -p ~/.local/share/fonts
+          curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/Hack.tar.xz \
+            | tar -xJ -C ~/.local/share/fonts --wildcards 'HackNerdFontMono-*.ttf'
+          fc-cache -f
+          fc-list | grep -q 'Hack Nerd Font Mono'
+
+      - name: Generate screenshot
+        run: ./scripts/generate-cli-screenshot.sh
+
+      - name: Save screenshot
+        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Pushing with the deploy key triggers workflows (the actor isn't the bot),
+          # so [skip ci] stops this commit from re-running CI.
+          commit_message: 'docs: Update CLI output screenshot [skip ci]'
+          commit_user_name: github-actions[bot]
+          commit_user_email: github-actions[bot]@users.noreply.github.com
+          commit_author: github-actions[bot] <github-actions[bot]@users.noreply.github.com>
+          file_pattern: 'docs/assets/cli-output.png'
