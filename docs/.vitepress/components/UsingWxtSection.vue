@@ -25,6 +25,12 @@ const extensionEntries = _extensionEntries as Array<{
   edgeId?: string;
 }>;
 
+const storeDefinitions = [
+  { label: 'Chrome', resultKey: 'chrome', entryKey: 'chromeId' },
+  { label: 'Firefox', resultKey: 'firefox', entryKey: 'firefoxSlug' },
+  { label: 'Edge', resultKey: 'edge', entryKey: 'edgeId' },
+] as const;
+
 const chromeIds = extensionEntries.flatMap((e) =>
   e.chromeId ? [e.chromeId] : [],
 );
@@ -51,26 +57,22 @@ const sortedExtensions = computed((): ListedExtension[] => {
   const results: ListedExtension[] = [];
 
   if (data.value) {
-    const chromeById = new Map(
-      (data.value.chrome ?? []).filter(Boolean).map((e) => [e.id, e]),
-    );
-    const firefoxBySlug = new Map(
-      (data.value.firefox ?? []).filter(Boolean).map((e) => [e.id, e]),
-    );
-    const edgeById = new Map(
-      (data.value.edge ?? []).filter(Boolean).map((e) => [e.id, e]),
+    const storesById = storeDefinitions.map(
+      ({ label, resultKey, entryKey }) => ({
+        label,
+        entryKey,
+        extensions: new Map(
+          (data.value[resultKey] ?? []).filter(Boolean).map((e) => [e.id, e]),
+        ),
+      }),
     );
 
     for (const entry of extensionEntries) {
-      const chrome = chromeById.get(entry.chromeId ?? '');
-      const firefox = firefoxBySlug.get(entry.firefoxSlug ?? '');
-      const edge = edgeById.get(entry.edgeId ?? '');
-      const availableStores = [
-        { label: 'Chrome', extension: chrome },
-        { label: 'Firefox', extension: firefox },
-        { label: 'Edge', extension: edge },
-      ].flatMap(({ label, extension }) =>
-        extension ? [{ label, extension }] : [],
+      const availableStores = storesById.flatMap(
+        ({ label, entryKey, extensions }) => {
+          const extension = extensions.get(entry[entryKey] ?? '');
+          return extension ? [{ label, extension }] : [];
+        },
       );
 
       if (availableStores.length) {
