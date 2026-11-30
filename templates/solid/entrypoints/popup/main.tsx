@@ -1,4 +1,4 @@
-import { render } from '@solidjs/web';
+import { render } from 'solid-js/web';
 
 import './style.css';
 import App from './App';
