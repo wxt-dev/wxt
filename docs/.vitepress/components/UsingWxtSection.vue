@@ -74,28 +74,32 @@ const sortedExtensions = computed((): ListedExtension[] => {
       );
 
       if (availableStores.length) {
-        const primary = availableStores[0].extension;
+        const { name, iconUrl, shortDescription } =
+          availableStores[0].extension;
+        const id =
+          entry.chromeId ??
+          (entry.firefoxSlug
+            ? `firefox:${entry.firefoxSlug}`
+            : `edge:${entry.edgeId}`);
         const users = availableStores.reduce(
           (total, { extension }) => total + extension.users,
           0,
         );
+        const rating = availableStores.find(({ extension }) => extension.rating)
+          ?.extension.rating;
+        const stores = availableStores.map(({ label, extension }) => ({
+          label,
+          url: addUtmSource(extension.storeUrl),
+        }));
 
         results.push({
-          id:
-            entry.chromeId ??
-            (entry.firefoxSlug
-              ? `firefox:${entry.firefoxSlug}`
-              : `edge:${entry.edgeId}`),
-          name: primary.name,
-          iconUrl: primary.iconUrl,
-          shortDescription: primary.shortDescription,
+          id,
+          name,
+          iconUrl,
+          shortDescription,
           users,
-          rating: availableStores.find(({ extension }) => extension.rating)
-            ?.extension.rating,
-          stores: availableStores.map(({ label, extension }) => ({
-            label,
-            url: addUtmSource(extension.storeUrl),
-          })),
+          rating,
+          stores,
         });
       }
     }
