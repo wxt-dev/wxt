@@ -58,7 +58,7 @@ export function standardizeLocale(locale: string): string {
   if (locale.length === 2) return locale.toLowerCase();
 
   const [is_match, prefix, suffix] =
-    locale.match(/^([a-z]{2})[-_]([a-z]{2,3})$/i) ?? [];
+    locale.match(/^([a-z]{2})[-_]([a-z]{2,3}|\d{3})$/i) ?? [];
   if (is_match) {
     return `${prefix.toLowerCase()}_${suffix.toUpperCase()}`;
   }

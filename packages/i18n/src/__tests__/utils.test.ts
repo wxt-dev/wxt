@@ -129,6 +129,7 @@ describe('Utils', () => {
     it('should convert dashes to underscores', () => {
       expect(standardizeLocale('en_US')).toEqual('en_US');
       expect(standardizeLocale('en-US')).toEqual('en_US');
+      expect(standardizeLocale('es-419')).toEqual('es_419');
     });
 
     it('should return the input string as-is for unknown formats', () => {
