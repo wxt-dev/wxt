@@ -1736,7 +1736,11 @@ export interface ExtensionRunner {
 
   closeBrowser?(): Promise<void>;
 
-  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#no-reload */
+  /**
+   * Push/reload the extension after a rebuild when the runner can't rely on
+   * in-extension reload alone (Firefox for Android). Optional — no-op for
+   * runners that don't need it.
+   */
   reloadExtension?(): Promise<void>;
 
   /** Whether or not this runner actually opens the browser. */
