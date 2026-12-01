@@ -185,7 +185,7 @@ describe('WebExtRunner', () => {
       expect(webExtCmdRunMock).toHaveBeenCalledWith(
         {
           adbDevice: 'emulator-5554',
-          firefoxApk: 'org.mozilla.fenix',
+          firefoxApk: 'org.mozilla.firefox',
           pref: { 'some.pref': true },
           noInput: true,
           noReload: true,

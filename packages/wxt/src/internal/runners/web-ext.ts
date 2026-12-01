@@ -102,7 +102,7 @@ export class WebExtRunner implements ExtensionRunner {
         target: 'firefox-android',
         adbDevice: wxtUserConfig.adbDevice,
         adbBin: wxtUserConfig.adbBin,
-        firefoxApk: wxtUserConfig.firefoxApk ?? 'org.mozilla.fenix',
+        firefoxApk: wxtUserConfig.firefoxApk ?? 'org.mozilla.firefox',
         pref: wxtUserConfig.firefoxPref,
       };
     }

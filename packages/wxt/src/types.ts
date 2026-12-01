@@ -1259,7 +1259,12 @@ export interface WebExtConfig {
   adbDevice?: string;
   /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-bin */
   adbBin?: string;
-  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#firefox-apk */
+  /**
+   * Defaults to `org.mozilla.firefox` (Firefox for Android). Use
+   * `org.mozilla.fenix` for Nightly.
+   *
+   * @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#firefox-apk
+   */
   firefoxApk?: string;
 }
 
