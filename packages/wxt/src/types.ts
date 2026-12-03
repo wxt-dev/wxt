@@ -1,13 +1,14 @@
-import type * as vite from 'vite';
-import { Import, UnimportOptions } from 'unimport';
-import { LogLevel } from 'consola';
-import type { ContentScriptContext } from './utils/content-script-context';
 import type { PluginVisualizerOptions } from '@aklinker1/rollup-plugin-visualizer';
+import type { Browser } from '@wxt-dev/browser';
 import { ResolvedConfig as C12ResolvedConfig } from 'c12';
+import { LogLevel } from 'consola';
 import { Hookable, NestedHooks } from 'hookable';
 import type * as Nypm from 'nypm';
+import { Import, UnimportOptions } from 'unimport';
+import type * as vite from 'vite';
+
 import { ManifestContentScript } from './internal-utils/type-utils';
-import type { Browser } from '@wxt-dev/browser';
+import type { ContentScriptContext } from './utils/content-script-context';
 
 export interface InlineConfig {
   /**
@@ -58,8 +59,7 @@ export interface InlineConfig {
    *
    * - <span v-pre>`{{browser}}`</span>: The target browser (e.g., 'chrome',
    *   'firefox')
-   * - <span v-pre>`{{manifestVersion}}`</span>: The manifest version (e.g., 2 or
-   *   3)
+   * - <span v-pre>`{{manifestVersion}}`</span>: The manifest version (e.g., 2 or 3)
    * - <span v-pre>`{{mode}}`</span>: The build mode (e.g., 'development',
    *   'production')
    * - <span v-pre>`{{modeSuffix}}`</span>: A suffix based on the mode ('-dev' for
@@ -1109,19 +1109,21 @@ export interface FirefoxDataCollectionPermissions {
  * configure entrypoints here, they are configured inline.
  */
 export type UserManifest = {
-  [key in keyof Browser.runtime.ManifestV3 as key extends
-    | 'action'
-    | 'background'
-    | 'chrome_url_overrides'
-    | 'devtools_page'
-    | 'manifest_version'
-    | 'options_page'
-    | 'options_ui'
-    | 'permissions'
-    | 'sandbox'
-    | 'web_accessible_resources'
-    ? never
-    : key]?: Browser.runtime.ManifestV3[key];
+  [
+    key in keyof Browser.runtime.ManifestV3 as key extends
+      | 'action'
+      | 'background'
+      | 'chrome_url_overrides'
+      | 'devtools_page'
+      | 'manifest_version'
+      | 'options_page'
+      | 'options_ui'
+      | 'permissions'
+      | 'sandbox'
+      | 'web_accessible_resources'
+      ? never
+      : key
+  ]?: Browser.runtime.ManifestV3[key];
 } & {
   // Add any Browser-specific or MV2 properties that WXT supports here
   action?: Browser.runtime.ManifestV3['action'] & {
@@ -1253,6 +1255,17 @@ export interface WebExtConfig {
   startUrls?: string[];
   /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#keep-profile-changes */
   keepProfileChanges?: boolean;
+  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-device */
+  adbDevice?: string;
+  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-bin */
+  adbBin?: string;
+  /**
+   * Defaults to `org.mozilla.firefox` (Firefox for Android). Use
+   * `org.mozilla.fenix` for Nightly.
+   *
+   * @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#firefox-apk
+   */
+  firefoxApk?: string;
 }
 
 export interface WxtBuilder {
@@ -1605,7 +1618,15 @@ export interface ResolvedConfig {
   imports: WxtResolvedUnimportOptions;
   manifest: UserManifest;
   fsCache: FsCache;
-  webExt: C12ResolvedConfig<WebExtConfig>;
+  webExt: C12ResolvedConfig<
+    WebExtConfig & {
+      /**
+       * Set by WXT when running with `-b firefox-android`. Not configurable, it
+       * also decides the manifest version and dev server host.
+       */
+      target?: 'firefox-android';
+    }
+  >;
   /** @deprecated Use `wxt.runner` instead of `wxt.config.runner` */
   runner: ExtensionRunner;
   zip: {
@@ -1714,6 +1735,13 @@ export interface ExtensionRunner {
   openBrowser(): Promise<void>;
 
   closeBrowser?(): Promise<void>;
+
+  /**
+   * Push/reload the extension after a rebuild when the runner can't rely on
+   * in-extension reload alone (Firefox for Android). Optional — no-op for
+   * runners that don't need it.
+   */
+  reloadExtension?(): Promise<void>;
 
   /** Whether or not this runner actually opens the browser. */
   canOpen?(): Promise<boolean>;

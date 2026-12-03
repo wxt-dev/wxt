@@ -1,14 +1,15 @@
+import { mkdtemp, access } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+import { styleText } from 'node:util';
+
 import {
   FALLBACK_TARGETS,
   KNOWN_BROWSER_PATHS,
   KnownTarget,
   type BrowserPlatform,
 } from './browser-paths';
-import { resolve, join } from 'node:path';
-import { homedir, tmpdir } from 'node:os';
 import { runnerDebug } from './debug';
-import { mkdtemp, open } from 'node:fs/promises';
-import { styleText } from 'node:util';
 
 const debug = runnerDebug.extend('options');
 
@@ -231,11 +232,12 @@ function deduplicateArgs(
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await open(path, 'r');
+    await access(path);
     return true;
   } catch (err) {
-    // @ts-expect-error: Unknown error type
-    if (err?.code === 'ENOENT') return false;
+    if (err instanceof Error && 'code' in err && err.code === 'ENOENT') {
+      return false;
+    }
     throw err;
   }
 }
