@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { removeEntrypointMainFunction } from '../remove-entrypoint-main-function';
+
 import { fakeResolvedConfig } from '../../../../../internal-utils/testing/fake-objects';
+import { removeEntrypointMainFunction } from '../remove-entrypoint-main-function';
 
 function getIdFilter(root: string, path: string): RegExp {
   const plugin = removeEntrypointMainFunction(
