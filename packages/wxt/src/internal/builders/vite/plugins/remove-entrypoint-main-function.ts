@@ -34,10 +34,7 @@ export function removeEntrypointMainFunction(
   };
 }
 
-/**
- * Escapes a string for use as a literal in a `RegExp` (`RegExp.escape()` needs
- * Node 24)
- */
+const ESCAPE_REGEX_PATTERN = /[/\\^$*+?.()|[\]{}]/g;
 function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(ESCAPE_REGEX_PATTERN, '\\$&');
 }
