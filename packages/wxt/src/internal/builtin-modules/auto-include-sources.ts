@@ -1,7 +1,9 @@
 import path from 'node:path';
+
 import { escapePath } from 'tinyglobby';
-import { defineWxtModule } from '../../modules';
+
 import { normalizePath } from '../../internal-utils/path-utils';
+import { defineWxtModule } from '../../modules';
 
 export default defineWxtModule({
   name: 'wxt:built-in:auto-include-sources',

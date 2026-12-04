@@ -1,7 +1,5 @@
 import path from 'node:path';
 
-import extract from 'extract-zip';
-import { x as spawn } from 'tinyexec';
 import { glob } from 'tinyglobby';
 import { describe, expect, it } from 'vitest';
 
@@ -365,7 +363,7 @@ describe('Zipping', () => {
         experimental: { autoIncludeSources: true },
         zip: { includeSources: ['notes/**'] },
       });
-      await extract(sourcesZip, { dir: unzipDir });
+      await unzip(sourcesZip, unzipDir);
 
       const files = await glob('**/*', { cwd: unzipDir });
       expect(files.sort()).toEqual([
@@ -382,10 +380,7 @@ describe('Zipping', () => {
 
       // The extracted sources should still build
       await expect(
-        spawn('bun', ['wxt', 'build', '-b', 'firefox'], {
-          throwOnError: true,
-          nodeOptions: { cwd: unzipDir },
-        }),
+        exec('bun', ['wxt', 'build', '-b', 'firefox'], { cwd: unzipDir }),
       ).resolves.toMatchObject({ exitCode: 0 });
     });
 
@@ -410,7 +405,7 @@ describe('Zipping', () => {
         experimental: { autoIncludeSources: true },
         zip: { sourcesRoot: project.resolvePath('..') },
       });
-      await extract(sourcesZip, { dir: unzipDir });
+      await unzip(sourcesZip, unzipDir);
 
       expect(await project.pathExists(unzipDir, `${id}/package.json`)).toBe(
         true,
