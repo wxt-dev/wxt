@@ -1273,6 +1273,17 @@ export interface WebExtConfig {
   startUrls?: string[];
   /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#keep-profile-changes */
   keepProfileChanges?: boolean;
+  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-device */
+  adbDevice?: string;
+  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-bin */
+  adbBin?: string;
+  /**
+   * Defaults to `org.mozilla.firefox` (Firefox for Android). Use
+   * `org.mozilla.fenix` for Nightly.
+   *
+   * @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#firefox-apk
+   */
+  firefoxApk?: string;
 }
 
 export interface WxtBuilder {
@@ -1625,7 +1636,15 @@ export interface ResolvedConfig {
   imports: WxtResolvedUnimportOptions;
   manifest: UserManifest;
   fsCache: FsCache;
-  webExt: C12ResolvedConfig<WebExtConfig>;
+  webExt: C12ResolvedConfig<
+    WebExtConfig & {
+      /**
+       * Set by WXT when running with `-b firefox-android`. Not configurable, it
+       * also decides the manifest version and dev server host.
+       */
+      target?: 'firefox-android';
+    }
+  >;
   /** @deprecated Use `wxt.runner` instead of `wxt.config.runner` */
   runner: ExtensionRunner;
   zip: {
@@ -1735,6 +1754,13 @@ export interface ExtensionRunner {
   openBrowser(): Promise<void>;
 
   closeBrowser?(): Promise<void>;
+
+  /**
+   * Push/reload the extension after a rebuild when the runner can't rely on
+   * in-extension reload alone (Firefox for Android). Optional — no-op for
+   * runners that don't need it.
+   */
+  reloadExtension?(): Promise<void>;
 
   /** Whether or not this runner actually opens the browser. */
   canOpen?(): Promise<boolean>;

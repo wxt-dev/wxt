@@ -1,4 +1,5 @@
 import { WxtModule } from '../../types';
+import adb from './adb';
 import autoIncludeSources from './auto-include-sources';
 import escapeUnicode from './escape-unicode';
 import faviconPermission from './favicon-permission';
@@ -11,4 +12,5 @@ export const builtinModules: WxtModule<any>[] = [
   escapeUnicode,
   autoIncludeSources,
   plugins,
+  adb,
 ];
