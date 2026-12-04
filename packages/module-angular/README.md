@@ -2,7 +2,12 @@
 
 Enables the use of [Angular](https://angular.dev/) in your web extension, in HTML pages and content scripts.
 
-This module adds [`@push-based/vite-plugin-ngp`](https://push-based.github.io/vite-plugin-ngp/) to Vite, which compiles Angular components ahead-of-time, type-checks templates, and supports component HMR in dev mode.
+This plugin makes a few changes:
+
+1. Adds [`@push-based/vite-plugin-ngp`](https://push-based.github.io/vite-plugin-ngp/) to vite, which compiles components ahead-of-time, type-checks templates, and updates components in place during development (HMR)
+2. Points the scripts ngp injects during development, like its type-check error overlay, at the dev server so they load in extension pages
+
+Unlike the other framework modules, it does not add an auto-import preset: Angular templates can only use components and pipes listed in a component's `imports`.
 
 ## Usage
 
@@ -11,7 +16,7 @@ pnpm i @angular/core @angular/common @angular/platform-browser rxjs tslib
 pnpm i -D @wxt-dev/module-angular @angular/compiler @angular/compiler-cli typescript@~6.0
 ```
 
-> `vite-plugin-ngp` currently requires Angular `22.3.x` and TypeScript `6.0.x`. See the [compatibility page](https://push-based.github.io/vite-plugin-ngp/compatibility/) for details.
+> `vite-plugin-ngp` currently requires Angular `22.3.x` and TypeScript `6.0.x`, and runs on macOS and Linux. On Windows, use WSL 2. See the [compatibility page](https://push-based.github.io/vite-plugin-ngp/compatibility/) for details.
 
 Then add the module to your config:
 
