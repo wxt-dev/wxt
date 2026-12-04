@@ -13,10 +13,10 @@ Unlike the other framework modules, it does not add an auto-import preset: Angul
 
 ```sh
 pnpm i @angular/core @angular/common @angular/platform-browser rxjs tslib
-pnpm i -D @wxt-dev/module-angular @angular/compiler @angular/compiler-cli typescript@~6.0
+pnpm i -D @wxt-dev/module-angular @angular/compiler @angular/compiler-cli
 ```
 
-> `vite-plugin-ngp` currently requires Angular `22.3.x` and TypeScript `6.0.x`, and runs on macOS and Linux. On Windows, use WSL 2. See the [compatibility page](https://push-based.github.io/vite-plugin-ngp/compatibility/) for details.
+> `vite-plugin-ngp` currently requires Angular `22.3.x`, and runs on macOS and Linux. On Windows, use WSL 2. It type-checks with its own bundled TypeScript 7, so you don't need to install TypeScript yourself. See the [compatibility page](https://push-based.github.io/vite-plugin-ngp/compatibility/) for details.
 
 Then add the module to your config:
 
