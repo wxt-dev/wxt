@@ -29,6 +29,7 @@ function syncCodeGroupSelection(group: HTMLElement, title: string) {
 
   const blocks = group.querySelector('.blocks');
   const targetBlock = blocks?.children[targetIndex];
+
   if (!blocks || !targetBlock || targetBlock.classList.contains('active'))
     return;
 
@@ -38,11 +39,13 @@ function syncCodeGroupSelection(group: HTMLElement, title: string) {
   const input = group.querySelectorAll<HTMLInputElement>(
     CODE_GROUP_SELECTORS.input,
   )[targetIndex];
+
   if (input) input.checked = true;
 }
 
 function syncCodeGroupTabs(event: Event) {
   const target = event.target;
+
   if (
     !(target instanceof HTMLInputElement) ||
     !target.matches(CODE_GROUP_SELECTORS.input)
@@ -51,6 +54,7 @@ function syncCodeGroupTabs(event: Event) {
 
   const activeGroup = target.closest(CODE_GROUP_SELECTORS.root);
   const activeTitle = getCodeGroupTitle(target);
+
   if (!activeTitle) return;
 
   document
