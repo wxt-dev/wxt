@@ -45,5 +45,51 @@ describe('NPM Package Management Utils', () => {
       expect(actual).toEqual(expected);
       expect(await pathExists(actual)).toBe(true);
     });
+
+    it.each([
+      '@local/file@file:./__fixtures__/local-package',
+      '@local/link@link:./__fixtures__/local-package',
+      '@local/file@./__fixtures__/local-package',
+    ])(
+      'should pack local dependency %s relative to the project',
+      async (id) => {
+        const projectDir = path.resolve(__dirname, '../../../../e2e/tests');
+        const downloadDir = path.resolve(cwd, 'dist/local');
+        const actual = await npm.downloadDependency(id, downloadDir, {
+          cwd: projectDir,
+        });
+
+        expect(actual).toBe(
+          path.resolve(downloadDir, 'local-package-0.0.0.tgz'),
+        );
+
+        expect(await pathExists(actual)).toBe(true);
+      },
+    );
+
+    it.each(['workspace:*', 'workspace:packages/browser'])(
+      'should pack an installed workspace dependency specified as %s',
+      async (specifier) => {
+        const projectDir = path.resolve(__dirname, '../../../..');
+        const downloadDir = path.resolve(cwd, 'dist/workspace');
+        const actual = await npm.downloadDependency(
+          `@wxt-dev/browser@${specifier}`,
+          downloadDir,
+          { cwd: projectDir },
+        );
+        expect(path.basename(actual)).toMatch(/^wxt-dev-browser-.*\.tgz$/);
+        expect(await pathExists(actual)).toBe(true);
+      },
+    );
+
+    it('should report a missing workspace dependency', async () => {
+      await expect(
+        npm.downloadDependency(
+          '@wxt-test/nonexistent-workspace@workspace:*',
+          path.resolve(cwd, 'dist/workspace'),
+          { cwd },
+        ),
+      ).rejects.toThrow('Could not find installed workspace dependency');
+    });
   });
 });

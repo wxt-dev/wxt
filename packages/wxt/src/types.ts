@@ -334,7 +334,11 @@ export interface InlineConfig {
      * All packages listed here will be downloaded to in `.wxt/local_modules/`
      * and an `overrides` or `resolutions` field (depending on your package
      * manager) will be added to the `package.json`, pointing to the downloaded
-     * packages.
+     * packages. For Bun, direct local `file:` and `link:` dependencies are
+     * rewritten to point to their downloaded archives instead. Direct
+     * `workspace:` dependencies reported by the package manager and their
+     * transitive workspace dependencies are also packaged and rewritten. The
+     * source ZIP omits the original lockfile when packaging workspaces.
      *
      * > _**DO NOT include versions or version filters.**_ Just the package name.
      * > If multiple versions of a package are present in the project, all
@@ -1856,9 +1860,14 @@ export interface WxtPackageManager extends Nypm.PackageManager {
    * @param id Name of the package to download, can include a version (like
    *   `wxt@0.17.1`)
    * @param downloadDir Where to store the package.
+   * @param options Working directory used to resolve local packages
    * @returns Absolute path to downloaded file.
    */
-  downloadDependency: (id: string, downloadDir: string) => Promise<string>;
+  downloadDependency: (
+    id: string,
+    downloadDir: string,
+    options?: { cwd?: string },
+  ) => Promise<string>;
   /**
    * Run `npm ls`, `pnpm ls`, or `bun pm ls`, or `yarn list` and return the
    * results.
