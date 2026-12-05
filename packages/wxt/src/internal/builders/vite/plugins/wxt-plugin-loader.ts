@@ -25,6 +25,7 @@ export function getPluginModules(
  * `virtual:wxt-html-plugins` to the document's `<head>`. Accepts an optional
  * `?entrypoint=<name>` query to evaluate plugin `apply` hooks per request.
  *
+ * @param config The resolved WXT config.
  * @param getEntrypoints Returns the most recently resolved entrypoints.
  *   Injected by the caller instead of read from a global, so this plugin
  *   doesn't depend on global `wxt` state.

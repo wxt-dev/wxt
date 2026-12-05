@@ -90,7 +90,7 @@ export class ViteBuilder implements WxtBuilder {
     await this.hooks.callHook('vite:devServer:extendConfig', finalConfig);
     const viteServer = await this.vite.createServer(finalConfig);
 
-    const server: WxtBuilderServer = {
+    return {
       async listen() {
         await viteServer.listen(info.port);
       },
@@ -113,8 +113,6 @@ export class ViteBuilder implements WxtBuilder {
         viteServer.httpServer?.on(event, cb);
       },
     };
-
-    return server;
   }
 
   async importEntrypoint<T>(this: WxtBuilder, path: string): Promise<T> {

@@ -61,8 +61,11 @@ export const extport = defineAnalyticsProvider<ExtportProviderOptions>(
     const ping = async (event: BaseAnalyticsEvent) => {
       const today = new Date().toISOString().slice(0, 10);
       const stored = await browser.storage.local.get(PING_STORAGE_KEY);
-      if (stored[PING_STORAGE_KEY] === today) return;
-      if (!(await browserConsentsToAnalytics())) return;
+      if (
+        stored[PING_STORAGE_KEY] === today ||
+        !(await browserConsentsToAnalytics())
+      )
+        return;
 
       const payload = {
         installId: event.user.id,

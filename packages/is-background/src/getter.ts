@@ -11,10 +11,7 @@ export function getIsBackground(): boolean {
   // - ✅ Chromium MV3
   // - ❌ Firefox MV3 - Uses a non-persistent HTML page instead of a service worker.
   // - ✅ Safari MV3
-  if (
-    typeof ServiceWorkerGlobalScope !== 'undefined' &&
-    self instanceof ServiceWorkerGlobalScope
-  ) {
+  if (typeof ServiceWorkerGlobalScope !== 'undefined') {
     return true;
   }
 
