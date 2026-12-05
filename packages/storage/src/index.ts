@@ -395,9 +395,27 @@ function createStorage(): WxtStorage {
       await driver.restoreSnapshot(data);
     },
 
-    watch: (key, cb) => {
-      const { driver, driverKey } = resolveKey(key);
-      return watch(driver, driverKey, cb);
+    watch: (
+      keyOrCallbacks:
+        | StorageItemKey
+        | Record<StorageItemKey, WatchCallback<any>>,
+      cb?: WatchCallback<any>,
+    ) => {
+      if (typeof keyOrCallbacks === 'string') {
+        const { driver, driverKey } = resolveKey(keyOrCallbacks);
+        return watch(driver, driverKey, cb!);
+      }
+
+      // Resolve all keys first, so an invalid key throws before any listener is added
+      const items = Object.entries(keyOrCallbacks).map(([key, callback]) => ({
+        ...resolveKey(key as StorageItemKey),
+        callback,
+      }));
+      const unwatchCallbacks = items.map(({ driver, driverKey, callback }) =>
+        watch(driver, driverKey, callback),
+      );
+
+      return () => unwatchCallbacks.forEach((unwatch) => unwatch());
     },
 
     watchMeta: (key, cb) => {
@@ -856,6 +874,18 @@ export interface WxtStorage {
 
   /** Watch for changes to a specific key in storage. */
   watch<T>(key: StorageItemKey, cb: WatchCallback<T | null>): Unwatch;
+
+  /**
+   * Watch for changes to multiple keys in storage. The returned function
+   * removes all the listeners.
+   *
+   * @example
+   *   const unwatch = storage.watch({
+   *     'local:theme': (newTheme, oldTheme) => {},
+   *     'sync:language': (newLanguage, oldLanguage) => {},
+   *   });
+   */
+  watch(callbacks: Record<StorageItemKey, WatchCallback<any>>): Unwatch;
 
   /** Watch for changes to a specific key's metadata in storage. */
   watchMeta<T extends Record<string, unknown>>(

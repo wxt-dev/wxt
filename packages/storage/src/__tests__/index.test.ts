@@ -645,6 +645,58 @@ describe('Storage Utils', () => {
 
           expect(cb).not.toHaveBeenCalled();
         });
+
+        it('should call the callback of each key when watching multiple keys', async () => {
+          const cb1 = vi.fn();
+          const cb2 = vi.fn();
+
+          storage.watch({
+            [`${storageArea}:key1`]: cb1,
+            [`${storageArea}:key2`]: cb2,
+          });
+          await storage.setItem(`${storageArea}:key1`, '123');
+
+          expect(cb1).toHaveBeenCalledTimes(1);
+          expect(cb1).toHaveBeenCalledWith('123', null);
+          expect(cb2).not.toHaveBeenCalled();
+
+          await storage.setItem(`${storageArea}:key2`, '456');
+
+          expect(cb1).toHaveBeenCalledTimes(1);
+          expect(cb2).toHaveBeenCalledTimes(1);
+          expect(cb2).toHaveBeenCalledWith('456', null);
+        });
+
+        it('should remove the listeners of all keys when calling the returned function', async () => {
+          const cb1 = vi.fn();
+          const cb2 = vi.fn();
+
+          const unwatch = storage.watch({
+            [`${storageArea}:key1`]: cb1,
+            [`${storageArea}:key2`]: cb2,
+          });
+          unwatch();
+          await storage.setItem(`${storageArea}:key1`, '123');
+          await storage.setItem(`${storageArea}:key2`, '456');
+
+          expect(cb1).not.toHaveBeenCalled();
+          expect(cb2).not.toHaveBeenCalled();
+        });
+
+        it('should not watch any key when one of them is invalid', async () => {
+          const cb = vi.fn();
+
+          expect(() =>
+            storage.watch({
+              [`${storageArea}:key`]: cb,
+              // @ts-expect-error: Invalid storage area
+              'invalidArea:key': cb,
+            }),
+          ).toThrow('Invalid area');
+          await storage.setItem(`${storageArea}:key`, '123');
+
+          expect(cb).not.toHaveBeenCalled();
+        });
       });
 
       describe('watchMeta', () => {
