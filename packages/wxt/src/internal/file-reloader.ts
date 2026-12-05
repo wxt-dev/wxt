@@ -126,6 +126,7 @@ export function createFileReloader(server: WxtDevServer) {
             : changes.cachedOutput,
         );
         server.currentOutput = newOutput;
+        await wxt.runner.reloadExtension?.();
 
         // Perform reloads
         if (hasNewEntrypoints || changes.type === 'extension-reload') {

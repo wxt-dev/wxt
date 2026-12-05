@@ -13,10 +13,6 @@ export default defineWxtModule<VueModuleOptions>({
     addViteConfig(wxt, () => ({
       // @ts-ignore: Ignore vite version issues
       plugins: [vue(vite)],
-      build: {
-        // Fixes known issue: https://github.com/wxt-dev/wxt/pull/607
-        sourcemap: false,
-      },
     }));
 
     // Enable auto-imports in template files

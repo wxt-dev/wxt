@@ -6,6 +6,7 @@ import footnote from 'markdown-it-footnote';
 import { defineConfig } from 'vitepress';
 import type { DefaultTheme } from 'vitepress';
 import addKnowledge from 'vitepress-knowledge';
+import { peleMarkdown } from 'vitepress-pele';
 import {
   groupIconMdPlugin,
   groupIconVitePlugin,
@@ -155,6 +156,7 @@ export default defineConfig({
     config: (md) => {
       md.use(footnote);
       md.use(groupIconMdPlugin);
+      md.use(peleMarkdown());
     },
     languageAlias: {
       mjs: 'js',
