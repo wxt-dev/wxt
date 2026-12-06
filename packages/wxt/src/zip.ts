@@ -1,9 +1,18 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 
 import { createZip, type Zip } from '@aklinker1/zero-zip';
+import * as tar from 'tar';
 import { glob } from 'tinyglobby';
 
+import { resolveCatalogDependencies } from './internal-utils/catalog-utils';
 import { printFileList } from './internal-utils/log';
 import { normalizePath } from './internal-utils/path-utils';
 import { safeFilename } from './internal-utils/string-utils';
@@ -11,6 +20,7 @@ import { formatDuration } from './internal-utils/time-utils';
 import { findEntrypoints } from './internal/find-entrypoints';
 import { internalBuild } from './internal/internal-build';
 import { getPackageJson } from './internal/package';
+import { resolveWorkspacePackage } from './internal/package-managers/npm';
 import { registerWxt, wxt } from './internal/wxt';
 import { InlineConfig } from './types';
 
@@ -74,8 +84,11 @@ export async function zip(config?: InlineConfig): Promise<string[]> {
       ),
     ].map((paths) => paths.replaceAll('\\', '/')); // TODO: Use normalizePath?
     await wxt.hooks.callHook('zip:sources:start', wxt);
-    const { overrides, files: downloadedPackages } =
-      await downloadPrivatePackages();
+    const {
+      overrides,
+      localPackages,
+      files: downloadedPackages,
+    } = await downloadPrivatePackages();
     const sourcesZipFilename = applyTemplate(wxt.config.zip.sourcesTemplate);
     const sourcesZipPath = path.resolve(
       wxt.config.outBaseDir,
@@ -83,10 +96,40 @@ export async function zip(config?: InlineConfig): Promise<string[]> {
     );
     const files = await zipDir(wxt.config.zip.sourcesRoot, sourcesZipPath, {
       include: wxt.config.zip.includeSources,
-      exclude: excludeSources,
-      transform(absolutePath, zipPath, content) {
+      exclude: [
+        ...excludeSources,
+        ...(localPackages.some((pkg) => pkg.version.startsWith('workspace:'))
+          ? [
+              'bun.lock',
+              'bun.lockb',
+              'package-lock.json',
+              'pnpm-lock.yaml',
+              'yarn.lock',
+            ].map((file) =>
+              normalizePath(
+                path.relative(
+                  wxt.config.zip.sourcesRoot,
+                  path.join(wxt.config.root, file),
+                ),
+              ),
+            )
+          : []),
+      ],
+      async transform(absolutePath, zipPath, content) {
         if (zipPath.endsWith('package.json')) {
-          return addOverridesToPackageJson(absolutePath, content, overrides);
+          const updated = addOverridesToPackageJson(
+            absolutePath,
+            content,
+            overrides,
+            localPackages,
+          );
+          if (wxt.pm.name !== 'bun') return updated;
+          const manifest = JSON.parse(updated);
+          const changed = await resolveCatalogDependencies(
+            manifest,
+            path.dirname(absolutePath),
+          );
+          return changed ? JSON.stringify(manifest, null, 2) : updated;
         }
       },
       additionalFiles: downloadedPackages,
@@ -169,6 +212,8 @@ async function zipDir(
 
 async function downloadPrivatePackages() {
   const overrides: Record<string, string> = {};
+  const localPackages: Array<{ name: string; id: string; version: string }> =
+    [];
   const files: string[] = [];
 
   if (wxt.config.zip.downloadPackages.length > 0) {
@@ -177,29 +222,108 @@ async function downloadPrivatePackages() {
       all: true,
       cwd: wxt.config.root,
     });
-    const downloadPackages = allPackages.filter((pkg) =>
-      _downloadPackages.has(pkg.name),
-    );
+    const downloadPackages = allPackages
+      .filter((pkg) => _downloadPackages.has(pkg.name))
+      .map((pkg) => ({ ...pkg, cwd: wxt.config.root }));
+    const processed = new Set<string>();
 
     for (const pkg of downloadPackages) {
       wxt.logger.info(`Downloading package: ${pkg.name}@${pkg.version}`);
       const id = `${pkg.name}@${pkg.version}`;
+      const workspaceDir = pkg.version.startsWith('workspace:')
+        ? await resolveWorkspacePackage(pkg.name, pkg.cwd)
+        : undefined;
+      const key = workspaceDir ?? id;
+      if (processed.has(key)) continue;
+      processed.add(key);
       const tgzPath = await wxt.pm.downloadDependency(
         id,
         wxt.config.zip.downloadedPackagesDir,
+        { cwd: pkg.cwd },
       );
       files.push(tgzPath);
-      overrides[id] = tgzPath;
+
+      // make sure alias packages are correctly overridden
+      // alias@name@spec -> alias@spec
+      let overrideId = id.replace(/^(.+?)(@.+)@(.+)$/, '$1@$3');
+      if (workspaceDir) {
+        const nested = await rewriteWorkspaceArchive(tgzPath, workspaceDir);
+        for (const dep of nested) {
+          downloadPackages.push({ ...dep, cwd: workspaceDir });
+        }
+        const manifest = JSON.parse(
+          await readFile(path.join(workspaceDir, 'package.json'), 'utf-8'),
+        );
+        if (typeof manifest.version !== 'string' || !manifest.version) {
+          throw new Error(`Workspace dependency "${pkg.name}" has no version`);
+        }
+        overrideId = `${pkg.name}@${manifest.version}`;
+      }
+      overrides[overrideId] = tgzPath;
+      if (/^(?:file:|link:|workspace:|\.{1,2}[\\/])/.test(pkg.version)) {
+        localPackages.push({
+          name: pkg.name,
+          id: overrideId,
+          version: pkg.version,
+        });
+      }
     }
   }
 
-  return { overrides, files };
+  async function rewriteWorkspaceArchive(
+    tgzPath: string,
+    workspaceDir: string,
+  ): Promise<Array<{ name: string; version: string }>> {
+    const tmp = await mkdtemp(
+      path.join(path.dirname(tgzPath), '.wxt-workspace-'),
+    );
+    try {
+      await tar.x({ file: tgzPath, cwd: tmp, strict: true });
+      const manifestPath = path.join(tmp, 'package', 'package.json');
+      const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'));
+      const catalogChanged =
+        wxt.pm.name === 'bun' &&
+        (await resolveCatalogDependencies(manifest, workspaceDir));
+      const dependencies: Array<{ name: string; version: string }> = [];
+      for (const section of [
+        'dependencies',
+        'optionalDependencies',
+        'peerDependencies',
+      ]) {
+        for (const [name, spec] of Object.entries(manifest[section] ?? {})) {
+          if (typeof spec !== 'string' || !spec.startsWith('workspace:'))
+            continue;
+          const dir = await resolveWorkspacePackage(name, workspaceDir);
+          const child = JSON.parse(
+            await readFile(path.join(dir, 'package.json'), 'utf-8'),
+          );
+          if (typeof child.version !== 'string' || !child.version) {
+            throw new Error(`Workspace dependency "${name}" has no version`);
+          }
+          manifest[section][name] = child.version;
+          dependencies.push({ name, version: spec });
+        }
+      }
+      if (dependencies.length > 0 || catalogChanged) {
+        await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
+        const archive = path.join(tmp, 'rewritten.tgz');
+        await tar.c({ cwd: tmp, gzip: true, file: archive }, ['package']);
+        await rename(archive, tgzPath);
+      }
+      return dependencies;
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  }
+
+  return { overrides, localPackages, files };
 }
 
 function addOverridesToPackageJson(
   absolutePackageJsonPath: string,
   content: string,
   overrides: Record<string, string>,
+  localPackages: Array<{ name: string; id: string; version: string }>,
 ): string {
   if (Object.keys(overrides).length === 0) return content;
 
@@ -209,9 +333,49 @@ function addOverridesToPackageJson(
     ...oldPackage,
     [wxt.pm.overridesKey]: { ...oldPackage[wxt.pm.overridesKey] },
   };
-  Object.entries(overrides).forEach(([key, absolutePath]) => {
+  const remainingOverrides = { ...overrides };
+  // Direct workspace dependencies cannot be installed outside their workspace.
+  // Bun also does not apply version-scoped overrides to direct local dependencies.
+  for (const section of [
+    'dependencies',
+    'devDependencies',
+    'optionalDependencies',
+  ]) {
+    const dependencies = oldPackage[section];
+    if (!dependencies) continue;
+    for (const { name, id, version } of localPackages) {
+      const isWorkspace =
+        version.startsWith('workspace:') &&
+        typeof dependencies[name] === 'string' &&
+        dependencies[name].startsWith('workspace:');
+      const isBunLocal =
+        wxt.pm.name === 'bun' &&
+        typeof dependencies[name] === 'string' &&
+        /^(?:file:|link:)/.test(dependencies[name]) &&
+        !version.startsWith('workspace:') &&
+        path.resolve(
+          packageJsonDir,
+          dependencies[name].replace(/^(?:file|link):/, ''),
+        ) ===
+          path.resolve(wxt.config.root, version.replace(/^(?:file|link):/, ''));
+      if (!isWorkspace && !isBunLocal) {
+        continue;
+      }
+      newPackage[section] = { ...newPackage[section] };
+      newPackage[section][name] =
+        'file:./' + normalizePath(path.relative(packageJsonDir, overrides[id]));
+      if (!isWorkspace) delete remainingOverrides[id];
+    }
+  }
+  Object.entries(remainingOverrides).forEach(([key, absolutePath]) => {
     newPackage[wxt.pm.overridesKey][key] =
       'file://./' + normalizePath(path.relative(packageJsonDir, absolutePath));
   });
+  if (
+    oldPackage[wxt.pm.overridesKey] == null &&
+    Object.keys(newPackage[wxt.pm.overridesKey]).length === 0
+  ) {
+    delete newPackage[wxt.pm.overridesKey];
+  }
   return JSON.stringify(newPackage, null, 2);
 }
