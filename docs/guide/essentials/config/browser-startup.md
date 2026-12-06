@@ -83,6 +83,7 @@ export default defineWebExtConfig({
 
 ```ts [Windows]
 import { resolve } from 'node:path';
+
 import { defineWebExtConfig } from 'wxt';
 
 export default defineWebExtConfig({
@@ -100,6 +101,34 @@ Now, next time you run the `dev` script, a persistent profile will be created in
 You can use any directory you'd like for `--user-data-dir`, the examples above create a persistent profile for each WXT project. To create a profile for all WXT projects, you can put the `chrome-data` directory inside your user's home directory.
 :::
 
+#### Firefox for Android
+
+Run the Firefox build on a connected Android device or emulator:
+
+```sh
+wxt -b firefox-android
+```
+
+Requirements:
+
+- [`web-ext`](https://www.npmjs.com/package/web-ext) installed in the project
+- [`adb`](https://developer.android.com/tools/adb) on your `PATH` (or set `adbBin`)
+- Firefox for Android installed on the device
+
+`-b firefox-android` still builds for `firefox` (`import.meta.env.BROWSER` is `"firefox"`), forces MV3, and opens the extension with web-ext's Android target. The dev server binds to `127.0.0.1` and WXT runs `adb reverse` so HMR and other `localhost` URLs work on the device.
+
+When exactly one device is connected, WXT uses it automatically. With multiple devices, set `adbDevice`. Firefox for Android defaults to `org.mozilla.firefox`, override `firefoxApk` for Nightly or another package:
+
+```ts [web-ext.config.ts]
+import { defineWebExtConfig } from 'wxt';
+
+export default defineWebExtConfig({
+  adbDevice: 'emulator-5554',
+  // firefoxApk: 'org.mozilla.fenix', // Nightly
+  // adbBin: '/path/to/adb',
+});
+```
+
 #### Disable Opening Browser
 
 If you don't want to uninstall `web-ext`, like to test in your normal profile, you can do so via `disabled: true`:
@@ -111,6 +140,14 @@ export default defineWebExtConfig({
   disabled: true,
 });
 ```
+
+:::tip
+
+When running the dev server with `disabled: true`, restarting it will disconnect the HMR WebSocket, requiring an extension reload to resume HMR.
+
+Press **`Alt + R`** (**`Option + R`** on Mac) on any page to quickly reload the extension without opening the extension management page.
+
+:::
 
 ### Enabling Chrome Features
 

@@ -1,10 +1,12 @@
+import type { DetachedWindowAPI, IFetchInterceptor } from 'happy-dom';
 /** @vitest-environment happy-dom */
 import { describe, it, beforeEach, vi, expect, afterEach } from 'vitest';
-import { createIntegratedUi } from '../integrated';
-import { createIframeUi } from '../iframe';
-import { createShadowRootUi } from '../shadow-root';
+
 import { ContentScriptContext } from '../../content-script-context';
-import { ContentScriptUi } from '../types';
+import { createIframeUi } from '../iframe';
+import { createIntegratedUi } from '../integrated';
+import { createShadowRootUi } from '../shadow-root';
+import type { ContentScriptUi } from '../types';
 
 /** Util for floating promise. */
 async function runMicrotasks() {
@@ -40,6 +42,24 @@ describe('Content Script UIs', () => {
   let ctx: ContentScriptContext;
 
   beforeEach(() => {
+    // Happy DOM cannot fetch chrome-extension:// URLs. Enable iframe loading and
+    // return an empty document so mount() does not log unsupported-scheme errors.
+    const settings = (
+      window as Window & typeof globalThis & { happyDOM: DetachedWindowAPI }
+    ).happyDOM.settings;
+    settings.enableIframePageLoading = true;
+
+    const interceptor: IFetchInterceptor = {
+      async beforeAsyncRequest({ request, window: iframeWindow }) {
+        if (request.url.startsWith('chrome-extension://')) {
+          return new iframeWindow.Response('<!doctype html><html></html>', {
+            headers: { 'Content-Type': 'text/html' },
+          });
+        }
+      },
+    };
+    settings.fetch.interceptor = interceptor;
+
     document.body.innerHTML = `
       <div id="parent">
         <p id="one">one</p>
@@ -47,7 +67,7 @@ describe('Content Script UIs', () => {
         <p id="three"></p>
       </div>
     `;
-    window.fetch = fetch;
+    vi.stubGlobal('fetch', fetch);
     fetch.mockResolvedValue({ text: () => Promise.resolve('') });
     ctx = new ContentScriptContext('test');
   });
@@ -651,7 +671,7 @@ describe('Content Script UIs', () => {
               page: name === 'iframe' ? '/page.html' : undefined,
               name: 'test-component',
             });
-            expect(() => ui.autoMount()).toThrowError(
+            expect(() => ui.autoMount()).toThrow(
               'autoMount and Element anchor option cannot be combined. Avoid passing `Element` directly or `() => Element` to the anchor.',
             );
           });
@@ -664,7 +684,7 @@ describe('Content Script UIs', () => {
               page: name === 'iframe' ? '/page.html' : undefined,
               name: 'test-component',
             });
-            expect(() => ui.autoMount()).toThrowError(
+            expect(() => ui.autoMount()).toThrow(
               'autoMount and Element anchor option cannot be combined. Avoid passing `Element` directly or `() => Element` to the anchor.',
             );
           });
@@ -735,12 +755,12 @@ describe('Content Script UIs', () => {
             ui.autoMount({ onStop });
 
             ui.remove();
-            expect(onStop).toBeCalledTimes(1);
+            expect(onStop).toHaveBeenCalledTimes(1);
 
             ui.autoMount({ onStop });
 
             ui.remove();
-            expect(onStop).toBeCalledTimes(2);
+            expect(onStop).toHaveBeenCalledTimes(2);
           });
         });
       },

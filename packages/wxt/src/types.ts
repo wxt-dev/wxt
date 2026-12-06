@@ -1,13 +1,14 @@
-import type * as vite from 'vite';
-import { Import, UnimportOptions } from 'unimport';
-import { LogLevel } from 'consola';
-import type { ContentScriptContext } from './utils/content-script-context';
 import type { PluginVisualizerOptions } from '@aklinker1/rollup-plugin-visualizer';
-import { ResolvedConfig as C12ResolvedConfig } from 'c12';
-import { Hookable, NestedHooks } from 'hookable';
-import type * as Nypm from 'nypm';
-import { ManifestContentScript } from './internal-utils/type-utils';
 import type { Browser } from '@wxt-dev/browser';
+import type { ResolvedConfig as C12ResolvedConfig } from 'c12';
+import type { LogLevel } from 'consola';
+import type { Hookable, NestedHooks } from 'hookable';
+import type * as Nypm from 'nypm';
+import type { Import, UnimportOptions } from 'unimport';
+import type * as vite from 'vite';
+
+import type { ManifestContentScript } from './internal-utils/type-utils';
+import type { ContentScriptContext } from './utils/content-script-context';
 
 export interface InlineConfig {
   /**
@@ -58,8 +59,7 @@ export interface InlineConfig {
    *
    * - <span v-pre>`{{browser}}`</span>: The target browser (e.g., 'chrome',
    *   'firefox')
-   * - <span v-pre>`{{manifestVersion}}`</span>: The manifest version (e.g., 2 or
-   *   3)
+   * - <span v-pre>`{{manifestVersion}}`</span>: The manifest version (e.g., 2 or 3)
    * - <span v-pre>`{{mode}}`</span>: The build mode (e.g., 'development',
    *   'production')
    * - <span v-pre>`{{modeSuffix}}`</span>: A suffix based on the mode ('-dev' for
@@ -1109,19 +1109,21 @@ export interface FirefoxDataCollectionPermissions {
  * configure entrypoints here, they are configured inline.
  */
 export type UserManifest = {
-  [key in keyof Browser.runtime.ManifestV3 as key extends
-    | 'action'
-    | 'background'
-    | 'chrome_url_overrides'
-    | 'devtools_page'
-    | 'manifest_version'
-    | 'options_page'
-    | 'options_ui'
-    | 'permissions'
-    | 'sandbox'
-    | 'web_accessible_resources'
-    ? never
-    : key]?: Browser.runtime.ManifestV3[key];
+  [
+    key in keyof Browser.runtime.ManifestV3 as key extends
+      | 'action'
+      | 'background'
+      | 'chrome_url_overrides'
+      | 'devtools_page'
+      | 'manifest_version'
+      | 'options_page'
+      | 'options_ui'
+      | 'permissions'
+      | 'sandbox'
+      | 'web_accessible_resources'
+      ? never
+      : key
+  ]?: Browser.runtime.ManifestV3[key];
 } & {
   // Add any Browser-specific or MV2 properties that WXT supports here
   action?: Browser.runtime.ManifestV3['action'] & {
@@ -1253,6 +1255,17 @@ export interface WebExtConfig {
   startUrls?: string[];
   /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#keep-profile-changes */
   keepProfileChanges?: boolean;
+  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-device */
+  adbDevice?: string;
+  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-bin */
+  adbBin?: string;
+  /**
+   * Defaults to `org.mozilla.firefox` (Firefox for Android). Use
+   * `org.mozilla.fenix` for Nightly.
+   *
+   * @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#firefox-apk
+   */
+  firefoxApk?: string;
 }
 
 export interface WxtBuilder {
@@ -1605,7 +1618,15 @@ export interface ResolvedConfig {
   imports: WxtResolvedUnimportOptions;
   manifest: UserManifest;
   fsCache: FsCache;
-  webExt: C12ResolvedConfig<WebExtConfig>;
+  webExt: C12ResolvedConfig<
+    WebExtConfig & {
+      /**
+       * Set by WXT when running with `-b firefox-android`. Not configurable, it
+       * also decides the manifest version and dev server host.
+       */
+      target?: 'firefox-android';
+    }
+  >;
   /** @deprecated Use `wxt.runner` instead of `wxt.config.runner` */
   runner: ExtensionRunner;
   zip: {
@@ -1681,13 +1702,28 @@ export interface ResolvedConfig {
   builtinModules: WxtModule<any>[];
   userModules: WxtModuleWithMetadata<any>[];
   /**
-   * An array of string to import plugins from. These paths should be resolvable
-   * by vite, and they should `export default defineWxtPlugin(...)`.
+   * Plugins registered via `addWxtPlugin`. Each entry's `module` should be
+   * resolvable by vite, and should `export default defineWxtPlugin(...)`. An
+   * optional `apply` function restricts which entrypoints the plugin loads in.
    *
    * @example
-   *   ['@wxt-dev/module-vue/plugin', 'wxt-module-google-analytics/plugin'];
+   *   [{ module: '@wxt-dev/module-vue/plugin' }];
    */
-  plugins: string[];
+  plugins: Array<string | WxtPluginEntry>;
+}
+
+/**
+ * A plugin registered via `addWxtPlugin`, along with an optional `apply`
+ * function controlling which entrypoints it's loaded in.
+ */
+export interface WxtPluginEntry {
+  /** Import path or absolute file path to the plugin module. */
+  module: string;
+  /**
+   * Return `true` to include the plugin in this entrypoint. When omitted, the
+   * plugin is included in every entrypoint.
+   */
+  apply?: (entrypoint: Entrypoint) => boolean;
 }
 
 export interface FsCache {
@@ -1699,6 +1735,13 @@ export interface ExtensionRunner {
   openBrowser(): Promise<void>;
 
   closeBrowser?(): Promise<void>;
+
+  /**
+   * Push/reload the extension after a rebuild when the runner can't rely on
+   * in-extension reload alone (Firefox for Android). Optional — no-op for
+   * runners that don't need it.
+   */
+  reloadExtension?(): Promise<void>;
 
   /** Whether or not this runner actually opens the browser. */
   canOpen?(): Promise<boolean>;
@@ -1756,9 +1799,30 @@ export type WxtUnimportOptions = Partial<UnimportOptions> & {
    * extended, fixes these lint errors.
    *
    * See
-   * [https://wxt.dev/guide/key-concepts/auto-imports.html#eslint](https://wxt.dev/guide/key-concepts/auto-imports.html#eslint)
+   * [https://wxt.dev/guide/essentials/config/auto-imports.html#eslint](https://wxt.dev/guide/essentials/config/auto-imports.html#eslint)
    */
   eslintrc?: Eslintrc;
+  /**
+   * Set to `false` to stop WXT from scanning its default auto-import
+   * directories (`components`, `composables`, `hooks`, and `utils`, relative to
+   * `srcDir`). Preset/library based imports (from `imports` and `presets`) are
+   * unaffected.
+   *
+   * Combine with `dirs` to replace the default directories with your own,
+   * instead of extending them:
+   *
+   * ```ts
+   * export default defineConfig({
+   *   imports: {
+   *     scan: false,
+   *     dirs: ['some-directory'],
+   *   },
+   * });
+   * ```
+   *
+   * @default true
+   */
+  scan?: boolean;
 };
 
 export type WxtResolvedUnimportOptions = Partial<UnimportOptions> & {

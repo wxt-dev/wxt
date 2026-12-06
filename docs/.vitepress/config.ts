@@ -1,24 +1,27 @@
-import { Feed } from 'feed';
-// @ts-expect-error; It isn't TypeScript lib
-import footnote from 'markdown-it-footnote';
 import fs, { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { DefaultTheme, defineConfig } from 'vitepress';
+
+import { Feed } from 'feed';
+import footnote from 'markdown-it-footnote';
+import { defineConfig } from 'vitepress';
+import type { DefaultTheme } from 'vitepress';
 import addKnowledge from 'vitepress-knowledge';
+import { peleMarkdown } from 'vitepress-pele';
 import {
   groupIconMdPlugin,
   groupIconVitePlugin,
   localIconLoader,
 } from 'vitepress-plugin-group-icons';
 import llmstxt from 'vitepress-plugin-llms';
+
 import { version as analyticsVersion } from '../../packages/analytics/package.json';
 import { version as autoIconsVersion } from '../../packages/auto-icons/package.json';
 import { version as i18nVersion } from '../../packages/i18n/package.json';
+import { version as isBackgroundVersion } from '../../packages/is-background/package.json';
 import { version as runnerVersion } from '../../packages/runner/package.json';
 import { version as storageVersion } from '../../packages/storage/package.json';
 import { version as unocssVersion } from '../../packages/unocss/package.json';
 import { version as wxtVersion } from '../../packages/wxt/package.json';
-import { version as isBackgroundVersion } from '../../packages/is-background/package.json';
 import typedocSidebar from '../api/reference/typedoc-sidebar.json';
 import { meta, script } from './utils/head';
 import {
@@ -77,7 +80,12 @@ export default defineConfig({
     //TODO: REMOVE THIS @TS-EXPECT-ERROR AFTER BUMP VITEPRESS TO V2.0
     plugins: [
       // @ts-expect-error: Vite version mismatch between this project and the plugin
-      llmstxt(),
+      llmstxt({
+        ignoreFilesPerOutput: {
+          // API reference is available in node_modules dist/**/*.d.ts, it adds too much to the index
+          llmsTxt: ['api/reference/**'],
+        },
+      }),
       // @ts-expect-error: Vite version mismatch between this project and the plugin
       groupIconVitePlugin({
         customIcon: {
@@ -148,6 +156,7 @@ export default defineConfig({
     config: (md) => {
       md.use(footnote);
       md.use(groupIconMdPlugin);
+      md.use(peleMarkdown());
     },
     languageAlias: {
       mjs: 'js',
@@ -228,6 +237,7 @@ export default defineConfig({
               menuItem('TypeScript', 'typescript.md'),
               menuItem('Hooks', 'hooks.md'),
               menuItem('Entrypoint Loaders', 'entrypoint-loaders.md'),
+              menuItem('Experimental', 'experimental.md'),
             ],
             true,
           ),
@@ -255,6 +265,7 @@ export default defineConfig({
           menuItem('Upgrading WXT', 'upgrading.md'),
           menuItem('Migrate to WXT', 'migrate.md'),
           menuItem('How WXT Works', 'how-wxt-works.md'),
+          menuItem('AI Agents', 'ai-agents.md'),
         ]),
       ]),
       '/api/': menuRoot([

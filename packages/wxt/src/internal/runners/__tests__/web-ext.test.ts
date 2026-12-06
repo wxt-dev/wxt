@@ -1,10 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import webExt, { WebExtRunInstance } from 'web-ext';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
+import type { WebExtRunInstance } from 'web-ext';
+import webExt from 'web-ext';
 import logger from 'web-ext/util/logger';
-import { WebExtRunner } from '../web-ext';
+
 import { setFakeWxt } from '../../../internal-utils/testing/fake-objects';
-import { mock, MockProxy } from 'vitest-mock-extended';
-import { WebExtConfig } from '../../../types';
+import type { ResolvedConfig } from '../../../types';
+import { WebExtRunner } from '../web-ext';
 
 const DEFAULT_IS_WSL = false;
 const DEFAULT_TARGET_BROWSER = 'chrome';
@@ -12,7 +19,8 @@ const DEFAULT_WEB_EXT_CONFIG = undefined;
 
 let isWsl = DEFAULT_IS_WSL;
 let targetBrowser = DEFAULT_TARGET_BROWSER;
-let webExtConfig: WebExtConfig | undefined = DEFAULT_WEB_EXT_CONFIG;
+let webExtConfig: ResolvedConfig['webExt']['config'] | undefined =
+  DEFAULT_WEB_EXT_CONFIG;
 
 vi.mock('is-wsl', () => ({
   get default() {
@@ -115,6 +123,24 @@ describe('WebExtRunner', () => {
       expect(webExtCmdRunMock).toHaveBeenCalledTimes(1);
     });
 
+    it('should create a missing Chromium profile directory, including parent directories', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'wxt-web-ext-'));
+      const chromiumProfile = join(tmp, 'missing-parent', 'chrome-data');
+      webExtConfig = { chromiumProfile, keepProfileChanges: true };
+
+      try {
+        await openBrowser();
+
+        expect((await stat(chromiumProfile)).isDirectory()).toBe(true);
+        expect(webExtCmdRunMock).toHaveBeenCalledWith(
+          expect.objectContaining({ chromiumProfile }),
+          { shouldExitProgram: false },
+        );
+      } finally {
+        await rm(tmp, { recursive: true, force: true });
+      }
+    });
+
     it('should merge the config sources correctly', async () => {
       webExtConfig = {
         startUrls: ['http://example.com'],
@@ -124,7 +150,10 @@ describe('WebExtRunner', () => {
       expect(webExtCmdRunMock).toHaveBeenCalledTimes(1);
       expect(webExtCmdRunMock).toHaveBeenCalledWith(
         {
-          args: ['--unsafely-disable-devtools-self-xss-warnings'],
+          args: [
+            '--unsafely-disable-devtools-self-xss-warnings',
+            '--test-type',
+          ],
           chromiumPref: {
             devtools: {
               synced_preferences_sync_disabled: {
@@ -144,6 +173,60 @@ describe('WebExtRunner', () => {
           shouldExitProgram: false,
         },
       );
+    });
+
+    it('should pass the Android options when targeting Firefox for Android', async () => {
+      targetBrowser = 'firefox';
+      webExtConfig = {
+        target: 'firefox-android',
+        adbDevice: 'emulator-5554',
+        firefoxPref: { 'some.pref': true },
+      };
+      await openBrowser();
+
+      expect(webExtCmdRunMock).toHaveBeenCalledWith(
+        {
+          adbDevice: 'emulator-5554',
+          firefoxApk: 'org.mozilla.firefox',
+          pref: { 'some.pref': true },
+          noInput: true,
+          noReload: true,
+          noReloadManagerExtension: true,
+          sourceDir: expect.any(String),
+          target: 'firefox-android',
+        },
+        {
+          shouldExitProgram: false,
+        },
+      );
+    });
+  });
+
+  describe('when web-ext leaves stdin in raw mode', () => {
+    const stdin = process.stdin as any;
+    const original = { isTTY: stdin.isTTY, setRawMode: stdin.setRawMode };
+
+    beforeEach(() => {
+      stdin.isTTY = true;
+      stdin.setRawMode = vi.fn();
+    });
+    afterEach(() => {
+      Object.assign(stdin, original);
+    });
+
+    it('should restore it for Firefox for Android so Ctrl+C works', async () => {
+      targetBrowser = 'firefox';
+      webExtConfig = { target: 'firefox-android' };
+
+      await setupRunner().openBrowser();
+
+      expect(stdin.setRawMode).toHaveBeenCalledWith(false);
+    });
+
+    it('should leave stdin alone for other targets', async () => {
+      await setupRunner().openBrowser();
+
+      expect(stdin.setRawMode).not.toHaveBeenCalled();
     });
   });
 
@@ -172,6 +255,35 @@ describe('WebExtRunner', () => {
       await closeBrowser(runner);
 
       expect(instance.exit).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('reloadExtension', () => {
+    let instance: MockProxy<WebExtRunInstance>;
+
+    beforeEach(() => {
+      instance = mock<WebExtRunInstance>();
+      webExtCmdRunMock.mockResolvedValueOnce(instance);
+    });
+
+    it('should make web-ext reload the extension on Firefox for Android', async () => {
+      targetBrowser = 'firefox';
+      webExtConfig = { target: 'firefox-android' };
+      const runner = setupRunner();
+
+      await runner.openBrowser();
+      await runner.reloadExtension();
+
+      expect(instance.reloadAllExtensions).toHaveBeenCalledTimes(1);
+    });
+
+    it('should do nothing for browsers that read the output directory', async () => {
+      const runner = setupRunner();
+
+      await runner.openBrowser();
+      await runner.reloadExtension();
+
+      expect(instance.reloadAllExtensions).not.toHaveBeenCalled();
     });
   });
 });

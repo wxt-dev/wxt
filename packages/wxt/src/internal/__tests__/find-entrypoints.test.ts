@@ -1,8 +1,16 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'path';
+
 import { glob } from 'tinyglobby';
-import { beforeEach, describe, expect, it, Mock, vi } from 'vitest';
+import type { Mock } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { unnormalizePath } from '../../internal-utils/path-utils';
 import {
+  fakeResolvedConfig,
+  setFakeWxt,
+} from '../../internal-utils/testing/fake-objects';
+import type {
   BackgroundEntrypoint,
   BackgroundEntrypointOptions,
   BaseEntrypointOptions,
@@ -12,14 +20,9 @@ import {
   PopupEntrypoint,
   SidepanelEntrypoint,
 } from '../../types';
-import { wxt } from '../wxt';
-import { unnormalizePath } from '../../internal-utils/path-utils';
-import {
-  fakeResolvedConfig,
-  setFakeWxt,
-} from '../../internal-utils/testing/fake-objects';
-import { findEntrypoints } from '../find-entrypoints';
 import { FlatEntrypointFinder } from '../entrypoint-finders/flat';
+import { findEntrypoints } from '../find-entrypoints';
+import { wxt } from '../wxt';
 
 vi.mock('tinyglobby');
 const globMock = vi.mocked(glob);
@@ -250,7 +253,7 @@ describe('findEntrypoints', () => {
 
       expect(entrypoints).toHaveLength(1);
       expect(entrypoints[0]).toEqual({ ...expected, options });
-      expect(importEntrypointsMock).toBeCalledWith([expected.inputPath]);
+      expect(importEntrypointsMock).toHaveBeenCalledWith([expected.inputPath]);
     },
   );
 
@@ -288,7 +291,7 @@ describe('findEntrypoints', () => {
 
       expect(entrypoints).toHaveLength(1);
       expect(entrypoints[0]).toEqual({ ...expected, options });
-      expect(importEntrypointsMock).toBeCalledWith([expected.inputPath]);
+      expect(importEntrypointsMock).toHaveBeenCalledWith([expected.inputPath]);
     },
   );
 
@@ -451,7 +454,7 @@ describe('findEntrypoints', () => {
 
       expect(entrypoints).toHaveLength(1);
       expect(entrypoints[0]).toEqual({ ...expected, options });
-      expect(importEntrypointsMock).toBeCalledWith([expected.inputPath]);
+      expect(importEntrypointsMock).toHaveBeenCalledWith([expected.inputPath]);
     },
   );
 
@@ -730,7 +733,7 @@ describe('findEntrypoints', () => {
       'other/index.ts',
     ]);
 
-    await expect(() => findEntrypoints()).rejects.toThrowError(
+    await expect(() => findEntrypoints()).rejects.toThrow(
       [
         'Multiple entrypoints with the same name detected, only one entrypoint for each name is allowed.',
         '',
@@ -747,7 +750,7 @@ describe('findEntrypoints', () => {
   it('throw an error if there are no entrypoints', async () => {
     globMock.mockResolvedValueOnce([]);
 
-    await expect(() => findEntrypoints()).rejects.toThrowError(
+    await expect(() => findEntrypoints()).rejects.toThrow(
       `No entrypoints found in ${unnormalizePath(config.entrypointsDir)}`,
     );
   });
@@ -790,9 +793,7 @@ describe('findEntrypoints', () => {
       readFileMock.mockResolvedValueOnce(
         `<html>
           <head>
-            <meta name="manifest.include" content="['${
-              'not' + config.browser
-            }']" />
+            <meta name="manifest.include" content="['${'not' + config.browser}']" />
           </head>
         </html>`,
       );
@@ -812,9 +813,7 @@ describe('findEntrypoints', () => {
       readFileMock.mockResolvedValueOnce(
         `<html>
           <head>
-            <meta name="manifest.include" content="['${
-              'not' + config.browser
-            }']" />
+            <meta name="manifest.include" content="['${'not' + config.browser}']" />
           </head>
         </html>`,
       );
@@ -834,9 +833,7 @@ describe('findEntrypoints', () => {
       readFileMock.mockResolvedValueOnce(
         `<html>
           <head>
-            <meta name="manifest.include" content="['${
-              'not' + config.browser
-            }']" />
+            <meta name="manifest.include" content="['${'not' + config.browser}']" />
           </head>
         </html>`,
       );

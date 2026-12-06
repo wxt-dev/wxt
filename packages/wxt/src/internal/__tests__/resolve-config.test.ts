@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveConfig } from '../resolve-config';
-import type { Logger } from '../../types';
-import { mock } from 'vitest-mock-extended';
 import { loadConfig } from 'c12';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mock } from 'vitest-mock-extended';
+
 import { pathExists } from '../../internal-utils/fs-utils';
+import type { Logger } from '../../types';
+import { resolveConfig } from '../resolve-config';
 
 vi.mock('../../internal-utils/fs-utils');
 const pathExistsMock = vi.mocked(pathExists);
@@ -35,6 +36,90 @@ describe('resolveConfig', () => {
       expect(logger.warn).toHaveBeenCalledWith(
         expect.stringContaining('Entrypoints directory not found'),
       );
+    });
+  });
+
+  describe('firefox-android', () => {
+    const logger = mock<Logger>();
+
+    it('should resolve the "firefox-android" browser to an MV3 firefox build targeting Android', async () => {
+      const config = await resolveConfig(
+        { logger, browser: 'firefox-android' },
+        'serve',
+      );
+
+      expect(config.browser).toBe('firefox');
+      expect(config.manifestVersion).toBe(3);
+      expect(config.webExt.config.target).toBe('firefox-android');
+      expect(config.dev.server?.host).toBe('127.0.0.1');
+    });
+
+    it('should ignore a web-ext `target` set outside of the browser flag', async () => {
+      loadConfigMock.mockResolvedValue({
+        config: { target: 'firefox-android' },
+      });
+
+      const config = await resolveConfig(
+        { logger, browser: 'firefox' },
+        'build',
+      );
+
+      expect(config.manifestVersion).toBe(2);
+      expect(config.webExt.config.target).toBeUndefined();
+    });
+  });
+
+  describe('imports.dirs', () => {
+    const logger = mock<Logger>();
+
+    it('should default to the built-in directories', async () => {
+      const config = await resolveConfig({ logger }, 'build');
+
+      expect(config.imports.dirs).toEqual([
+        'components',
+        'composables',
+        'hooks',
+        'utils',
+      ]);
+    });
+
+    it('should extend the built-in directories when dirs is set', async () => {
+      const config = await resolveConfig(
+        { logger, imports: { dirs: ['some-directory'] } },
+        'build',
+      );
+
+      expect(config.imports.dirs).toEqual([
+        'some-directory',
+        'components',
+        'composables',
+        'hooks',
+        'utils',
+      ]);
+    });
+
+    it('should clear the built-in directories when scan is false', async () => {
+      const config = await resolveConfig(
+        { logger, imports: { scan: false } },
+        'build',
+      );
+
+      expect(config.imports.dirs).toEqual([]);
+    });
+
+    it('should replace the built-in directories when scan is false and dirs is set', async () => {
+      const config = await resolveConfig(
+        { logger, imports: { scan: false, dirs: ['some-directory'] } },
+        'build',
+      );
+
+      expect(config.imports.dirs).toEqual(['some-directory']);
+    });
+
+    it('should stay empty when imports is disabled', async () => {
+      const config = await resolveConfig({ logger, imports: false }, 'build');
+
+      expect(config.imports.dirs).toEqual([]);
     });
   });
 });

@@ -1,12 +1,11 @@
 /** @module wxt/utils/content-script-context */
-import { ContentScriptDefinition } from '../types';
 import { browser } from 'wxt/browser';
-import { logger } from './internal/logger';
-import {
-  type WxtLocationChangeEvent,
-  getUniqueEventName,
-} from './internal/custom-events';
+
+import type { ContentScriptDefinition } from '../types';
+import { getUniqueEventName } from './internal/custom-events';
+import type { WxtLocationChangeEvent } from './internal/custom-events';
 import { createLocationWatcher } from './internal/location-watcher';
+import { logger } from './internal/logger';
 
 export type { WxtLocationChangeEvent };
 
@@ -33,12 +32,12 @@ export type { WxtLocationChangeEvent };
  *   ctx.onInvalidated(unwatch); // Listen for invalidate here
  *
  *   await item.setValue(1);
- *   expect(watcher).toBeCalledTimes(1);
- *   expect(watcher).toBeCalledWith(1, 0);
+ *   expect(watcher).toHaveBeenCalledTimes(1);
+ *   expect(watcher).toHaveBeenCalledWith(1, 0);
  *
  *   ctx.notifyInvalidated(); // Use this function to invalidate the context
  *   await item.setValue(2);
- *   expect(watcher).toBeCalledTimes(1);
+ *   expect(watcher).toHaveBeenCalledTimes(1);
  * });
  * ```
  */
