@@ -1,3 +1,5 @@
+import safari from '@wxt-dev/module-safari';
+
 import { WxtModule } from '../../types';
 import adb from './adb';
 import escapeUnicode from './escape-unicode';
@@ -11,4 +13,5 @@ export const builtinModules: WxtModule<any>[] = [
   escapeUnicode,
   plugins,
   adb,
+  safari as unknown as WxtModule<any>,
 ];
