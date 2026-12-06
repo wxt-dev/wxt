@@ -669,3 +669,8 @@
 
 - # Text Cheetah: Text Expander & Snippets
   chromeId: ggomifmddeenapkklncgdnmjgljeenpb
+
+- # RemindMe Tab: Reminders for browser tabs
+  chromeId: omelicgaonbibokibaghogdafhcocdpg
+  edgeId: jcfcbmjdgpipjmknfjnoanifmfjcdpcc
+  firefoxSlug: remindme-tab
