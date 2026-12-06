@@ -1,7 +1,7 @@
 import { addViteConfig, defineWxtModule } from '../../modules';
 import type { Entrypoint } from '../../types';
-import { resolveVirtualModules } from '../builders/vite/plugins/resolve-virtual-modules';
-import { wxtPluginLoader } from '../builders/vite/plugins/wxt-plugin-loader';
+import { resolveVirtualModules } from '../builders/vite/plugins';
+import { wxtPluginLoader } from '../builders/vite/plugins';
 
 /**
  * Owns the virtual `wxt-plugins`/`wxt-html-plugins` modules used by

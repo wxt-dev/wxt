@@ -1,4 +1,4 @@
-import path, { relative, resolve, extname } from 'node:path';
+import path, { extname, relative, resolve } from 'node:path';
 
 import {
   Entrypoint,
@@ -15,9 +15,7 @@ export function getEntrypointName(
 ): string {
   const relativePath = path.relative(entrypointsDir, inputPath);
   // Grab the string up to the first . or / or \\
-  const name = relativePath.split(/[./\\]/, 2)[0];
-
-  return name;
+  return relativePath.split(/[./\\]/, 2)[0];
 }
 
 export function getEntrypointOutputFile(

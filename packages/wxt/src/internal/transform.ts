@@ -177,7 +177,6 @@ function findUsedIdentifiers(simpleAst: any) {
       queue.push(...item);
     } else if (item.type === 'ImportDeclaration') {
       // Don't look inside imports, identifiers are only used for declaration
-      continue;
     } else if (item.type === 'Identifier') {
       usedMap.set(item.name, true);
     } else if (typeof item === 'object') {

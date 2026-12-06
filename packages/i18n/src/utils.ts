@@ -4,7 +4,7 @@ import type { NamedSubstitutions } from './types';
 // Matches a `{name}` placeholder, or an escaped `\{` that is emitted as a
 // literal `{`. Escaping lets mustache-style tokens be written as `{\{name}}` so
 // they are left untouched instead of substituted.
-const NAMED_SUBSTITUTION_RE = /\\(\{)|\{([A-Za-z0-9_]+)\}/g;
+const NAMED_SUBSTITUTION_RE = /\\(\{)|\{([A-Za-z0-9_]+)}/g;
 
 export function applyChromeMessagePlaceholders(message: ChromeMessage): string {
   if (message.placeholders == null) return message.message;
