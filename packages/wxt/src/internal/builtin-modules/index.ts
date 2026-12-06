@@ -1,4 +1,4 @@
-import { WxtModule } from '../../types';
+import type { WxtModule } from '../../types';
 import adb from './adb';
 import escapeUnicode from './escape-unicode';
 import faviconPermission from './favicon-permission';
