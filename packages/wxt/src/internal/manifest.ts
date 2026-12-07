@@ -12,8 +12,8 @@ import { ContentSecurityPolicy } from '../internal-utils/csp-utils';
 import { getEntrypointBundlePath } from '../internal-utils/entrypoint-utils';
 import { writeFileIfDifferent } from '../internal-utils/fs-utils';
 import { normalizePath } from '../internal-utils/path-utils';
-import { ManifestV3WebAccessibleResource } from '../internal-utils/type-utils';
-import {
+import type { ManifestV3WebAccessibleResource } from '../internal-utils/type-utils';
+import type {
   Entrypoint,
   BackgroundEntrypoint,
   BuildOutput,
@@ -362,17 +362,13 @@ function addEntrypoints(
   }
 
   if (sandboxes?.length) {
-    if (wxt.config.browser === 'firefox') {
-      wxt.logger.warn(
-        'Sandboxed pages not supported by Firefox. sandbox.pages was not added to the manifest',
-      );
-    } else {
-      manifest.sandbox = {
-        pages: sandboxes.map((entry) =>
-          getEntrypointBundlePath(entry, wxt.config.outDir, '.html'),
-        ),
-      };
-    }
+    // Firefox supports the sandbox since version 154:
+    // https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/sandbox#browser_compatibility
+    manifest.sandbox = {
+      pages: sandboxes.map((entry) =>
+        getEntrypointBundlePath(entry, wxt.config.outDir, '.html'),
+      ),
+    };
   }
 
   if (sidepanels?.length) {
