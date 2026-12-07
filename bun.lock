@@ -84,7 +84,6 @@
       "devDependencies": {
         "@types/chrome": "0.3.10",
         "@types/node": "catalog:",
-        "oxlint": "catalog:",
         "typescript": "catalog:",
         "vitest": "catalog:",
       },
