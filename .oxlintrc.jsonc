@@ -5,5 +5,7 @@
     "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
     "import/default": "off",
     "import/namespace": "off",
+    "import/named": "off",
+    "import/no-named-as-default-member": "off",
   },
 }
