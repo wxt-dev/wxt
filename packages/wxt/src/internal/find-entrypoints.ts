@@ -11,7 +11,7 @@ import {
   isJsEntrypoint,
   resolvePerBrowserOptions,
 } from '../internal-utils/entrypoint-utils';
-import {
+import type {
   BackgroundEntrypoint,
   ContentScriptEntrypoint,
   Entrypoint,
@@ -122,7 +122,7 @@ export async function findEntrypoints(): Promise<Entrypoint[]> {
     .filter((item) => item.skipped)
     .map((item) => item.name);
   if (skippedEntrypointNames.length) {
-    wxt.logger.warn(
+    wxt.logger.warnOnce(
       [
         'The following entrypoints have been skipped:',
         ...skippedEntrypointNames.map(

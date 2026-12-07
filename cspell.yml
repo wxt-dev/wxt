@@ -59,6 +59,7 @@ words:
   - esque
   - extport
   - favicons
+  - fenix
   - FFFE
   - FFFFE
   - fieldtrials
@@ -127,6 +128,8 @@ words:
   - styl
   - subdependency
   - superlock
+  - syncccextension
+  - syncextension
   - tabstrip
   - teleporting
   - tinyexec
@@ -146,5 +149,6 @@ words:
   - webext
   - webextension
   - webextrc
+  - worktrees
   - xcrun
   - xlink
