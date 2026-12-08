@@ -20,7 +20,6 @@ export default defineWxtModule<AngularModuleOptions>({
           entryOnlyTsconfig: false,
           ...vite,
         }),
-        devServerUrls(),
         importerCacheDir(),
       ],
     }));
@@ -45,29 +44,6 @@ function importerCacheDir(): Plugin {
       return {
         cacheDir: resolve(config.root ?? process.cwd(), 'node_modules/.vite'),
       };
-    },
-  };
-}
-
-/**
- * In dev mode, `vite-plugin-ngp` adds root-relative scripts to HTML pages, like
- * its type check overlay (`/@ngp/type-check-client.js`). Extension pages are
- * not served by the dev server, so those URLs need to point to its origin.
- */
-function devServerUrls(): Plugin {
-  let origin: string | undefined;
-  return {
-    name: 'wxt:module-angular:dev-server-urls',
-    apply: 'serve',
-    configResolved(config) {
-      origin = config.server.origin;
-    },
-    transformIndexHtml: {
-      order: 'post',
-      handler(html) {
-        if (!origin) return;
-        return html.replaceAll(/(\ssrc=["'])(\/@ngp\/)/g, `$1${origin}$2`);
-      },
     },
   };
 }
