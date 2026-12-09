@@ -375,11 +375,6 @@ export class ViteBuilder implements WxtBuilder {
     };
     const importerConfig = this.vite.mergeConfig(baseConfig, envConfig);
 
-    // This mirrors Vite's `runnerImport`, except for `cacheDir`. Vite sets it
-    // to `process.cwd()` as a placeholder, which is fine for loading a config
-    // file because no plugins run. Here the project's plugins do run and may
-    // write to `cacheDir`, so it has to resolve the same way it does for the
-    // builds.
     const config = await this.vite.resolveConfig(
       this.vite.mergeConfig(importerConfig || {}, {
         configFile: false,
