@@ -1,7 +1,8 @@
 import 'wxt';
 import { resolve } from 'node:path';
 
-import { ngp, type NgpPluginOptions } from '@push-based/vite-plugin-ngp';
+import { ngp } from '@push-based/vite-plugin-ngp';
+import type { NgpPluginOptions } from '@push-based/vite-plugin-ngp';
 import type { Plugin } from 'vite';
 import { addViteConfig, defineWxtModule } from 'wxt/modules';
 
