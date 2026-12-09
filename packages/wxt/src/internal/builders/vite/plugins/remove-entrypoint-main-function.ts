@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import type * as vite from 'vite';
 
 import { normalizePath } from '../../../../internal-utils/path-utils';
-import { ResolvedConfig } from '../../../../types';
+import type { ResolvedConfig } from '../../../../types';
 import { removeMainFunctionCode } from '../../../transform';
 
 /**
@@ -20,7 +20,8 @@ export function removeEntrypointMainFunction(
     transform: {
       order: 'pre',
       filter: {
-        id: new RegExp(`^${absPath}$`),
+        // Escaped, since paths can contain regex syntax (e.g. `+` in a git worktree named after `feat/x`)
+        id: new RegExp(`^${escapeRegExp(absPath)}$`),
       },
       handler(code) {
         const newCode = removeMainFunctionCode(code);
@@ -31,4 +32,9 @@ export function removeEntrypointMainFunction(
       },
     },
   };
+}
+
+const ESCAPE_REGEX_PATTERN = /[/\\^$*+?.()|[\]{}]/g;
+function escapeRegExp(text: string): string {
+  return text.replace(ESCAPE_REGEX_PATTERN, '\\$&');
 }

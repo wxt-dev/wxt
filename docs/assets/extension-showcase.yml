@@ -662,3 +662,20 @@
 - # Hushpad - Notes and env management new tab.
   chromeId: dgkfpeceojbjmdpjkehcelahhbdklmmd
   firefoxSlug: hushpad
+
+- # Lara Translate - Professional AI Translation
+  chromeId: fmjahdikmndcdcafpmpciolgaipgblhd
+  edgeId: loaleifahhcddmledcppdmkigognbbbk
+
+- # Text Cheetah: Text Expander & Snippets
+  chromeId: ggomifmddeenapkklncgdnmjgljeenpb
+
+- # RemindMe Tab: Reminders for browser tabs
+  chromeId: omelicgaonbibokibaghogdafhcocdpg
+  edgeId: jcfcbmjdgpipjmknfjnoanifmfjcdpcc
+  firefoxSlug: remindme-tab
+
+- # Emojery
+  chromeId: nlkebphkgappggophjobchogdmdiaajd
+  firefoxSlug: emojery
+  edgeId: jbmbhihbhpnidhfmepifgkeblikjdpcp
