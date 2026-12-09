@@ -1,6 +1,6 @@
 import { describe, it } from 'vite-plus/test';
 
-import {
+import type {
   VirtualModuleId,
   VirtualModuleName,
   VirtualEntrypointType,

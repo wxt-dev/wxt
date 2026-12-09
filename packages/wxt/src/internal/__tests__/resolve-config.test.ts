@@ -39,6 +39,36 @@ describe('resolveConfig', () => {
     });
   });
 
+  describe('firefox-android', () => {
+    const logger = mock<Logger>();
+
+    it('should resolve the "firefox-android" browser to an MV3 firefox build targeting Android', async () => {
+      const config = await resolveConfig(
+        { logger, browser: 'firefox-android' },
+        'serve',
+      );
+
+      expect(config.browser).toBe('firefox');
+      expect(config.manifestVersion).toBe(3);
+      expect(config.webExt.config.target).toBe('firefox-android');
+      expect(config.dev.server?.host).toBe('127.0.0.1');
+    });
+
+    it('should ignore a web-ext `target` set outside of the browser flag', async () => {
+      loadConfigMock.mockResolvedValue({
+        config: { target: 'firefox-android' },
+      });
+
+      const config = await resolveConfig(
+        { logger, browser: 'firefox' },
+        'build',
+      );
+
+      expect(config.manifestVersion).toBe(2);
+      expect(config.webExt.config.target).toBeUndefined();
+    });
+  });
+
   describe('imports.dirs', () => {
     const logger = mock<Logger>();
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { EslintConfigVersion } from '../../src';
+import type { EslintConfigVersion } from '../../src';
 import { TestProject } from '../utils';
 
 describe('Auto Imports', () => {

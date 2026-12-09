@@ -9,7 +9,8 @@ import {
   vi,
 } from 'vite-plus/test';
 
-import { MigrationError, type WxtStorageItem, storage } from '../index';
+import { MigrationError, storage } from '../index';
+import type { WxtStorageItem } from '../index';
 
 /**
  * This works because fakeBrowser is synchronous, and is will finish any number

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vite-plus/test';
 
-import { ChromeMessage } from '../build';
+import type { ChromeMessage } from '../build';
 import {
-  applyNamedSubstitutions,
   applyChromeMessagePlaceholders,
+  applyNamedSubstitutions,
   getNamedSubstitutionNames,
   getSubstitutionCount,
   standardizeLocale,

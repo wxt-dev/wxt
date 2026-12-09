@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { BackgroundDefinition } from '../../types';
+import type { BackgroundDefinition } from '../../types';
 import { defineBackground } from '../define-background';
 
 describe('defineBackground', () => {

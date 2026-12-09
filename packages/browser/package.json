@@ -1,6 +1,6 @@
 {
   "name": "@wxt-dev/browser",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "description": "Provides a cross-browser API for using extension APIs and types based on @types/chrome",
   "license": "MIT",
   "author": {
@@ -26,7 +26,7 @@
     "@types/har-format": "*"
   },
   "devDependencies": {
-    "@types/chrome": "0.3.9",
+    "@types/chrome": "0.3.10",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

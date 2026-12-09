@@ -49,6 +49,14 @@ export default defineConfig({
           //* Tests often have unbound methods, and it's not worth the effort to fix them
           '@typescript-eslint/unbound-method': 'off',
           'no-unused-vars': 'off',
+          'import/consistent-type-specifier-style': [
+            'error',
+            'prefer-top-level',
+          ],
+          'import/default': 'off',
+          'import/namespace': 'off',
+          'import/named': 'off',
+          'import/no-named-as-default-member': 'off',
         },
       },
     ],

@@ -23,7 +23,7 @@ concurrency:
 jobs:
   vhs:
     name: Create VHS
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     # Skip forks (PR head repo differs from this repo) and bot-authored runs
     if: ${{ github.repository == 'wxt-dev/wxt' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.actor != 'github-actions[bot]' }}
     permissions:
@@ -39,21 +39,15 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Setup Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: '1.25.1'
-
       # This prevents bunx from downloading WXT in the video, and it uses the checked-out version
       - name: Build WXT
         working-directory: packages/wxt
         run: bun run build
 
       - name: Record VHS
-        run: |
-          brew install ttyd ffmpeg
-          go install github.com/charmbracelet/vhs@517bcda0faf416728bcf6b7fe489eb0e2469d9b5 # v0.10.0
-          vhs docs/tapes/init-demo.tape
+        uses: charmbracelet/vhs-action@0aaf74bab0f8f2acdeb31659800925cce8923073 # v3.0.0
+        with:
+          path: docs/tapes/init-demo.tape
 
       - name: Save recorded GIF
         uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1

@@ -4,11 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wxt",
+    "dev": "vp exec wxt",
     "dev:firefox": "vp exec wxt -b firefox",
     "dev:firefox-mv3": "vp exec wxt -b firefox --mv3",
     "test": "vp test",
-    "test:coverage": "vp test --coverage",
     "zip": "vp exec wxt zip",
     "check": "check"
   },
