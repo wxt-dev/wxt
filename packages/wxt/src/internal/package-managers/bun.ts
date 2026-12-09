@@ -26,7 +26,7 @@ export const bun: WxtPackageManagerImpl = {
         .map((line) => line.trim())
         .map((line) => /.* (@?\S+)@(\S+)$/.exec(line))
         .filter((match) => !!match)
-        .map(([, name, version]) => ({ name, version })),
+        .map(([_, name, version]) => ({ name, version })),
     );
   },
 };

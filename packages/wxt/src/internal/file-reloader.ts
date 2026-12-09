@@ -43,7 +43,7 @@ export function createFileReloader(server: WxtDevServer) {
     const reloading = fileChangedLock(async () => {
       const fileChanges = changeQueue
         .splice(0, changeQueue.length)
-        .map(([, file]) => file);
+        .map(([_, file]) => file);
       if (fileChanges.length === 0) return;
       if (server.currentOutput == null) return;
 

@@ -193,7 +193,7 @@ function findUsedIdentifiers(simpleAst: any) {
       queue.push(
         Object.entries(item)
           .filter(filterFns[item.type] ?? (() => true))
-          .map(([, value]) => value),
+          .map(([_, value]) => value),
       );
     }
   }

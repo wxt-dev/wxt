@@ -64,6 +64,18 @@ export default defineConfig({
     ],
     rules: {
       'unicorn/no-empty-file': 'off',
+      'no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          destructuredArrayIgnorePattern: '^_',
+        },
+      ],
+      'import/default': 'off',
+      'import/namespace': 'off',
+      'import/named': 'off',
+      'import/no-named-as-default-member': 'off',
     },
   },
   fmt: fmt,
