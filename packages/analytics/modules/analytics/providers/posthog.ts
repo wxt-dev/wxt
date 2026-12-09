@@ -125,7 +125,7 @@ function parseStackFrames(stack: string) {
     .flatMap((line) => {
       const match = STACK_FRAME_REGEX.exec(line);
       if (!match) return [];
-      const [, chromeFn, firefoxFn, filename, lineno, colno] = match;
+      const [_, chromeFn, firefoxFn, filename, lineno, colno] = match;
       return {
         platform: 'web:javascript',
         filename,

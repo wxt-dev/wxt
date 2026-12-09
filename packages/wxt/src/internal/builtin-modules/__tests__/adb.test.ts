@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 
 import { createHooks } from 'hookable';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { mock } from 'vitest-mock-extended';
 
 import type { Wxt, WxtCommand, WxtHooks } from '../../../types';

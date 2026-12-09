@@ -1,5 +1,5 @@
 // oxlint-disable no-control-regex
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { escapeNonCharacterUnicode } from '../escape-unicode';
 

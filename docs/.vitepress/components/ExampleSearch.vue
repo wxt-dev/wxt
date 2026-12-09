@@ -1,7 +1,8 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, Ref, toRaw } from 'vue';
+import { computed, onMounted, ref, toRaw } from 'vue';
+import type { Ref } from 'vue';
 
-import { ExamplesMetadata, KeySelectedObject } from '../utils/types';
+import type { ExamplesMetadata, KeySelectedObject } from '../utils/types';
 import ExampleSearchFilterByItem from './ExampleSearchFilterByItem.vue';
 import ExampleSearchResult from './ExampleSearchResult.vue';
 

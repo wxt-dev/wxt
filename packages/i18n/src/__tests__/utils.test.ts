@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it, expect } from 'vite-plus/test';
 
 import type { ChromeMessage } from '../build';
 import {

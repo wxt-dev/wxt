@@ -2,13 +2,13 @@ import { mkdir } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, it, expect, vi, beforeAll } from 'vite-plus/test';
 
 import { resolveRunOptions } from '../options';
 import type { ResolvedRunOptions } from '../options';
 
 vi.mock('node:os', async () => {
-  const { vi } = await import('vitest');
+  const { vi } = await import('vite-plus/test');
   const os: any = await vi.importActual('node:os');
   const { join } = await import('node:path');
   return {

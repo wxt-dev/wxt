@@ -275,6 +275,7 @@ To generate a manifest where a UI appears after clicking the icon, just create a
 If you want to use the `activeTab` permission or the `browser.action.onClicked` event, but don't want to show a popup:
 
 1. Delete the [Popup entrypoint](/guide/essentials/entrypoints#popup) if it exists
+
 2. Add the `action` key to your manifest:
 
    ```ts
