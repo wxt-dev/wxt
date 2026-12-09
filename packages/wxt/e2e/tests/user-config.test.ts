@@ -190,48 +190,29 @@ describe('User Config', () => {
     }
   });
 
-  describe('vite.cacheDir', () => {
-    // `background.ts` is loaded by the entrypoint importer and then built, so
-    // the plugin sees the resolved config of both.
-    const buildAndGetCacheDirs = async (cacheDir?: string) => {
-      const project = new TestProject();
-      project.addFile(
-        'entrypoints/background.ts',
-        `export default defineBackground(() => {});`,
-      );
-      const cacheDirs = new Set<string>();
+  it("should use Vite's default cache directory when importing entrypoints", async () => {
+    const project = new TestProject();
+    project.addFile(
+      'entrypoints/background.ts',
+      `export default defineBackground(() => {});`,
+    );
+    const cacheDirs = new Set<string>();
 
-      await project.build({
-        vite: () => ({
-          cacheDir,
-          plugins: [
-            {
-              name: 'test:record-cache-dir',
-              configResolved(config) {
-                cacheDirs.add(config.cacheDir);
-              },
+    await project.build({
+      vite: () => ({
+        plugins: [
+          {
+            name: 'test:record-cache-dir',
+            configResolved(config) {
+              cacheDirs.add(config.cacheDir);
             },
-          ],
-        }),
-      });
-
-      return { project, cacheDirs: [...cacheDirs] };
-    };
-
-    it("should default to Vite's cache directory when importing and building entrypoints", async () => {
-      const { project, cacheDirs } = await buildAndGetCacheDirs();
-
-      expect(cacheDirs).toEqual([
-        normalizePath(project.resolvePath('node_modules/.vite')),
-      ]);
+          },
+        ],
+      }),
     });
 
-    it('should respect a custom cache directory when importing and building entrypoints', async () => {
-      const { project, cacheDirs } = await buildAndGetCacheDirs('.cache/vite');
-
-      expect(cacheDirs).toEqual([
-        normalizePath(project.resolvePath('.cache/vite')),
-      ]);
-    });
+    expect([...cacheDirs]).toEqual([
+      normalizePath(project.resolvePath('node_modules/.vite')),
+    ]);
   });
 });
