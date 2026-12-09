@@ -1,0 +1,24 @@
+{
+  "sortTailwindcss": true,
+  "sortImports": true,
+  "jsdoc": true,
+  "printWidth": 80,
+  "singleQuote": true,
+  "ignorePatterns": [
+    ".output",
+    ".vitest",
+    "coverage",
+    "dist",
+    ".wxt",
+    "docs/.vitepress/cache",
+    "docs/.vitepress/dist",
+    "docs/api/reference",
+    "bun.lock",
+    "pnpm-lock.yaml",
+    "CHANGELOG.md",
+    "packages/browser/src/gen",
+    "packages/wxt/inline",
+    "packages/wxt/src/internal-utils/virtual-modules.ts",
+    "templates"
+  ]
+}

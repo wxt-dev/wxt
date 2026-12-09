@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite-plus';
 
+import fmt from './.oxfmtrc.json' with { type: 'json' };
+
 export default defineConfig({
   test: {
     // Same packages that used real Vitest on main (not `echo 'noop'`).
@@ -64,28 +66,5 @@ export default defineConfig({
       'unicorn/no-empty-file': 'off',
     },
   },
-  fmt: {
-    sortTailwindcss: true,
-    sortImports: true,
-    jsdoc: true,
-    printWidth: 80,
-    singleQuote: true,
-    ignorePatterns: [
-      '.output',
-      '.vitest',
-      'coverage',
-      'dist',
-      '.wxt',
-      'docs/.vitepress/cache',
-      'docs/.vitepress/dist',
-      'docs/api/reference',
-      'bun.lock',
-      'pnpm-lock.yaml',
-      'CHANGELOG.md',
-      'packages/browser/src/gen',
-      'packages/wxt/inline',
-      'packages/wxt/src/internal-utils/virtual-modules.ts',
-      'templates',
-    ],
-  },
+  fmt: fmt,
 });
