@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Example } from '../utils/types';
+import type { Example } from '../utils/types';
 
 defineProps<{
   example: Example;
