@@ -67,9 +67,9 @@ By default, WXT will try to automatically discover where Chrome/Firefox are inst
 
 By default, to keep from modifying your browser's existing profiles, `web-ext` creates a brand new profile every time you run the `dev` script.
 
-Right now, Chromium based browsers are the only browsers that support overriding this behavior and persisting data when running the `dev` script multiple times.
+##### Chromium
 
-To persist data, set the `--user-data-dir` flag in any of the config files mentioned above:
+Choose the configuration for your operating system.
 
 :::code-group
 
@@ -100,6 +100,23 @@ Now, next time you run the `dev` script, a persistent profile will be created in
 :::tip
 You can use any directory you'd like for `--user-data-dir`, the examples above create a persistent profile for each WXT project. To create a profile for all WXT projects, you can put the `chrome-data` directory inside your user's home directory.
 :::
+
+##### Firefox Desktop
+
+Create a dedicated profile directory such as `.wxt/firefox-data` before starting WXT. Set `firefoxProfile` to that directory's absolute path and enable `keepProfileChanges` to reuse it across runs.
+
+```ts [web-ext.config.ts]
+import { resolve } from 'node:path';
+
+import { defineWebExtConfig } from 'wxt';
+
+export default defineWebExtConfig({
+  firefoxProfile: resolve('.wxt/firefox-data'),
+  keepProfileChanges: true,
+});
+```
+
+Run `wxt -b firefox` to launch Firefox with this profile. If you omit `keepProfileChanges`, `web-ext` copies the profile to a temporary directory for each run.
 
 #### Firefox for Android
 
