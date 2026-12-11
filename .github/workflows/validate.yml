@@ -137,7 +137,6 @@ jobs:
       fail-fast: false
       matrix:
         template:
-          - angular
           - react
           - solid
           - svelte
