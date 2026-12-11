@@ -212,6 +212,7 @@ const TEMPLATE_COLORS: Record<string, TextStyle> = {
   react: 'cyan',
   svelte: 'red',
   solid: 'blue',
+  angular: 'magenta',
 };
 
 const TEMPLATE_SORT_WEIGHT: Record<string, number> = {
