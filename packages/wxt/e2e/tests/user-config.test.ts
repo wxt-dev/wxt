@@ -196,7 +196,7 @@ describe('User Config', () => {
       'entrypoints/background.ts',
       `export default defineBackground(() => {});`,
     );
-    const cacheDirs = new Set<string>();
+    const cacheDirs = new Map<string, string>();
 
     await project.build({
       vite: () => ({
@@ -204,15 +204,17 @@ describe('User Config', () => {
           {
             name: 'test:record-cache-dir',
             configResolved(config) {
-              cacheDirs.add(config.cacheDir);
+              cacheDirs.set(config.command, config.cacheDir);
             },
           },
         ],
       }),
     });
 
-    expect([...cacheDirs]).toEqual([
-      normalizePath(project.resolvePath('node_modules/.vite')),
-    ]);
+    const expectedCacheDir = normalizePath(
+      project.resolvePath('node_modules/.vite'),
+    );
+    expect(cacheDirs.get('serve')).toBe(expectedCacheDir);
+    expect(cacheDirs.get('build')).toBe(expectedCacheDir);
   });
 });
