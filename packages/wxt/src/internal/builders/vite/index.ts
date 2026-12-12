@@ -379,7 +379,6 @@ export class ViteBuilder implements WxtBuilder {
       this.vite.mergeConfig(importerConfig || {}, {
         configFile: false,
         envDir: false,
-        cacheDir: process.cwd(),
         environments: {
           inline: {
             consumer: 'server',
