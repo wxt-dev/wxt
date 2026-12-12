@@ -256,6 +256,40 @@ export default defineContentScript({
 });
 ```
 
+```ts [Angular]
+// entrypoints/example-ui.content/index.ts
+import { createApplication } from '@angular/platform-browser';
+
+import { App } from './app';
+
+export default defineContentScript({
+  matches: ['<all_urls>'],
+
+  async main(ctx) {
+    // Create the Angular application once
+    const app = await createApplication();
+
+    const ui = createIntegratedUi(ctx, {
+      position: 'inline',
+      anchor: 'body',
+      onMount: (container) => {
+        // Bootstrap your root component inside the UI container
+        const host = document.createElement('app-root');
+        container.append(host);
+        return app.bootstrap(App, host);
+      },
+      onRemove: (componentRef) => {
+        // Destroy the component when the UI is removed
+        componentRef?.destroy();
+      },
+    });
+
+    // Call mount to add the UI to the DOM
+    ui.mount();
+  },
+});
+```
+
 :::
 
 See the [API Reference](/api/reference/wxt/utils/content-script-ui/integrated/functions/createIntegratedUi) for the complete list of options.
@@ -437,6 +471,45 @@ export default defineContentScript({
       onRemove: (unmount) => {
         // Unmount the app when the UI is removed
         unmount?.();
+      },
+    });
+
+    // 4. Mount the UI
+    ui.mount();
+  },
+});
+```
+
+```ts [Angular]
+// 1. Import the style
+import './style.css';
+import { createApplication } from '@angular/platform-browser';
+
+import { App } from './app';
+
+export default defineContentScript({
+  matches: ['<all_urls>'],
+  // 2. Set cssInjectionMode
+  cssInjectionMode: 'ui',
+
+  async main(ctx) {
+    // Create the Angular application once
+    const app = await createApplication();
+
+    // 3. Define your UI
+    const ui = await createShadowRootUi(ctx, {
+      name: 'example-ui',
+      position: 'inline',
+      anchor: 'body',
+      onMount: (container) => {
+        // Bootstrap your root component inside the UI container
+        const host = document.createElement('app-root');
+        container.append(host);
+        return app.bootstrap(App, host);
+      },
+      onRemove: (componentRef) => {
+        // Destroy the component when the UI is removed
+        componentRef?.destroy();
       },
     });
 
