@@ -5813,6 +5813,7 @@ export namespace Browser {
         enum ScriptCode {
             AFAK = "Afak",
             ARAB = "Arab",
+            ARAN = "Aran",
             ARMI = "Armi",
             ARMN = "Armn",
             AVST = "Avst",
@@ -13235,6 +13236,7 @@ export namespace Browser {
      * Permissions: "wallpaper"
      * @platform ChromeOS only
      * @since Chrome 43
+     * @deprecated since Chrome 156. This API is restricted to component extensions and is no longer available to other extensions.
      */
     export namespace wallpaper {
         /**

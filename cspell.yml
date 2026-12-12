@@ -57,6 +57,7 @@ words:
   - EFFFF
   - esbuild
   - esque
+  - exsolve
   - extport
   - favicons
   - fenix
@@ -129,6 +130,8 @@ words:
   - styl
   - subdependency
   - superlock
+  - syncccextension
+  - syncextension
   - tabstrip
   - teleporting
   - tinyexec
@@ -148,5 +151,6 @@ words:
   - webext
   - webextension
   - webextrc
+  - worktrees
   - xcrun
   - xlink

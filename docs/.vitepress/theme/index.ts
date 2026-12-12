@@ -1,5 +1,5 @@
 import { definePeleDiagram } from 'vitepress-pele/client';
-import { type EnhanceAppContext } from 'vitepress/client';
+import type { EnhanceAppContext } from 'vitepress/client';
 import DefaultTheme from 'vitepress/theme';
 import { h } from 'vue';
 

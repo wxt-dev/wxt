@@ -1,4 +1,5 @@
-import { computed, toValue, MaybeRefOrGetter } from 'vue';
+import { computed, toValue } from 'vue';
+import type { MaybeRefOrGetter } from 'vue';
 
 const MONTH_FORMATTER = new Intl.DateTimeFormat(
   globalThis?.navigator?.language,
