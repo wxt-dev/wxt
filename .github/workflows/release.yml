@@ -98,13 +98,18 @@ jobs:
           # Update lockfile with new versions since it includes the package versions
           preCommitCommands: |-
             bun i
+          # `postinstall` only works inside this repo. NPM runs it when the
+          # package is installed, so remove it from the published package.json.
+          # This runs after the release is committed and pushed.
           publishCommands: |-
             cp ../../LICENSE .
+            npm pkg delete scripts.postinstall
             bun pm pack
             npm publish *.tgz
           dryRun: ${{ inputs.dryRun }}
           dryRunPublishCommands: |-
             cp ../../LICENSE .
+            npm pkg delete scripts.postinstall
             bun pm pack
             npm publish *.tgz --dry-run
           githubToken: ${{ secrets.GITHUB_TOKEN }}
