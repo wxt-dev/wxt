@@ -2,6 +2,8 @@
   // Set default formatter
   "editor.defaultFormatter": "oxc.oxc-vscode",
 
+  "typescript.preferences.preferTypeOnlyAutoImports": true,
+
   "[json]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "[yaml]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },

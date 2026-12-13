@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
+import { normalizePath } from '../../src/internal-utils/path-utils';
 import { TestProject } from '../utils';
 
 describe('User Config', () => {
@@ -187,5 +188,33 @@ describe('User Config', () => {
     } finally {
       await server.stop();
     }
+  });
+
+  it("should use Vite's default cache directory when importing entrypoints", async () => {
+    const project = new TestProject();
+    project.addFile(
+      'entrypoints/background.ts',
+      `export default defineBackground(() => {});`,
+    );
+    const cacheDirs = new Map<string, string>();
+
+    await project.build({
+      vite: () => ({
+        plugins: [
+          {
+            name: 'test:record-cache-dir',
+            configResolved(config) {
+              cacheDirs.set(config.command, config.cacheDir);
+            },
+          },
+        ],
+      }),
+    });
+
+    const expectedCacheDir = normalizePath(
+      project.resolvePath('node_modules/.vite'),
+    );
+    expect(cacheDirs.get('serve')).toBe(expectedCacheDir);
+    expect(cacheDirs.get('build')).toBe(expectedCacheDir);
   });
 });
