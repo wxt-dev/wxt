@@ -78,6 +78,7 @@ export class ViteBuilder implements WxtBuilder {
   }
 
   async createServer(info: ServerInfo): Promise<WxtBuilderServer> {
+    const baseConfig = await this.getBaseConfig();
     const serverConfig: vite.InlineConfig = {
       server: {
         host: info.host,
@@ -86,9 +87,15 @@ export class ViteBuilder implements WxtBuilder {
         // resolution, and vite needs to use the port the rest of WXT uses.
         strictPort: true,
         origin: info.origin,
+        // Sandbox pages run in an opaque origin, so their requests to the dev
+        // server send `Origin: null`. Unlike other extension pages, they can't
+        // skip CORS with host permissions, so allow `null` on top of vite's
+        // default origins. A user-provided `server.cors` is left untouched.
+        ...(baseConfig.server?.cors == null && {
+          cors: { origin: [this.vite.defaultAllowedOrigins, 'null'] },
+        }),
       },
     };
-    const baseConfig = await this.getBaseConfig();
     const finalConfig = this.vite.mergeConfig(baseConfig, serverConfig);
     await this.hooks.callHook('vite:devServer:extendConfig', finalConfig);
     const viteServer = await this.vite.createServer(finalConfig);

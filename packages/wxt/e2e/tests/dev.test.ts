@@ -86,6 +86,57 @@ describe('Dev Mode', () => {
     }
   });
 
+  describe('CORS', () => {
+    const getAllowedOrigin = async (url: string, origin: string) => {
+      const res = await fetch(url, { headers: { Origin: origin } });
+      return res.headers.get('access-control-allow-origin');
+    };
+
+    it("should allow sandbox pages' `null` origin, and keep vite's default origins", async () => {
+      const project = new TestProject();
+      project.addFile(
+        'entrypoints/background.ts',
+        'export default defineBackground(() => {})',
+      );
+
+      const server = await project.startServer({ webExt: { disabled: true } });
+      try {
+        const url = `${server.origin}/@vite/client`;
+        expect(await getAllowedOrigin(url, 'null')).toBe('null');
+        expect(await getAllowedOrigin(url, 'http://localhost:1234')).toBe(
+          'http://localhost:1234',
+        );
+        expect(await getAllowedOrigin(url, 'https://example.com')).toBeNull();
+      } finally {
+        await server.stop();
+      }
+    });
+
+    it("should not override the user's `server.cors`", async () => {
+      const project = new TestProject();
+      project.addFile(
+        'entrypoints/background.ts',
+        'export default defineBackground(() => {})',
+      );
+
+      const server = await project.startServer({
+        webExt: { disabled: true },
+        vite: () => ({
+          server: { cors: { origin: 'https://example.com' } },
+        }),
+      });
+      try {
+        const url = `${server.origin}/@vite/client`;
+        expect(await getAllowedOrigin(url, 'https://example.com')).toBe(
+          'https://example.com',
+        );
+        expect(await getAllowedOrigin(url, 'null')).not.toBe('null');
+      } finally {
+        await server.stop();
+      }
+    });
+  });
+
   it('should use the specified port when it is available', async () => {
     const project = new TestProject();
     project.addFile(
