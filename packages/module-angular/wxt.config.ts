@@ -1,3 +1,4 @@
+import { defaultAllowedOrigins } from 'vite';
 import { defineConfig } from 'wxt';
 
 // Playground for testing the module. The module itself is loaded from
@@ -16,6 +17,10 @@ export default defineConfig({
       },
     ],
   },
+  vite: () => ({
+    // Sandbox pages have a `null` origin, so allow it on top of Vite's defaults (#2833).
+    server: { cors: { origin: [defaultAllowedOrigins, 'null'] } },
+  }),
   webExt: {
     startUrls: ['https://example.com'],
   },
