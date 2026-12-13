@@ -6,7 +6,7 @@ import { App } from '@/components/app';
 // Same setup as the Angular example for shadow root UIs in
 // docs/guide/essentials/content-scripts.md.
 export default defineContentScript({
-  matches: ['*://example.com/*'],
+  matches: ['https://example.com/*'],
   cssInjectionMode: 'ui',
 
   async main(ctx) {

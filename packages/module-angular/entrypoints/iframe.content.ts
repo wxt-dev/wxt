@@ -1,6 +1,6 @@
 // Mounts the Angular page in `entrypoints/iframe-ui/` in an iframe.
 export default defineContentScript({
-  matches: ['*://example.com/*'],
+  matches: ['https://example.com/*'],
 
   main(ctx) {
     const ui = createIframeUi(ctx, {

@@ -12,7 +12,7 @@ export default defineConfig({
     web_accessible_resources: [
       {
         resources: ['iframe-ui.html'],
-        matches: ['*://example.com/*'],
+        matches: ['https://example.com/*'],
       },
     ],
   },

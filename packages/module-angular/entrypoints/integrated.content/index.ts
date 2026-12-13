@@ -5,7 +5,7 @@ import { App } from '@/components/app';
 // Same setup as the Angular example for integrated UIs in
 // docs/guide/essentials/content-scripts.md.
 export default defineContentScript({
-  matches: ['*://example.com/*'],
+  matches: ['https://example.com/*'],
 
   async main(ctx) {
     const app = await createApplication();
