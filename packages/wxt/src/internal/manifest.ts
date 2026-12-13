@@ -535,17 +535,13 @@ function addDevModeCsp(manifest: Browser.runtime.Manifest): void {
   manifest.content_security_policy.sandbox = sandboxCsp.toString();
 }
 
-/**
- * Sandbox pages have an opaque origin, so Chrome blocks them from reloading
- * themselves unless they're web accessible. That broke HMR's full reloads and
- * WXT's reloads after HTML changes.
- */
+/** Chrome blocks sandbox pages from reloading unless they're web accessible. */
 function addDevModeSandboxResources(manifest: Browser.runtime.Manifest) {
   const pages = manifest.sandbox?.pages;
   if (!pages?.length) return;
 
   manifest.web_accessible_resources ??= [];
-  // @ts-expect-error: MV3 format, converted to MV2 later when needed
+  // @ts-expect-error: convertWebAccessibleResourcesToMv2() converts it for MV2
   manifest.web_accessible_resources.push({
     resources: pages,
     matches: ['<all_urls>'],
