@@ -150,6 +150,7 @@ export async function generateManifest(
 
   if (wxt.config.command === 'serve') addDevModeCsp(manifest);
   if (wxt.config.command === 'serve') addDevModePermissions(manifest);
+  if (wxt.config.command === 'serve') addDevModeSandboxResources(manifest);
 
   await wxt.hooks.callHook('build:manifestGenerated', wxt, manifest);
 
@@ -532,6 +533,23 @@ function addDevModeCsp(manifest: Browser.runtime.Manifest): void {
     extensionPagesCsp.toString();
   // @ts-expect-error: sandbox is not typed
   manifest.content_security_policy.sandbox = sandboxCsp.toString();
+}
+
+/**
+ * Sandbox pages have an opaque origin, so Chrome blocks them from reloading
+ * themselves unless they're web accessible. That broke HMR's full reloads and
+ * WXT's reloads after HTML changes.
+ */
+function addDevModeSandboxResources(manifest: Browser.runtime.Manifest) {
+  const pages = manifest.sandbox?.pages;
+  if (!pages?.length) return;
+
+  manifest.web_accessible_resources ??= [];
+  // @ts-expect-error: MV3 format, converted to MV2 later when needed
+  manifest.web_accessible_resources.push({
+    resources: pages,
+    matches: ['<all_urls>'],
+  });
 }
 
 function addDevModePermissions(manifest: Browser.runtime.Manifest) {
