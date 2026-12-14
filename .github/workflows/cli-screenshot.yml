@@ -36,17 +36,17 @@ jobs:
         with:
           go-version: '1.25.1'
 
-      - name: Install freeze and fonts
+      - name: Install Freeze
         run: |
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin fontconfig
-          go install github.com/charmbracelet/freeze@v0.2.2
+          freeze_module=github.com/charmbracelet/freeze@v0.2.2
+          go install "$freeze_module"
 
-          mkdir -p ~/.local/share/fonts
-          curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/Hack.tar.xz \
-            | tar -xJ -C ~/.local/share/fonts --wildcards 'HackNerdFontMono-*.ttf'
-          fc-cache -f
-          fc-list | grep -q 'Hack Nerd Font Mono'
+          # Register Freeze's bundled font for librsvg, which can use system fonts for the log icons.
+          install -Dm644 "$(go env GOMODCACHE)/$freeze_module/font/JetBrainsMono-Regular.ttf" \
+            "$HOME/.local/share/fonts/JetBrainsMono-Regular.ttf"
+          fc-cache -f "$HOME/.local/share/fonts"
 
       - name: Generate screenshot
         run: ./scripts/generate-cli-screenshot.sh
