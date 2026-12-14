@@ -496,7 +496,7 @@ When you define a Newtab entrypoint, WXT will automatically update the manifest 
 
 ### Sandbox
 
-[Chrome Docs](https://developer.chrome.com/docs/extensions/mv3/manifest/sandbox/)
+[Chrome Docs](https://developer.chrome.com/docs/extensions/mv3/manifest/sandbox/) &bull; [Firefox Docs](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/sandbox)
 
 <EntrypointPatterns
   :patterns="[
