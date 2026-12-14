@@ -31,7 +31,7 @@ freeze \
   -r 10 \
   -p 8,8,0,6 \
   -m 38,56,75,56 \
-  -W 1244 \
+  -W 960 \
   --shadow.blur 20 \
   --shadow.y 12 </dev/null
 
