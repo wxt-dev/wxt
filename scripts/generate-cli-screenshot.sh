@@ -27,7 +27,7 @@ freeze \
   -x "bash -o pipefail -c 'script -qefc \"stty cols 100; env -u GITHUB_ACTIONS -u NO_COLOR CI=false FORCE_COLOR=1 node_modules/.bin/wxt build 2>/dev/null\" /dev/null | sed -E \"s/\r\$//;s/.*\r//;s/\x1b\[(39|22)m/\x1b[0m/g;s/\x1b\[2m/\x1b[90m/g;/^ +\S+ [AP]M/d\"'" \
   -o "$OUTPUT" \
   --window \
-  -b "#30323C" \
+  -b "#161618" \
   -r 10 \
   -p 8,8,0,6 \
   -m 38,56,75,56 \
