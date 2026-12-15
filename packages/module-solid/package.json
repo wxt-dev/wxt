@@ -52,6 +52,7 @@
   "devDependencies": {
     "@aklinker1/buildc": "catalog:",
     "@solidjs/web": "^2.0.0",
+    "oxlint": "catalog:",
     "publint": "catalog:",
     "solid-js": "^2.0.0",
     "tsdown": "catalog:",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EslintConfigVersion } from '../../src';
+import type { EslintConfigVersion } from '../../src';
 import { TestProject } from '../utils';
 
 describe('Auto Imports', () => {
@@ -40,30 +40,39 @@ describe('Auto Imports', () => {
           declare global {
             // @ts-ignore
             export type { Browser } from 'wxt/browser'
+            // @ts-ignore
             import('wxt/browser')
             // @ts-ignore
             export type { StorageArea, WxtStorage, WxtStorageItem, StorageItemKey, StorageAreaChanges, MigrationError } from 'wxt/utils/storage'
+            // @ts-ignore
             import('wxt/utils/storage')
             // @ts-ignore
             export type { WxtWindowEventMap } from 'wxt/utils/content-script-context'
+            // @ts-ignore
             import('wxt/utils/content-script-context')
             // @ts-ignore
             export type { IframeContentScriptUi, IframeContentScriptUiOptions } from 'wxt/utils/content-script-ui/iframe'
+            // @ts-ignore
             import('wxt/utils/content-script-ui/iframe')
             // @ts-ignore
             export type { IntegratedContentScriptUi, IntegratedContentScriptUiOptions } from 'wxt/utils/content-script-ui/integrated'
+            // @ts-ignore
             import('wxt/utils/content-script-ui/integrated')
             // @ts-ignore
             export type { ShadowRootContentScriptUi, ShadowRootContentScriptUiOptions } from 'wxt/utils/content-script-ui/shadow-root'
+            // @ts-ignore
             import('wxt/utils/content-script-ui/shadow-root')
             // @ts-ignore
             export type { ContentScriptUi, ContentScriptUiOptions, ContentScriptOverlayAlignment, ContentScriptAppendMode, ContentScriptInlinePositioningOptions, ContentScriptOverlayPositioningOptions, ContentScriptModalPositioningOptions, ContentScriptPositioningOptions, ContentScriptAnchoredOptions, AutoMountOptions, StopAutoMount, AutoMount } from 'wxt/utils/content-script-ui/types'
+            // @ts-ignore
             import('wxt/utils/content-script-ui/types')
             // @ts-ignore
             export type { WxtAppConfig } from 'wxt/utils/define-app-config'
+            // @ts-ignore
             import('wxt/utils/define-app-config')
             // @ts-ignore
             export type { ScriptPublicPath, InjectScriptOptions } from 'wxt/utils/inject-script'
+            // @ts-ignore
             import('wxt/utils/inject-script')
           }
           "
