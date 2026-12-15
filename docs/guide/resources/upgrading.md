@@ -15,6 +15,7 @@ To upgrade WXT to the latest major version:
    ```
 
 2. Follow the upgrade steps below to fix any breaking changes.
+
 3. Run `wxt prepare`. It should succeed and type errors will go away afterwards.
 
    ```sh
@@ -327,7 +328,9 @@ See the [ESLint config docs](/guide/essentials/config/auto-imports#eslint) for t
 APIs deprecated in v0.20 have been removed:
 
 - `wxt.config.runner` / `ExtensionRunnerConfig` / `defineRunnerConfig` &rarr; use `wxt.config.webExt` / `defineWebExtConfig` instead.
+
 - `dev.server.hostname` &rarr; use `dev.server.host` instead.
+
 - The `wxt/testing` barrel export &rarr; import from the specific submodule instead:
 
   ```ts
@@ -389,6 +392,7 @@ To upgrade, you have two options:
 
 1. **Stop using the polyfill**
    - If you're already using `extensionApi: "chrome"`, then you're not using the polyfill and there is nothing to change!
+
    - Otherwise there is only one change: `browser.runtime.onMessage` no longer supports using promises to return a response:
 
      ```ts
@@ -844,6 +848,7 @@ Renamed undocumented constants for detecting the build config at runtime in [#38
 `defineContentScript` and `defineBackground` are now exported from `wxt/sandbox` instead of `wxt/client`. ([#284](https://github.com/wxt-dev/wxt/pull/284))
 
 - If you use auto-imports, no changes are required.
+
 - If you have disabled auto-imports, you'll need to manually update your import statements:
 
   ```ts
