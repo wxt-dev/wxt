@@ -8,6 +8,7 @@ import {
   fakeBuildOutput,
   fakeContentScriptEntrypoint,
   fakeEntrypoint,
+  fakeGenericEntrypoint,
   fakeManifestCommand,
   fakeOptionsEntrypoint,
   fakePopupEntrypoint,
@@ -15,7 +16,7 @@ import {
   fakeWxtDevServer,
   setFakeWxt,
 } from '../../internal-utils/testing/fake-objects';
-import {
+import type {
   BuildOutput,
   ContentScriptEntrypoint,
   Entrypoint,
@@ -1523,6 +1524,38 @@ describe('Manifest Utils', () => {
       });
     });
 
+    describe('sandbox', () => {
+      it.each(['chrome', 'firefox'])(
+        'should include sandbox pages for %s',
+        async (browser) => {
+          const sandbox = fakeGenericEntrypoint({
+            type: 'sandbox',
+            name: 'sandbox',
+            outputDir: outDir,
+            skipped: false,
+          });
+          const buildOutput = fakeBuildOutput();
+
+          setFakeWxt({
+            config: {
+              manifestVersion: 3,
+              browser,
+              outDir,
+            },
+          });
+
+          const { manifest: actual } = await generateManifest(
+            [sandbox],
+            buildOutput,
+          );
+
+          expect(actual.sandbox).toEqual({
+            pages: ['sandbox.html'],
+          });
+        },
+      );
+    });
+
     describe('sidepanel', () => {
       it.each(['chrome', 'safari', 'edge'])(
         'should include the side_panel and permission, ignoring all options for %s',
@@ -2279,6 +2312,45 @@ describe('Manifest Utils', () => {
           ),
         );
       });
+    });
+  });
+
+  describe('data_collection_permissions', () => {
+    it('should warn when building for Firefox without data_collection_permissions', async () => {
+      setFakeWxt({
+        config: {
+          browser: 'firefox',
+          suppressWarnings: {
+            firefoxId: true,
+          },
+        },
+      });
+
+      await generateManifest([], fakeBuildOutput());
+
+      expect(wxt.logger.warnOnce).toHaveBeenCalledWith(
+        expect.stringContaining('data_collection_permissions'),
+      );
+    });
+  });
+
+  describe('firefox extension id', () => {
+    it('should warn when building for Firefox without an extension id', async () => {
+      setFakeWxt({
+        config: {
+          browser: 'firefox',
+          command: 'build',
+          suppressWarnings: {
+            firefoxDataCollection: true,
+          },
+        },
+      });
+
+      await generateManifest([], fakeBuildOutput());
+
+      expect(wxt.logger.warnOnce).toHaveBeenCalledWith(
+        expect.stringContaining('Firefox requires extension ID'),
+      );
     });
   });
 

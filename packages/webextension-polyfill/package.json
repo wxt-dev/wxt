@@ -40,12 +40,12 @@
     "build": "buildc -- tsdown",
     "postinstall": "buildc --deps-only -- wxt prepare",
     "test": "echo 'noop'",
-    "test:coverage": "echo 'noop'",
     "prepack": "bun run build"
   },
   "devDependencies": {
     "@aklinker1/buildc": "catalog:",
     "@types/webextension-polyfill": "^0.12.5",
+    "oxlint": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

@@ -42,7 +42,6 @@
     "build": "buildc -- tsdown",
     "check": "bun run build && check",
     "test": "echo 'noop'",
-    "test:coverage": "echo 'noop'",
     "prepack": "bun run build"
   },
   "dependencies": {
@@ -50,6 +49,7 @@
   },
   "devDependencies": {
     "@aklinker1/buildc": "catalog:",
+    "oxlint": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

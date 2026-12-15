@@ -13,7 +13,7 @@ import {
   isHtmlEntrypoint,
 } from '../internal-utils/entrypoint-utils';
 import { normalizePath } from '../internal-utils/path-utils';
-import {
+import type {
   BuildOutput,
   BuildStepOutput,
   EntrypointGroup,
@@ -126,6 +126,7 @@ export function createFileReloader(server: WxtDevServer) {
             : changes.cachedOutput,
         );
         server.currentOutput = newOutput;
+        await wxt.runner.reloadExtension?.();
 
         // Perform reloads
         if (hasNewEntrypoints || changes.type === 'extension-reload') {
