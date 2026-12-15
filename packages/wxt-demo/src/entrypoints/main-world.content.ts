@@ -3,6 +3,6 @@ export default defineContentScript({
   world: 'MAIN',
 
   main() {
-    console.log(`Hello from ${location.hostname}!`);
+    console.log(`[WXT]: Hello from ${location.hostname}!`);
   },
 });

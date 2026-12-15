@@ -34,7 +34,7 @@ export default defineBackground({
     i18n.t('items', 0);
     i18n.t('items', 0, ['one']);
 
-    console.log('WXT MODE:', {
+    console.log('[WXT]: WXT MODE:', {
       MODE: import.meta.env.MODE,
       DEV: import.meta.env.DEV,
       PROD: import.meta.env.PROD,
