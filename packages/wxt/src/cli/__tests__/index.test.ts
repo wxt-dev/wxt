@@ -2,7 +2,15 @@ import consola, { LogLevels } from 'consola';
 import { describe, it, vi, beforeEach, expect } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
-import { build, createServer, zip, prepare, clean, initialize } from '../../';
+import {
+  build,
+  createServer,
+  zip,
+  prepare,
+  clean,
+  generate,
+  initialize,
+} from '../../';
 
 vi.mock('../../build');
 const buildMock = vi.mocked(build);
@@ -18,6 +26,9 @@ const prepareMock = vi.mocked(prepare);
 
 vi.mock('../../clean');
 const cleanMock = vi.mocked(clean);
+
+vi.mock('../../generate');
+const generateMock = vi.mocked(generate);
 
 vi.mock('../../initialize');
 const initializeMock = vi.mocked(initialize);
@@ -484,6 +495,45 @@ describe('CLI', () => {
       await importCli();
 
       expect(consola.level).toBe(LogLevels.debug);
+    });
+  });
+
+  describe('generate', () => {
+    it('should pass the type and no name when only a type is given', async () => {
+      mockArgv('generate', 'popup');
+      await importCli();
+
+      expect(generateMock).toHaveBeenCalledWith({ type: 'popup' }, {});
+    });
+
+    it('should pass the name when one is given', async () => {
+      mockArgv('generate', 'content-script', 'github');
+      await importCli();
+
+      expect(generateMock).toHaveBeenCalledWith(
+        { type: 'content-script', name: 'github' },
+        {},
+      );
+    });
+
+    it('should respect passing a custom root', async () => {
+      mockArgv('generate', 'background', '--root', 'path/to/root');
+      await importCli();
+
+      expect(generateMock).toHaveBeenCalledWith(
+        { type: 'background' },
+        { root: 'path/to/root' },
+      );
+    });
+
+    it('should respect a custom config file', async () => {
+      mockArgv('generate', 'options', '-c', './path/to/config.ts');
+      await importCli();
+
+      expect(generateMock).toHaveBeenCalledWith(
+        { type: 'options' },
+        { configFile: './path/to/config.ts' },
+      );
     });
   });
 

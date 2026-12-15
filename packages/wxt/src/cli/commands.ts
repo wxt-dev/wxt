@@ -1,6 +1,15 @@
 import cac from 'cac';
 
-import { build, clean, createServer, initialize, prepare, zip } from '../index';
+import {
+  build,
+  clean,
+  createServer,
+  generate,
+  GENERATE_ENTRYPOINT_TYPES,
+  initialize,
+  prepare,
+  zip,
+} from '../index';
 import {
   createAliasedCommand,
   getArrayFromFlags,
@@ -165,6 +174,27 @@ cli
       },
       { disableFinishedLog: true },
     ),
+  );
+
+// GENERATE
+cli
+  .command(
+    'generate <type> [name]',
+    `create a new entrypoint (${GENERATE_ENTRYPOINT_TYPES.join(', ')})`,
+  )
+  .option('-c, --config <file>', 'use specified config file')
+  .option('--root <root>', 'project root directory')
+  .action(
+    wrapAction(async (type, name, flags) => {
+      await generate(
+        { type, name },
+        {
+          root: flags.root,
+          configFile: flags.config,
+          debug: flags.debug,
+        },
+      );
+    }),
   );
 
 // SUBMIT

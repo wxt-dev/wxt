@@ -279,6 +279,7 @@ export default defineConfig({
             menuItem('wxt prepare', 'wxt-prepare.md'),
             menuItem('wxt clean', 'wxt-clean.md'),
             menuItem('wxt init', 'wxt-init.md'),
+            menuItem('wxt generate', 'wxt-generate.md'),
             menuItem('wxt submit', 'wxt-submit.md'),
             menuItem('wxt submit init', 'wxt-submit-init.md'),
           ],
