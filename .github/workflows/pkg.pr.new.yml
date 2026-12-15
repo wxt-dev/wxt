@@ -27,12 +27,10 @@ jobs:
 
       # pkg-pr-new rewrites each package.json before running `bun pm pack`,
       # which changes buildc's cache hash and makes every `prepack` do a full
-      # rebuild. Everything is already built above, so skip it.
-      #
-      # `postinstall` only works inside this repo. NPM runs it when the package
-      # is installed, so it can't be in the published package.json.
-      - name: Remove prepack and postinstall Scripts
-        run: npm pkg delete scripts.prepack scripts.postinstall --workspaces
+      # rebuild. Everything is already built above, so skip it. `bun pm pack` also
+      # runs `prepare`, which would rebuild `wxt` for the same reason.
+      - name: Remove prepack and prepare Scripts
+        run: npm pkg delete scripts.prepack scripts.prepare --workspaces
 
       - name: Publish
         run: bunx pkg-pr-new publish --compact --bun './packages/*'
