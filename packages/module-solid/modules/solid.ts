@@ -1,5 +1,6 @@
 import 'wxt';
-import solid, { type Options as PluginOptions } from '@solidjs/vite-plugin';
+import solid from '@solidjs/vite-plugin';
+import type { Options as PluginOptions } from '@solidjs/vite-plugin';
 import { addImportPreset, addViteConfig, defineWxtModule } from 'wxt/modules';
 
 export default defineWxtModule<SolidModuleOptions>({
