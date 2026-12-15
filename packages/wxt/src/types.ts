@@ -126,6 +126,20 @@ export interface InlineConfig {
    */
   targetBrowsers?: TargetBrowser[];
   /**
+   * Map custom `--browser` target names to the underlying browser engine
+   * (`'chromium'`, `'firefox'`, or `'safari'`) used for manifest generation and
+   * default manifest version selection.
+   *
+   * @example
+   *   export default defineConfig({
+   *     targetBrowserMap: {
+   *       'my-safari': 'safari',
+   *       'my-firefox': 'firefox',
+   *     },
+   *   });
+   */
+  targetBrowserMap?: TargetBrowserMap;
+  /**
    * Explicitly set a manifest version to target. This will override the default
    * manifest version for each command, and can be overridden by the command
    * line `--mv2` or `--mv3` option.
@@ -628,6 +642,8 @@ export interface ReloadContentScriptPayload {
 }
 
 export type TargetBrowser = string;
+export type ActualBrowser = 'chromium' | 'firefox' | 'safari';
+export type TargetBrowserMap = Record<TargetBrowser, ActualBrowser>;
 export type TargetManifestVersion = 2 | 3;
 
 export type UserConfig = Omit<InlineConfig, 'configFile'>;
@@ -1611,6 +1627,7 @@ export interface ResolvedConfig {
   mode: string;
   command: WxtCommand;
   browser: TargetBrowser;
+  actualBrowser: ActualBrowser;
   targetBrowsers: TargetBrowser[];
   manifestVersion: TargetManifestVersion;
   env: ConfigEnv;
