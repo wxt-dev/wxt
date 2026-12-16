@@ -1,7 +1,9 @@
+const WORDS_KEY_RE = /^words:\s*$/;
+
 const configPath = 'cspell.yml';
 const originalConfig = await Bun.file(configPath).text();
 const lines = originalConfig.split('\n');
-const wordsSectionIndex = lines.findIndex((line) => /^words:\s*$/.test(line));
+const wordsSectionIndex = lines.findIndex((line) => WORDS_KEY_RE.test(line));
 
 if (wordsSectionIndex === -1) {
   throw new Error(`Could not find the words section in ${configPath}`);

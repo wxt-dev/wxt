@@ -8,6 +8,8 @@ import type {
 } from '../types';
 import { normalizePath } from './path-utils';
 
+const ENTRYPOINT_NAME_SEPARATOR_RE = /[./\\]/;
+
 export function getEntrypointName(
   entrypointsDir: string,
   inputPath: string,
@@ -15,7 +17,7 @@ export function getEntrypointName(
 ): string {
   const relativePath = path.relative(entrypointsDir, inputPath);
   // Grab the string up to the first . or / or \\
-  const name = relativePath.split(/[./\\]/, 2)[0];
+  const name = relativePath.split(ENTRYPOINT_NAME_SEPARATOR_RE, 2)[0];
 
   return name;
 }

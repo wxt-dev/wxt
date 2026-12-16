@@ -182,16 +182,17 @@ export async function generateManifest(
   };
 }
 
+// Regex adapted from here: https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/version#version_format
+const MANIFEST_VERSION_RE =
+  /^((0|[1-9][0-9]{0,8})([.](0|[1-9][0-9]{0,8})){0,3}).*$/;
+
 /**
  * Removes suffixes from the version, like X.Y.Z-alpha1 (which browsers don't
  * allow), so it's a simple version number, like X or X.Y or X.Y.Z, which
  * browsers allow.
  */
 function simplifyVersion(versionName: string): string {
-  // Regex adapted from here: https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/version#version_format
-  const version = /^((0|[1-9][0-9]{0,8})([.](0|[1-9][0-9]{0,8})){0,3}).*$/.exec(
-    versionName,
-  )?.[1];
+  const version = MANIFEST_VERSION_RE.exec(versionName)?.[1];
 
   if (version == null)
     throw Error(
@@ -459,26 +460,27 @@ function addEntrypoints(
   }
 }
 
+// prettier-ignore
+// #region snippet
+const ICON_PATTERNS = [
+  /^icon-([0-9]+)\.png$/,                 // icon-16.png
+  /^icon-([0-9]+)x[0-9]+\.png$/,          // icon-16x16.png
+  /^icon@([0-9]+)w\.png$/,                // icon@16w.png
+  /^icon@([0-9]+)h\.png$/,                // icon@16h.png
+  /^icon@([0-9]+)\.png$/,                 // icon@16.png
+  /^icons?[/\\]([0-9]+)\.png$/,           // icon/16.png | icons/16.png
+  /^icons?[/\\]([0-9]+)x[0-9]+\.png$/,    // icon/16x16.png | icons/16x16.png
+];
+// #endregion snippet
+
 function discoverIcons(
   buildOutput: Omit<BuildOutput, 'manifest'>,
 ): Browser.runtime.Manifest['icons'] {
   const icons: [string, string][] = [];
-  // prettier-ignore
-  // #region snippet
-  const iconRegex = [
-    /^icon-([0-9]+)\.png$/,                 // icon-16.png
-    /^icon-([0-9]+)x[0-9]+\.png$/,          // icon-16x16.png
-    /^icon@([0-9]+)w\.png$/,                // icon@16w.png
-    /^icon@([0-9]+)h\.png$/,                // icon@16h.png
-    /^icon@([0-9]+)\.png$/,                 // icon@16.png
-    /^icons?[/\\]([0-9]+)\.png$/,           // icon/16.png | icons/16.png
-    /^icons?[/\\]([0-9]+)x[0-9]+\.png$/,    // icon/16x16.png | icons/16x16.png
-  ];
-  // #endregion snippet
 
   buildOutput.publicAssets.forEach((asset) => {
     let size: string | undefined;
-    for (const regex of iconRegex) {
+    for (const regex of ICON_PATTERNS) {
       const match = asset.fileName.match(regex);
       if (match?.[1] != null) {
         size = match[1];
