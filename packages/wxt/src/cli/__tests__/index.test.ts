@@ -503,7 +503,14 @@ describe('CLI', () => {
       mockArgv('generate', 'popup');
       await importCli();
 
-      expect(generateMock).toHaveBeenCalledWith({ type: 'popup' }, {});
+      expect(generateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'popup',
+          name: undefined,
+          format: undefined,
+        }),
+        {},
+      );
     });
 
     it('should pass the name when one is given', async () => {
@@ -511,7 +518,29 @@ describe('CLI', () => {
       await importCli();
 
       expect(generateMock).toHaveBeenCalledWith(
-        { type: 'content-script', name: 'github' },
+        expect.objectContaining({ type: 'content-script', name: 'github' }),
+        {},
+      );
+    });
+
+    it('should pass the format', async () => {
+      mockArgv('generate', 'popup', '--format', 'tsx');
+      await importCli();
+
+      expect(generateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'popup', format: 'tsx' }),
+        {},
+      );
+    });
+
+    it('should not ask for the format in CI', async () => {
+      vi.stubEnv('CI', 'true');
+      mockArgv('generate', 'popup');
+      await importCli();
+      vi.unstubAllEnvs();
+
+      expect(generateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ interactive: false }),
         {},
       );
     });
@@ -521,7 +550,7 @@ describe('CLI', () => {
       await importCli();
 
       expect(generateMock).toHaveBeenCalledWith(
-        { type: 'background' },
+        expect.objectContaining({ type: 'background' }),
         { root: 'path/to/root' },
       );
     });
@@ -531,7 +560,7 @@ describe('CLI', () => {
       await importCli();
 
       expect(generateMock).toHaveBeenCalledWith(
-        { type: 'options' },
+        expect.objectContaining({ type: 'options' }),
         { configFile: './path/to/config.ts' },
       );
     });
