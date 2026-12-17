@@ -67,10 +67,7 @@ export function menuItem(
   link: string,
   items?: SidebarItem[],
 ): SidebarItem {
-  if (items) {
-    return { text, link, items };
-  }
-  return { text, link };
+  return items ? { text, link, items } : { text, link };
 }
 
 /** Clean up and add badges to typedoc leaf sections */

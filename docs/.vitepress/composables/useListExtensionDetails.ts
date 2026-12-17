@@ -46,47 +46,38 @@ export default function (
   firefoxSlugs: string[],
   edgeIds: string[],
 ) {
-  const data = ref<ExtensionResults>();
+  const data = ref<ExtensionResults>({ chrome: [], firefox: [], edge: [] });
   const err = ref<unknown>();
   const isLoading = ref(true);
 
-  if (
-    chromeIds.length === 0 &&
-    firefoxSlugs.length === 0 &&
-    edgeIds.length === 0
-  ) {
-    data.value = { chrome: [], firefox: [], edge: [] };
-    isLoading.value = false;
-    return { data, err, isLoading };
-  }
-
-  fetch('https://queue.wxt.dev/api', {
-    method: 'POST',
-    body: JSON.stringify({
-      operationName,
-      query,
-      variables: { chromeIds, firefoxIds: firefoxSlugs, edgeIds },
-    }),
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  })
-    .then(async (res) => {
-      isLoading.value = false;
-      const { data: responseData } = await res.json();
-      data.value = {
-        chrome: responseData.chromeExtensions ?? [],
-        firefox: responseData.firefoxAddons ?? [],
-        edge: responseData.edgeAddons ?? [],
-      };
-      err.value = undefined;
+  if (chromeIds.length || firefoxSlugs.length || edgeIds.length) {
+    fetch('https://queue.wxt.dev/api', {
+      method: 'POST',
+      body: JSON.stringify({
+        operationName,
+        query,
+        variables: { chromeIds, firefoxIds: firefoxSlugs, edgeIds },
+      }),
+      headers: {
+        'Content-Type': 'application/json',
+      },
     })
-    .catch((error) => {
-      isLoading.value = false;
-      console.error(error);
-      data.value = undefined;
-      err.value = error;
-    });
+      .then(async (res) => {
+        const { data: responseData } = await res.json();
+        data.value = {
+          chrome: responseData.chromeExtensions ?? [],
+          firefox: responseData.firefoxAddons ?? [],
+          edge: responseData.edgeAddons ?? [],
+        };
+      })
+      .catch((error) => {
+        console.error(error);
+        err.value = error;
+      })
+      .finally(() => {
+        isLoading.value = false;
+      });
+  }
 
   return { data, err, isLoading };
 }
