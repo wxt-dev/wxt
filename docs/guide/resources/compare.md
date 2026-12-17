@@ -41,9 +41,9 @@ Lets compare the features of WXT vs [Plasmo](https://docs.plasmo.com/framework) 
 | Content Script UI                                       |   ✅    |   ✅    | ❌ [^n] |
 | I18n                                                    |   ✅    |   ❌    |   ❌    |
 
-[^a]: No commits or releases since `v0.90.5` (May 2025) _(see also [wxt-dev/wxt#1404 (comment)](https://github.com/wxt-dev/wxt/pull/1404#issuecomment-2643089518))_
+[^a]: No commits to the [main branch](https://github.com/PlasmoHQ/plasmo/commits/main/) or new releases since [v0.90.5](https://github.com/PlasmoHQ/plasmo/releases/tag/v0.90.5) (May 2025).
 
-[^c]: Chromium and Firefox. Firefox is supported through a compatibility mode, added in `v2.0.0`.
+[^c]: Chromium and Firefox. Firefox compatibility mode has been available in stable releases since `v2.0.0`.
 
 [^d]: Either MV2 or MV3, not both.
 
@@ -63,6 +63,6 @@ Lets compare the features of WXT vs [Plasmo](https://docs.plasmo.com/framework) 
 
 [^l]: Reloads entire extension.
 
-[^m]: Only for content scripts bundled as IIFE (`.iife.ts` files or `contentScripts.standaloneFiles`, `v2.6.0`+). The default ESM-style loader runs asynchronously.
+[^m]: In dev mode, manifest-declared content scripts respect `run_at` when bundled as IIFE (`.iife.ts` files or `contentScripts.standaloneFiles`, `v3.0.0`+). The default ESM-style loader runs asynchronously.
 
 [^n]: There is no built-in wrapper around this API. However, you can still access the standard APIs via `chrome`/`browser` globals or use any 3rd party NPM package.
