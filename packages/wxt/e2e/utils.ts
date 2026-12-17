@@ -5,18 +5,12 @@ import { dirname, relative, resolve } from 'path';
 import { glob } from 'tinyglobby';
 import * as vite from 'vite';
 
-import {
-  InlineConfig,
-  UserConfig,
-  WxtCommand,
-  build,
-  createServer,
-  prepare,
-  zip,
-} from '../src';
+import type { InlineConfig, UserConfig, WxtCommand } from '../src';
+import { build, createServer, prepare, zip } from '../src';
 import { pathExists, readJson } from '../src/internal-utils/fs-utils';
 import { normalizePath } from '../src/internal-utils/path-utils';
-import { exec, ExecResult } from '../src/internal-utils/testing/exec';
+import type { ExecResult } from '../src/internal-utils/testing/exec';
+import { exec } from '../src/internal-utils/testing/exec';
 import { registerWxt } from '../src/internal/wxt';
 
 // Run "bun wxt" to use the "wxt" dev script, not the "wxt" binary from the
@@ -137,6 +131,12 @@ export class TestProject {
   private generateWxtConfig(inline: InlineConfig): InlineConfig {
     return {
       ...inline,
+      // Keep these warnings suppressed to avoid noise in the e2e tests.
+      suppressWarnings: {
+        firefoxDataCollection: true,
+        firefoxId: true,
+        ...inline.suppressWarnings,
+      },
       vite: async (...args) => {
         const inlineVite = (await inline.vite?.(...args)) ?? {};
         return vite.mergeConfig<vite.UserConfig, vite.UserConfig>(
