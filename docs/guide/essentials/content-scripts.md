@@ -83,7 +83,7 @@ To create a standalone content script that only includes a CSS file:
        'build:manifestGenerated': (wxt, manifest) => {
          manifest.content_scripts ??= [];
          manifest.content_scripts.push({
-           // Build extension once to see where your CSS get's written to
+           // Build extension once to see where your CSS gets written to
            css: ['content-scripts/example.css'],
            matches: ['*://*/*'],
          });
