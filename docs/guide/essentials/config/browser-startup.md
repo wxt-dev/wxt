@@ -37,6 +37,8 @@ You can configure browser startup in these places:
    disabled=true
    ```
 
+   When `XDG_CONFIG_HOME` is set, WXT looks for the global file only at `$XDG_CONFIG_HOME/.webextrc`.
+
 Note: `$HOME/web-ext.config.ts` is not loaded by WXT.
 
 ### Recipes
