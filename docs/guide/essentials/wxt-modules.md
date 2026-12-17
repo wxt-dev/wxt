@@ -163,7 +163,7 @@ export default defineWxtModule({
 `obug` makes it easy for devs to enable and filter debug logs when necessary:
 
 ```sh
-DEBUG=my-module wxt dev
+DEBUG=my-module wxt
 ```
 
 #### Add custom entrypoint options
