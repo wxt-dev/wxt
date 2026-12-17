@@ -50,7 +50,7 @@ Here's specific steps for other popular frameworks/build tools.
    - For JS entrypoints, merge the named exports used to configure your JS entrypoints into WXT's default export
    - For HTML entrypoints, you cannot use JSX/Vue/Svelte files directly, you need to create an HTML file and manually create and mount your app. Refer to the [React](https://github.com/wxt-dev/wxt/tree/main/templates/react/entrypoints/popup), [Vue](https://github.com/wxt-dev/wxt/tree/main/templates/vue/entrypoints/popup), and [Svelte](https://github.com/wxt-dev/wxt/tree/main/templates/svelte/src/entrypoints/popup) templates as an example.
 3. Move public `assets/*` into the `public/` directory
-4. If you use CSUI, migrate to WXT's `createContentScriptUi`
+4. If you use CSUI, migrate to WXT's `createShadowRootUi`
 5. Convert Plasmo's custom import resolutions to Vite's
 6. Importing remote code via a URL is not supported in WXT, see [this issue](https://github.com/wxt-dev/wxt/issues/2262) for alternatives
 7. Replace your [Plasmo tags](https://docs.plasmo.com/framework/workflows/build#with-a-custom-tag) (`--tag`) with [WXT build modes](/guide/essentials/config/build-mode) (`--mode`)
