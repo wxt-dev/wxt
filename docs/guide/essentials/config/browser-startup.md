@@ -32,7 +32,7 @@ You can configure browser startup in these places:
 
 3. `~/.webextrc`: A global RC file (key=value format) that provides default options for all WXT projects on your computer. This file is loaded with higher priority than the `webExt` option in `wxt.config.ts` for overlapping keys.
 
-   ```
+   ```text
    # ~/.webextrc
    disabled=true
    ```
