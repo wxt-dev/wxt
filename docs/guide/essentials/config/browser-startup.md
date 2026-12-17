@@ -16,7 +16,7 @@ Just install the dependency you want WXT to use to open the browser.
 
 ### Config Files
 
-You can configure browser startup in 3 places:
+You can configure browser startup in these places:
 
 1. `<rootDir>/web-ext.config.ts`: Ignored from version control, this file lets you configure your own options for a specific project without affecting other developers
 
@@ -29,7 +29,15 @@ You can configure browser startup in 3 places:
    ```
 
 2. `<rootDir>/wxt.config.ts`: Via the [`webExt` config](/api/reference/wxt/interfaces/InlineConfig#webext), included in version control
-3. `$HOME/web-ext.config.ts`: Provide default values for all WXT projects on your computer
+
+3. `~/.webextrc`: A global RC file (key=value format) that provides default options for all WXT projects on your computer. This file is loaded with higher priority than the `webExt` option in `wxt.config.ts` for overlapping keys.
+
+   ```
+   # ~/.webextrc
+   disabled=true
+   ```
+
+Note: `$HOME/web-ext.config.ts` is not loaded by WXT.
 
 ### Recipes
 
