@@ -86,6 +86,19 @@ const unwatch = storage.watch<number>('local:counter', (newCount, oldCount) => {
 });
 ```
 
+To watch multiple keys at once, pass an object with a callback for each key:
+
+```ts
+const unwatch = storage.watch({
+  'local:counter': (newCount, oldCount) => {
+    console.log('Count changed:', { newCount, oldCount });
+  },
+  'sync:theme': (newTheme, oldTheme) => {
+    console.log('Theme changed:', { newTheme, oldTheme });
+  },
+});
+```
+
 Use `storage.watchMeta` to listen for changes to a key's metadata:
 
 ```ts
