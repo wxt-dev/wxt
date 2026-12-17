@@ -6,7 +6,8 @@
   // Explicitly set `format` config path to avoid oxc using default options
   "oxc.fmt.configPath": ".oxfmtrc.jsonc",
 
-  "typescript.preferences.preferTypeOnlyAutoImports": true,
+  // Type only auto imports
+  "js/ts.preferences.preferTypeOnlyAutoImports": true,
 
   // Set `oxc` as default formatter for specific file types
   "[json]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
