@@ -17,7 +17,7 @@
     "test": "buildc --deps-only -- vitest",
     "zip": "buildc --deps-only -- wxt zip",
     "check": "buildc --deps-only -- check",
-    "postinstall": "buildc --deps-only -- wxt prepare"
+    "prepare": "buildc --deps-only -- wxt prepare"
   },
   "dependencies": {
     "@wxt-dev/i18n": "workspace:*",
