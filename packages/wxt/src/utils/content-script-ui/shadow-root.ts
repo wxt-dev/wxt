@@ -141,8 +141,8 @@ export interface ShadowRootContentScriptUi<
 > extends ContentScriptUi<TMounted> {
   /**
    * The `HTMLElement` hosting the shadow root used to isolate the UI's styles.
-   * This is the element that get's added to the DOM. This element's style is
-   * not isolated from the webpage.
+   * This is the element that gets added to the DOM. This element's style is not
+   * isolated from the webpage.
    */
   shadowHost: HTMLElement;
   /**
