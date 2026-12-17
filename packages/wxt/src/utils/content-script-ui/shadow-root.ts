@@ -106,7 +106,7 @@ export async function createShadowRootUi<TMounted>(
     options,
   );
 
-  ctx.onInvalidated(remove);
+  ctx.onInvalidated(mountFunctions.remove);
 
   return {
     shadow,
