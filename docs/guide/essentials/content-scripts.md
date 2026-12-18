@@ -83,7 +83,7 @@ To create a standalone content script that only includes a CSS file:
        'build:manifestGenerated': (wxt, manifest) => {
          manifest.content_scripts ??= [];
          manifest.content_scripts.push({
-           // Build extension once to see where your CSS get's written to
+           // Build extension once to see where your CSS gets written to
            css: ['content-scripts/example.css'],
            matches: ['*://*/*'],
          });
@@ -230,7 +230,7 @@ export default defineContentScript({
 
 ```tsx [Solid]
 // entrypoints/example-ui.content/index.ts
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -359,12 +359,8 @@ export default defineContentScript({
       position: 'inline',
       anchor: 'body',
       onMount: (container) => {
-        // Container is a body, and React warns when creating a root on the body, so create a wrapper div
-        const app = document.createElement('div');
-        container.append(app);
-
         // Create a root on the UI container and render a component
-        const root = ReactDOM.createRoot(app);
+        const root = ReactDOM.createRoot(container);
         root.render(<App />);
         return root;
       },
@@ -417,7 +413,7 @@ export default defineContentScript({
 ```tsx [Solid]
 // 1. Import the style
 import './style.css';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
