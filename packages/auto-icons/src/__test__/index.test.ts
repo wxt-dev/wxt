@@ -356,6 +356,9 @@ describe('auto-icons module', () => {
       await done;
 
       expect(mkdirMock).toHaveBeenCalledTimes(1);
+      expect(mkdirMock).toHaveBeenCalledWith(resolve('/mock/dist', 'icons'), {
+        recursive: true,
+      });
       expect(writes()).toBe(4);
     });
 
