@@ -98,12 +98,12 @@ This is usually caused by one of two things (or both) when using `createShadowRo
    // hooks/PortalTargetContext.ts
    import { createContext } from 'react';
 
-   export const PortalTargetContext = createContext<HTMLElement>();
+   export const PortalTargetContext = createContext<HTMLElement | null>(null);
 
    // entrypoints/example.content.ts
    import ReactDOM from 'react-dom/client';
 
-   import PortalTargetContext from '~/hooks/PortalTargetContext';
+   import { PortalTargetContext } from '~/hooks/PortalTargetContext';
 
    import App from './App.tsx';
 
@@ -148,10 +148,11 @@ This is usually caused by one of two things (or both) when using `createShadowRo
    import { useContext } from 'react';
    import { createPortal } from 'react-dom';
 
-   import PortalTargetContext from '~/hooks/PortalTargetContext';
+   import { PortalTargetContext } from '~/hooks/PortalTargetContext';
 
    const MyComponent = () => {
      const portalTarget = useContext(PortalTargetContext);
+     if (portalTarget == null) return null;
 
      return <div>{createPortal(<dialog>My dialog</dialog>, portalTarget)}</div>;
    };
