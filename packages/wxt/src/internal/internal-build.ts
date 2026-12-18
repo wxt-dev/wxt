@@ -32,7 +32,10 @@ import { rebuild } from './rebuild';
  *    built (see `rebuild` for more details)
  * 3. Prints the summary
  */
-export async function internalBuild(): Promise<BuildOutput> {
+export async function internalBuild(): Promise<{
+  output: BuildOutput;
+  entrypoints: Entrypoint[];
+}> {
   await wxt.hooks.callHook('build:before', wxt);
 
   const verb = wxt.config.command === 'serve' ? 'Pre-rendering' : 'Building';
@@ -99,7 +102,7 @@ export async function internalBuild(): Promise<BuildOutput> {
     }
   }
 
-  return output;
+  return { output, entrypoints };
 }
 
 async function combineAnalysisStats(): Promise<void> {
