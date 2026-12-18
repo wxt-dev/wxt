@@ -3,6 +3,7 @@ import { relative } from 'node:path';
 
 import defu from 'defu';
 import isWsl from 'is-wsl';
+import type { Packet } from 'web-ext/util/logger';
 
 import { formatDuration } from '../../internal-utils/time-utils';
 import type { ExtensionRunner, ResolvedConfig } from '../../types';
@@ -38,7 +39,8 @@ export class WebExtRunner implements ExtensionRunner {
     const startTime = Date.now();
 
     // Use WXT's logger instead of web-ext's built-in one.
-    this.logger.consoleStream.write = ({ level, msg, name }) => {
+    this.logger.consoleStream.write = (jsonString) => {
+      const { level, msg, name } = JSON.parse(jsonString) as Packet;
       if (level >= ERROR_LOG_LEVEL) this.config.logger.error(name, msg);
       if (level >= WARN_LOG_LEVEL) this.config.logger.warn(msg);
     };

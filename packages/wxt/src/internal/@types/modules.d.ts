@@ -19,7 +19,7 @@ declare module 'web-ext/util/logger' {
   export interface IConsoleStream {
     stopCapturing(): void;
     startCapturing(): void;
-    write(packet: Packet, options: unknown): void;
+    write(jsonString: string, options?: unknown): void;
     flushCapturedLogs(options: unknown): void;
   }
   export interface Packet {

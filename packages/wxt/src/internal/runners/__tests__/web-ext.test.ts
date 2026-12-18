@@ -123,6 +123,29 @@ describe('WebExtRunner', () => {
       expect(webExtCmdRunMock).toHaveBeenCalledTimes(1);
     });
 
+    it('should forward JSON log packets from web-ext', async () => {
+      const config = setupWxt().config;
+      const runner = new WebExtRunner(webExt, logger, config);
+      await runner.openBrowser();
+
+      logger.consoleStream.write(
+        JSON.stringify({ level: 30, msg: 'info', name: 'web-ext' }),
+      );
+      expect(config.logger.warn).not.toHaveBeenCalled();
+      expect(config.logger.error).not.toHaveBeenCalled();
+
+      logger.consoleStream.write(
+        JSON.stringify({ level: 40, msg: 'warning', name: 'web-ext' }),
+      );
+      expect(config.logger.warn).toHaveBeenCalledWith('warning');
+      expect(config.logger.error).not.toHaveBeenCalled();
+
+      logger.consoleStream.write(
+        JSON.stringify({ level: 50, msg: 'error', name: 'web-ext' }),
+      );
+      expect(config.logger.error).toHaveBeenCalledWith('web-ext', 'error');
+    });
+
     it('should create a missing Chromium profile directory, including parent directories', async () => {
       const tmp = await mkdtemp(join(tmpdir(), 'wxt-web-ext-'));
       const chromiumProfile = join(tmp, 'missing-parent', 'chrome-data');
