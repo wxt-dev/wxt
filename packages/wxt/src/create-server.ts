@@ -95,9 +95,11 @@ async function createServerInternal(): Promise<WxtDevServer> {
 
       // Listen for file changes and reload different parts of the extension accordingly
       const reloadOnChange = createFileReloader(server);
-      server.watcher.on('all', async (...args) => {
-        await reloadOnChange(args[0], args[1]);
-      });
+      server.watcher.on('all', (...args) =>
+        reloadOnChange(args[0], args[1]).catch((error) =>
+          wxt.logger.error(error),
+        ),
+      );
     },
 
     async stop() {

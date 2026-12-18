@@ -78,13 +78,13 @@ export function createFileReloader(server: WxtDevServer) {
 
       if (changes.type === 'full-restart') {
         wxt.logger.info('Config changed, restarting server...');
-        server.restart();
+        await server.restart();
         return;
       }
 
       if (changes.type === 'browser-restart') {
         wxt.logger.info('Runner config changed, restarting browser...');
-        server.restartBrowser();
+        await server.restartBrowser();
         return;
       }
       const hasNewEntrypoints = newEntrypointGroups.length > 0;
