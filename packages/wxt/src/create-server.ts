@@ -49,6 +49,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
 
   // Used to track if modules need to be re-initialized
   let wasStopped = false;
+  let syntaxErrorWatcher: ReturnType<typeof chokidar.watch> | undefined;
 
   // Server instance must be created first so its reference can be added to the internal config used
   // to pre-render entrypoints
@@ -105,6 +106,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
     async stop() {
       wasStopped = true;
       keyboardShortcuts.stop();
+      await syntaxErrorWatcher?.close();
       await wxt.runner.closeBrowser?.();
       await builderServer.close();
       await wxt.hooks.callHook('server:closed', wxt, server);
@@ -157,6 +159,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
           ...wxt.config.watchOptions,
           ignoreInitial: true,
         });
+        syntaxErrorWatcher = watcher;
         watcher.on('all', () => {
           watcher.close();
           wxt.logger.info('Syntax error resolved, rebuilding...');

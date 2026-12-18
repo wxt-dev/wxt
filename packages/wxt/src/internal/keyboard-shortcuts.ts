@@ -41,7 +41,8 @@ export function createKeyboardShortcuts(
     },
 
     stop() {
-      rl?.removeListener('line', handleInput);
+      rl?.close();
+      rl = undefined;
     },
 
     printHelp(flags) {
