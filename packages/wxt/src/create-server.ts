@@ -49,6 +49,8 @@ async function createServerInternal(): Promise<WxtDevServer> {
 
   // Used to track if modules need to be re-initialized
   let wasStopped = false;
+  // Incremented by stop() so start() can tell if it was stopped while awaiting
+  let stopGeneration = 0;
   let syntaxErrorWatcher: ReturnType<typeof chokidar.watch> | undefined;
   let cancelSyntaxErrorWait: (() => void) | undefined;
   // Watches for file changes while the builder server's watcher is closed
@@ -75,9 +77,18 @@ async function createServerInternal(): Promise<WxtDevServer> {
     currentOutput: undefined,
     async start() {
       if (wasStopped) {
+        const generation = stopGeneration;
         await wxt.reloadConfig();
+        if (generation !== stopGeneration) return;
         await initWxtModules();
-        builderServer = await wxt.builder.createServer(getServerInfo());
+        if (generation !== stopGeneration) return;
+        const newBuilderServer =
+          await wxt.builder.createServer(getServerInfo());
+        if (generation !== stopGeneration) {
+          await newBuilderServer.close();
+          return;
+        }
+        builderServer = newBuilderServer;
       }
 
       await builderServer.listen();
@@ -109,6 +120,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
 
     async stop() {
       wasStopped = true;
+      stopGeneration++;
       keyboardShortcuts.stop();
       await syntaxErrorWatcher?.close();
       await retryWatcher?.close();
