@@ -100,7 +100,7 @@ This is usually caused by one of two things (or both) when using `createShadowRo
 
    export const PortalTargetContext = createContext<HTMLElement | null>(null);
 
-   // entrypoints/example.content.ts
+   // entrypoints/example.content.tsx
    import ReactDOM from 'react-dom/client';
 
    import { PortalTargetContext } from '~/hooks/PortalTargetContext';
