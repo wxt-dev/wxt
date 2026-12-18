@@ -51,6 +51,8 @@ async function createServerInternal(): Promise<WxtDevServer> {
   let wasStopped = false;
   let syntaxErrorWatcher: ReturnType<typeof chokidar.watch> | undefined;
   let cancelSyntaxErrorWait: (() => void) | undefined;
+  // Watches for file changes while the builder server's watcher is closed
+  let retryWatcher: ReturnType<typeof chokidar.watch> | undefined;
 
   // Server instance must be created first so its reference can be added to the internal config used
   // to pre-render entrypoints
@@ -109,6 +111,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
       wasStopped = true;
       keyboardShortcuts.stop();
       await syntaxErrorWatcher?.close();
+      await retryWatcher?.close();
       cancelSyntaxErrorWait?.();
       await wxt.runner.closeBrowser?.();
       await builderServer.close();
@@ -118,13 +121,22 @@ async function createServerInternal(): Promise<WxtDevServer> {
       server.currentOutput = undefined;
     },
     async restart() {
+      const oldBuilderServer = builderServer;
       await server.stop();
       try {
         await server.start();
       } catch (error) {
-        // The old server is gone, so retry on the next file change. Otherwise
-        // the dev server would ignore every save until it's restarted manually
-        server.watcher.once('all', () =>
+        // start() failed before the builder was replaced, so its watcher is closed
+        const watcher =
+          builderServer === oldBuilderServer
+            ? (retryWatcher = chokidar.watch([wxt.config.root], {
+                ...wxt.config.watchOptions,
+                ignoreInitial: true,
+              }))
+            : builderServer.watcher;
+        // The server is stopped, so retry on the next file change. Otherwise the
+        // dev server would ignore every save until it's restarted manually
+        watcher.once('all', () =>
           server.restart().catch((error) => wxt.logger.error(error)),
         );
         throw error;
