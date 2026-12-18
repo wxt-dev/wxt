@@ -143,9 +143,34 @@ describe('WebExtRunner', () => {
       logger.consoleStream.write(
         JSON.stringify({ level: 50, msg: 'error', name: 'web-ext' }),
       );
-      expect(config.logger.error).toHaveBeenCalledWith('web-ext', 'error');
+      expect(config.logger.error).toHaveBeenCalledWith('error');
       expect(config.logger.error).toHaveBeenCalledTimes(1);
       expect(config.logger.warn).toHaveBeenCalledTimes(1);
+    });
+
+    it("should forward logs written by web-ext's real logger", async () => {
+      const realLogger = await vi.importActual<
+        typeof import('web-ext/util/logger')
+      >('web-ext/util/logger');
+      const originalWrite = realLogger.consoleStream.write;
+      const config = setupWxt().config;
+
+      try {
+        await new WebExtRunner(webExt, realLogger, config).openBrowser();
+        const log = realLogger.createLogger(import.meta.url);
+        log.info('info message');
+        log.warn('warning message');
+        log.error('error message');
+
+        expect(config.logger.warn).toHaveBeenCalledExactlyOnceWith(
+          'warning message',
+        );
+        expect(config.logger.error).toHaveBeenCalledExactlyOnceWith(
+          'error message',
+        );
+      } finally {
+        realLogger.consoleStream.write = originalWrite;
+      }
     });
 
     it('should create a missing Chromium profile directory, including parent directories', async () => {

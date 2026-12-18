@@ -31,4 +31,9 @@ declare module 'web-ext/util/logger' {
     constructor(options?: { verbose: false });
   }
   export const consoleStream: IConsoleStream;
+  export function createLogger(moduleURL?: string): {
+    info(msg: string): void;
+    warn(msg: string): void;
+    error(msg: string): void;
+  };
 }
