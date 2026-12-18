@@ -352,6 +352,8 @@ describe('Output Directory Structure', () => {
     const background = await project.serializeFile(`${outDir}/background.js`);
     const offscreen = await project.serializeFile(`${outDir}/${offscreenFile}`);
     const worker = await project.serializeFile(`${outDir}/${workerFile}`);
+    // Only Vite 6 and 7 skip the worker when import.meta.url is rewritten, so
+    // on newer Vite these import.meta.url checks are what catch #2032.
     expect(background).toContain('import.meta.url');
     expect(offscreen).toContain('import.meta.url');
     expect(offscreen).toContain(workerFile);
