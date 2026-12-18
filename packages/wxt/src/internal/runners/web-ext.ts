@@ -42,7 +42,7 @@ export class WebExtRunner implements ExtensionRunner {
     this.logger.consoleStream.write = (jsonString) => {
       const { level, msg, name } = JSON.parse(jsonString) as Packet;
       if (level >= ERROR_LOG_LEVEL) this.config.logger.error(name, msg);
-      if (level >= WARN_LOG_LEVEL) this.config.logger.warn(msg);
+      else if (level >= WARN_LOG_LEVEL) this.config.logger.warn(msg);
     };
 
     const wxtUserConfig = this.config.webExt.config;

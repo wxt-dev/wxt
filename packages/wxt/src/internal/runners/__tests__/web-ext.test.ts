@@ -144,6 +144,8 @@ describe('WebExtRunner', () => {
         JSON.stringify({ level: 50, msg: 'error', name: 'web-ext' }),
       );
       expect(config.logger.error).toHaveBeenCalledWith('web-ext', 'error');
+      expect(config.logger.error).toHaveBeenCalledTimes(1);
+      expect(config.logger.warn).toHaveBeenCalledTimes(1);
     });
 
     it('should create a missing Chromium profile directory, including parent directories', async () => {
