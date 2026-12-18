@@ -310,6 +310,55 @@ describe('Output Directory Structure', () => {
     );
   });
 
+  it('should preserve import.meta.url and bundle workers in ES modules', async () => {
+    const project = new TestProject();
+    project.addFile(
+      'entrypoints/background.ts',
+      `export default defineBackground({
+        type: 'module',
+        main() { console.log(import.meta.url); },
+      });`,
+    );
+    project.addFile(
+      'entrypoints/offscreen/index.html',
+      '<script type="module" src="./main.ts"></script>',
+    );
+    project.addFile(
+      'entrypoints/offscreen/main.ts',
+      `new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });`,
+    );
+    project.addFile(
+      'entrypoints/offscreen/worker.js',
+      'self.postMessage("worker-ready");',
+    );
+
+    await project.build();
+
+    const output = await project.serializeOutput();
+    expect(output).toContain('worker-ready');
+    expect(output).toContain('import.meta.url');
+    expect(output).not.toContain('self.location.href');
+  });
+
+  it('should use the worker location for import.meta.url in IIFE builds', async () => {
+    const project = new TestProject();
+    project.addFile(
+      'entrypoints/background.ts',
+      'export default defineBackground(() => console.log(import.meta.url));',
+    );
+    project.addFile(
+      'entrypoints/worker.ts',
+      'export default defineUnlistedScript(() => console.log(import.meta.url));',
+    );
+
+    await project.build();
+
+    for (const file of ['background.js', 'worker.js']) {
+      const script = await project.serializeFile(`.output/chrome-mv3/${file}`);
+      expect(script).toContain('self.location.href');
+    }
+  });
+
   it('should generate ESM background script when type=module', async () => {
     const project = new TestProject();
     project.addFile(
