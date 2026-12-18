@@ -544,6 +544,22 @@ describe('auto-icons module', () => {
       expect(manifest.icons).toEqual({});
     });
 
+    it('should not create the icons folder when there are no sizes', async () => {
+      await autoIconsModule.setup!(mockWxt as unknown as Wxt, {
+        enabled: true,
+        sizes: [],
+      });
+      const buildHook = vi
+        .mocked(mockWxt.hooks.hook)
+        .mock.calls.find((call) => call[0] === 'build:done')?.[1];
+
+      const output: BuildOutput = { publicAssets: [] };
+      await buildHook!(mockWxt as unknown as Wxt, output);
+
+      expect(mkdirMock).not.toHaveBeenCalled();
+      expect(output.publicAssets).toEqual([]);
+    });
+
     it('should handle sharp processing errors gracefully', async () => {
       const options: AutoIconsOptions = {
         enabled: true,
