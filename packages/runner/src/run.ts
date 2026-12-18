@@ -58,8 +58,13 @@ async function runFirefox(options: ResolvedRunOptions): Promise<Runner> {
     debugFirefoxStdout(message);
   });
 
-  const baseUrl = await urlRes.promise;
-  await installFirefox(baseUrl, options.extensionDir);
+  try {
+    const baseUrl = await urlRes.promise;
+    await installFirefox(baseUrl, options.extensionDir);
+  } catch (error) {
+    browserProcess.kill('SIGINT');
+    throw error;
+  }
 
   return {
     stop() {
@@ -111,9 +116,13 @@ async function runChromium(options: ResolvedRunOptions): Promise<Runner> {
   });
 
   // Wait for the browser to open before proceeding.
-  await opened.promise;
-
-  await installChromium(browserProcess, options.extensionDir);
+  try {
+    await opened.promise;
+    await installChromium(browserProcess, options.extensionDir);
+  } catch (error) {
+    browserProcess.kill('SIGINT');
+    throw error;
+  }
 
   return {
     stop() {
