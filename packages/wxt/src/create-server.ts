@@ -119,7 +119,16 @@ async function createServerInternal(): Promise<WxtDevServer> {
     },
     async restart() {
       await server.stop();
-      await server.start();
+      try {
+        await server.start();
+      } catch (error) {
+        // The old server is gone, so retry on the next file change. Otherwise
+        // the dev server would ignore every save until it's restarted manually
+        server.watcher.once('all', () =>
+          server.restart().catch((error) => wxt.logger.error(error)),
+        );
+        throw error;
+      }
     },
     transformHtml(url, html, originalUrl) {
       return builderServer.transformHtml(url, html, originalUrl);
