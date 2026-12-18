@@ -50,6 +50,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
   // Used to track if modules need to be re-initialized
   let wasStopped = false;
   let syntaxErrorWatcher: ReturnType<typeof chokidar.watch> | undefined;
+  let cancelSyntaxErrorWait: (() => void) | undefined;
 
   // Server instance must be created first so its reference can be added to the internal config used
   // to pre-render entrypoints
@@ -92,7 +93,8 @@ async function createServerInternal(): Promise<WxtDevServer> {
         reloadContentScripts(server.currentOutput.steps, server);
       });
 
-      await buildAndOpenBrowser();
+      // False when the server was stopped while waiting for a syntax error to be fixed
+      if (!(await buildAndOpenBrowser())) return;
 
       // Listen for file changes and reload different parts of the extension accordingly
       const reloadOnChange = createFileReloader(server);
@@ -107,6 +109,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
       wasStopped = true;
       keyboardShortcuts.stop();
       await syntaxErrorWatcher?.close();
+      cancelSyntaxErrorWait?.();
       await wxt.runner.closeBrowser?.();
       await builderServer.close();
       await wxt.hooks.callHook('server:closed', wxt, server);
@@ -154,18 +157,20 @@ async function createServerInternal(): Promise<WxtDevServer> {
       }
       logBabelSyntaxError(err);
       wxt.logger.info('Waiting for syntax error to be fixed...');
-      await new Promise<void>((resolve) => {
+      const fixed = await new Promise<boolean>((resolve) => {
         const watcher = chokidar.watch(err.id, {
           ...wxt.config.watchOptions,
           ignoreInitial: true,
         });
         syntaxErrorWatcher = watcher;
+        cancelSyntaxErrorWait = () => resolve(false);
         watcher.on('all', () => {
           watcher.close();
           wxt.logger.info('Syntax error resolved, rebuilding...');
-          resolve();
+          resolve(true);
         });
       });
+      if (!fixed) return false;
       return buildAndOpenBrowser();
     }
 
@@ -184,6 +189,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
       canReopenBrowser:
         !wxt.config.webExt.config.disabled && !!wxt.runner.canOpen?.(),
     });
+    return true;
   };
 
   builderServer.on?.('close', () => keyboardShortcuts.stop());
