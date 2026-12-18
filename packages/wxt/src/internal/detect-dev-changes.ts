@@ -57,7 +57,7 @@ export function detectDevChanges(
   if (isConfigChange) return { type: 'full-restart' };
 
   const isWxtModuleChange = some(relevantChangedFiles, (file) =>
-    file.startsWith(wxt.config.modulesDir),
+    file.startsWith(normalizePath(wxt.config.modulesDir)),
   );
   if (isWxtModuleChange) return { type: 'full-restart' };
 
@@ -74,7 +74,7 @@ export function detectDevChanges(
   );
   if (changedSteps.size === 0) {
     const hasPublicChange = some(relevantChangedFiles, (file) =>
-      file.startsWith(wxt.config.publicDir),
+      file.startsWith(normalizePath(wxt.config.publicDir)),
     );
     if (hasPublicChange) {
       return {
@@ -143,13 +143,17 @@ export function getRelevantDevChangedFiles(
   changedFiles: string[],
   currentOutput: BuildOutput,
 ): string[] {
-  return Array.from(new Set(changedFiles)).filter((changedFile) => {
-    if (changedFile === wxt.config.userConfigMetadata.configFile) return true;
-    if (changedFile.startsWith(wxt.config.modulesDir)) return true;
-    if (changedFile === wxt.config.webExt.configFile) return true;
-    if (changedFile.startsWith(wxt.config.publicDir)) return true;
-    return findEffectedSteps(changedFile, currentOutput).length > 0;
-  });
+  return Array.from(new Set(changedFiles.map(normalizePath))).filter(
+    (changedFile) => {
+      if (changedFile === wxt.config.userConfigMetadata.configFile) return true;
+      if (changedFile.startsWith(normalizePath(wxt.config.modulesDir)))
+        return true;
+      if (changedFile === wxt.config.webExt.configFile) return true;
+      if (changedFile.startsWith(normalizePath(wxt.config.publicDir)))
+        return true;
+      return findEffectedSteps(changedFile, currentOutput).length > 0;
+    },
+  );
 }
 
 /**
