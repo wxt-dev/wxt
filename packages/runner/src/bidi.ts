@@ -18,6 +18,12 @@ export async function createBidiConnection(
   debug('Connected');
 
   let requestId = 0;
+  // Commands that haven't received a response yet
+  const pendingCommands = new Set<(error: Error) => void>();
+
+  const rejectPendingCommands = () => {
+    for (const fail of pendingCommands) fail(Error('Connection closed'));
+  };
 
   return {
     send(method, params, timeout = 10e3) {
@@ -26,19 +32,15 @@ export async function createBidiConnection(
       debug('Sending command:', command);
 
       return new Promise((resolve, reject) => {
-        const cleanup = () => {
-          webSocket.removeEventListener('message', onMessage);
-          webSocket.removeEventListener('error', onError);
-        };
-
-        setTimeout(() => {
-          cleanup();
-          reject(
-            new Error(
-              `Timed out after ${timeout}ms waiting for ${method} response`,
+        const timeoutId = setTimeout(
+          () =>
+            fail(
+              new Error(
+                `Timed out after ${timeout}ms waiting for ${method} response`,
+              ),
             ),
-          );
-        }, timeout);
+          timeout,
+        );
 
         const onMessage = (event: MessageEvent) => {
           const data = JSON.parse(event.data);
@@ -50,9 +52,19 @@ export async function createBidiConnection(
           }
         };
         const onError = (error: any) => {
-          cleanup();
-          reject(new Error('Error sending request', { cause: error }));
+          fail(new Error('Error sending request', { cause: error }));
         };
+        const cleanup = () => {
+          clearTimeout(timeoutId);
+          pendingCommands.delete(fail);
+          webSocket.removeEventListener('message', onMessage);
+          webSocket.removeEventListener('error', onError);
+        };
+        const fail = (error: Error) => {
+          cleanup();
+          reject(error);
+        };
+        pendingCommands.add(fail);
 
         webSocket.addEventListener('message', onMessage);
         webSocket.addEventListener('error', onError);
@@ -63,11 +75,13 @@ export async function createBidiConnection(
 
     close() {
       debug('Closing connection...');
+      rejectPendingCommands();
       webSocket.close();
       debug('Closed connection');
     },
     [Symbol.dispose]() {
       debug('Disposing connection...');
+      rejectPendingCommands();
       webSocket.close();
       debug('Disposed connection');
     },
