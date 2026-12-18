@@ -45,6 +45,8 @@ export default defineWxtModule({
     // Generate types
     wxt.hooks.hook('prepare:types', async (_, entries) => {
       // Update cache before each rebuild
+      // Forget the last scan so the vite plugin rescans the dirs itself if this one fails
+      scannedImports = undefined;
       await unimport.init();
       // Reuse this scan in the vite plugin so the dirs are only read once
       scannedImports = await unimport.getImports();
