@@ -119,5 +119,36 @@ describe('Shadow Root Utils', () => {
         shadowCss: css,
       });
     });
+
+    it('should recover from an unterminated string at an unescaped newline', () => {
+      const css =
+        '.x{content:"oops\n}@font-face{font-family:Test;src:url(test.woff2)}';
+
+      expect(splitShadowRootCss(css)).toEqual({
+        documentCss: '@font-face{font-family:Test;src:url(test.woff2)}',
+        shadowCss: '.x{content:"oops\n}',
+      });
+    });
+
+    it('should ignore /* inside unquoted url() tokens', () => {
+      const css =
+        '.x{background:url(/icons/*/logo.svg)}@font-face{font-family:Test;src:url(/fonts/*/test.woff2)}';
+
+      expect(splitShadowRootCss(css)).toEqual({
+        documentCss:
+          '@font-face{font-family:Test;src:url(/fonts/*/test.woff2)}',
+        shadowCss: '.x{background:url(/icons/*/logo.svg)}',
+      });
+    });
+
+    it('should ignore escaped quotes outside strings', () => {
+      const css =
+        ".icon\\'{color:red}@font-face{font-family:Test;src:url(test.woff2)}";
+
+      expect(splitShadowRootCss(css)).toEqual({
+        documentCss: '@font-face{font-family:Test;src:url(test.woff2)}',
+        shadowCss: ".icon\\'{color:red}",
+      });
+    });
   });
 });
