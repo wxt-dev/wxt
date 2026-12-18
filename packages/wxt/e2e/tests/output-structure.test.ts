@@ -329,15 +329,33 @@ describe('Output Directory Structure', () => {
     );
     project.addFile(
       'entrypoints/offscreen/worker.js',
-      'self.postMessage("worker-ready");',
+      `import { message } from './message.js';
+      self.postMessage({ message, url: import.meta.url });`,
+    );
+    project.addFile(
+      'entrypoints/offscreen/message.js',
+      'export const message = "worker-ready";',
     );
 
-    await project.build();
+    const { steps } = await project.build();
+    const files = steps.flatMap((step) =>
+      step.chunks.map((chunk) => chunk.fileName),
+    );
+    const offscreenFile = files.find((file) =>
+      file.startsWith('chunks/offscreen-'),
+    );
+    const workerFile = files.find((file) => file.startsWith('assets/worker-'));
+    expect(offscreenFile).toBeDefined();
+    expect(workerFile).toBeDefined();
 
-    const output = await project.serializeOutput();
-    expect(output).toContain('worker-ready');
-    expect(output).toContain('import.meta.url');
-    expect(output).not.toContain('self.location.href');
+    const outDir = '.output/chrome-mv3';
+    const background = await project.serializeFile(`${outDir}/background.js`);
+    const offscreen = await project.serializeFile(`${outDir}/${offscreenFile}`);
+    const worker = await project.serializeFile(`${outDir}/${workerFile}`);
+    expect(background).toContain('import.meta.url');
+    expect(offscreen).toContain('import.meta.url');
+    expect(offscreen).toContain(workerFile);
+    expect(worker).toContain('worker-ready');
   });
 
   it('should use the worker location for import.meta.url in IIFE builds', async () => {
