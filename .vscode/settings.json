@@ -1,17 +1,25 @@
 {
-  // Set default formatter
+  // Setup `oxc`
   "editor.defaultFormatter": "oxc.oxc-vscode",
+  "oxc.enable": true,
+  "editor.formatOnSave": true,
+  // Explicitly set `format` config path to avoid oxc using default options
+  "oxc.fmt.configPath": ".oxfmtrc.jsonc",
 
-  "typescript.preferences.preferTypeOnlyAutoImports": true,
+  // Type only auto imports
+  "js/ts.preferences.preferTypeOnlyAutoImports": true,
 
+  // Set `oxc` as default formatter for specific file types
   "[json]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "[yaml]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "[markdown]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[github-actions-workflow]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
 
   // Additional guidelines for Copilot
   "github.copilot.chat.codeGeneration.instructions": [
     { "file": "CONTRIBUTING.md" }
-  ],
-  "oxc.enable": true
+  ]
 }
