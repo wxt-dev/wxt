@@ -4,6 +4,8 @@ import type { Dependency } from '../../types';
 import { dedupeDependencies, npm } from './npm';
 import type { WxtPackageManagerImpl } from './types';
 
+const DEPENDENCY_NAME_VERSION_RE = /(@?\S+)@(\S+)$/;
+
 export const yarn: WxtPackageManagerImpl = {
   overridesKey: 'resolutions',
   downloadDependency(...args) {
@@ -30,7 +32,7 @@ export const yarn: WxtPackageManagerImpl = {
 
     while (queue.length > 0) {
       const { name: treeName, children } = queue.pop()!;
-      const match = /(@?\S+)@(\S+)$/.exec(treeName);
+      const match = DEPENDENCY_NAME_VERSION_RE.exec(treeName);
       if (match) {
         const [_, name, version] = match;
         dependencies.push({ name, version });

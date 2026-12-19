@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { TestProject, occupyPort } from '../utils';
 
+// Vite may rewrite `from 'vue'` to a resolved `/@fs/.../vue...` path.
+const VUE_REF_IMPORT_RE =
+  /import\s*\{[^}]*\bref\b[^}]*\}\s*from\s*["'][^"']*vue[^"']*["']/;
+
 describe('Dev Mode', () => {
   it('should not change ports when restarting the server', async () => {
     const project = new TestProject();
@@ -68,13 +72,10 @@ describe('Dev Mode', () => {
       );
       expect(response.ok, `${label}: response not ok`).toBe(true);
       const code = await response.text();
-      // Vite may rewrite `from 'vue'` to a resolved `/@fs/.../vue...` path.
       expect(
         code,
         `${label}: missing vue auto-import injection\n${code}`,
-      ).toMatch(
-        /import\s*\{[^}]*\bref\b[^}]*\}\s*from\s*["'][^"']*vue[^"']*["']/,
-      );
+      ).toMatch(VUE_REF_IMPORT_RE);
     };
 
     try {

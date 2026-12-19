@@ -1,5 +1,7 @@
 import { camelCase } from 'scule';
 
+const LEADING_LOWERCASE_LETTER_RE = /^[a-z]/;
+
 export function kebabCaseAlphanumeric(str: string): string {
   return str
     .toLowerCase()
@@ -10,7 +12,7 @@ export function kebabCaseAlphanumeric(str: string): string {
 /** Return a safe variable name for a given string. */
 export function safeVarName(str: string): string {
   const name = camelCase(kebabCaseAlphanumeric(str));
-  if (name.match(/^[a-z]/)) return name;
+  if (LEADING_LOWERCASE_LETTER_RE.test(name)) return name;
   // _ prefix to ensure it doesn't start with a number or other invalid symbol
   return '_' + name;
 }
