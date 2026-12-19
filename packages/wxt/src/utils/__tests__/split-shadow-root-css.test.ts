@@ -70,5 +70,85 @@ describe('Shadow Root Utils', () => {
         documentCss: expectedDocumentCss,
       });
     });
+
+    it('should ignore @font-face and @property mentioned inside CSS comments', () => {
+      const css =
+        '/* @font-face is defined by the page */\n.btn{color:red}\n/* @property --foo { syntax: "*"; } */\n.card{color:blue}';
+
+      expect(splitShadowRootCss(css)).toEqual({
+        documentCss: '',
+        shadowCss: css,
+      });
+    });
+
+    it('should extract real @font-face/@property rules following comments mentioning them', () => {
+      const css = `
+/* @font-face note */
+@font-face {
+  font-family: "Test";
+  /* } inside comment */
+  src: url("a}.woff2");
+}
+
+.btn {
+  color: red;
+  content: "@property --fake { initial-value: 0; }";
+}
+      `.trim();
+
+      expect(splitShadowRootCss(css)).toEqual({
+        documentCss: `@font-face {
+  font-family: "Test";
+  /* } inside comment */
+  src: url("a}.woff2");
+}`,
+        shadowCss: `/* @font-face note */
+
+.btn {
+  color: red;
+  content: "@property --fake { initial-value: 0; }";
+}`,
+      });
+    });
+
+    it('should not extract rules from an unterminated comment', () => {
+      const css = '/* @font-face { font-family: "Test"; }';
+
+      expect(splitShadowRootCss(css)).toEqual({
+        documentCss: '',
+        shadowCss: css,
+      });
+    });
+
+    it('should recover from an unterminated string at an unescaped newline', () => {
+      const css =
+        '.x{content:"oops\n}@font-face{font-family:Test;src:url(test.woff2)}';
+
+      expect(splitShadowRootCss(css)).toEqual({
+        documentCss: '@font-face{font-family:Test;src:url(test.woff2)}',
+        shadowCss: '.x{content:"oops\n}',
+      });
+    });
+
+    it('should ignore /* inside unquoted url() tokens', () => {
+      const css =
+        '.x{background:url(/icons/*/logo.svg)}@font-face{font-family:Test;src:url(/fonts/*/test.woff2)}';
+
+      expect(splitShadowRootCss(css)).toEqual({
+        documentCss:
+          '@font-face{font-family:Test;src:url(/fonts/*/test.woff2)}',
+        shadowCss: '.x{background:url(/icons/*/logo.svg)}',
+      });
+    });
+
+    it('should ignore escaped quotes outside strings', () => {
+      const css =
+        ".icon\\'{color:red}@font-face{font-family:Test;src:url(test.woff2)}";
+
+      expect(splitShadowRootCss(css)).toEqual({
+        documentCss: '@font-face{font-family:Test;src:url(test.woff2)}',
+        shadowCss: ".icon\\'{color:red}",
+      });
+    });
   });
 });
