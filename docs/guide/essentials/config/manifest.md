@@ -190,7 +190,7 @@ If you set `manifest.action.theme_icons` (or `manifest.browser_action.theme_icon
 Most of the time, you need to manually add permissions to your manifest. Only in a few specific situations are permissions added automatically:
 
 - During development: the `tabs` and `scripting` permissions will be added to enable hot reloading.
-- When a `sidepanel` entrypoint is present: The `sidepanel` permission is added.
+- When a `sidepanel` entrypoint is present: The `sidePanel` permission is added.
 
 ```ts
 export default defineConfig({
