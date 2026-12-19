@@ -35,9 +35,14 @@ export function createIframeUi<TMounted>(
     mounted = undefined;
   };
 
-  const mountFunctions = createMountFunctions({ mount, remove }, options);
+  const mountFunctions = createMountFunctions(
+    { mount, remove },
+    options,
+    wrapper,
+  );
 
-  ctx.onInvalidated(remove);
+  // Also stops `autoMount`, which would otherwise mount the UI again.
+  ctx.onInvalidated(mountFunctions.remove);
 
   return {
     get mounted() {

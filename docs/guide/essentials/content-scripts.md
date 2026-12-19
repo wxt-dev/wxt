@@ -702,6 +702,8 @@ export default defineContentScript({
 When the `ui.remove` is called, `autoMount` also stops.
 :::
 
+If the page removes the UI itself while an anchor still exists, for example by re-rendering the anchor's children, `autoMount` calls `onRemove` and mounts the UI again, or stops if the `once` option is set. Remounts caused this way happen at most once per second.
+
 See the [API Reference](/api/reference/wxt/utils/content-script-ui/types/interfaces/ContentScriptUi#automount) for the complete list of options.
 
 ## Dealing with SPAs

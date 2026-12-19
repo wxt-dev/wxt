@@ -104,9 +104,11 @@ export async function createShadowRootUi<TMounted>(
       remove,
     },
     options,
+    shadowHost,
   );
 
-  ctx.onInvalidated(remove);
+  // Also stops `autoMount`, which would otherwise mount the UI again.
+  ctx.onInvalidated(mountFunctions.remove);
 
   return {
     shadow,

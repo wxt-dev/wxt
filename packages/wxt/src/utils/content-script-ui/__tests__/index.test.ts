@@ -662,6 +662,164 @@ describe('Content Script UIs', () => {
           });
         });
 
+        describe('UI removed by the page', () => {
+          const ANCHOR = `#parent > #${DYNAMIC_CHILD_ID}`;
+
+          async function autoMountUi(
+            extraOptions: { append?: 'replace' | (() => void) } = {},
+            autoMountOptions?: { once?: boolean; onStop?: () => void },
+          ) {
+            const anchor = appendTestElement({ id: DYNAMIC_CHILD_ID });
+            const onRemove = vi.fn();
+            const created = await createUiFunction(ctx, {
+              position: 'inline',
+              onMount,
+              onRemove,
+              anchor: ANCHOR,
+              page: name === 'iframe' ? '/page.html' : undefined,
+              name: 'test-component',
+              ...extraOptions,
+            });
+            ui = created;
+            created.autoMount(autoMountOptions);
+            await runMicrotasks();
+            const root: HTMLElement =
+              'shadowHost' in created ? created.shadowHost : created.wrapper;
+            return { anchor, root, onRemove };
+          }
+
+          it('should mount again when the anchor children are replaced', async () => {
+            const { anchor, root, onRemove } = await autoMountUi();
+            expect(root.parentElement).toBe(anchor);
+
+            anchor.innerHTML = '<p>re-rendered</p>';
+
+            await expect.poll(() => root.parentElement).toBe(anchor);
+            expect(onRemove).toHaveBeenCalledTimes(1);
+            expect(onMount).toHaveBeenCalledTimes(2);
+            expect(onRemove.mock.invocationCallOrder[0]).toBeLessThan(
+              onMount.mock.invocationCallOrder[1]!,
+            );
+          });
+
+          it('should mount into a new anchor that replaces the old one at once', async () => {
+            const { anchor, root, onRemove } = await autoMountUi();
+            const newAnchor = document.createElement('div');
+            newAnchor.id = DYNAMIC_CHILD_ID;
+
+            anchor.replaceWith(newAnchor);
+
+            await expect.poll(() => root.parentElement).toBe(newAnchor);
+            expect(onRemove).toHaveBeenCalledTimes(1);
+            expect(onMount).toHaveBeenCalledTimes(2);
+          });
+
+          it('should wait before mounting again if the UI keeps being removed', async () => {
+            const { anchor, root } = await autoMountUi();
+
+            root.remove();
+            await expect.poll(() => root.parentElement).toBe(anchor);
+            root.remove();
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            expect(root.isConnected).toBe(false);
+
+            await expect
+              .poll(() => root.parentElement, { timeout: 3000 })
+              .toBe(anchor);
+            expect(onMount).toHaveBeenCalledTimes(3);
+          });
+
+          it('should stop instead of mounting again when the `once` option is true', async () => {
+            const onStop = vi.fn();
+            const { root, onRemove } = await autoMountUi(
+              {},
+              { once: true, onStop },
+            );
+
+            root.remove();
+            await runMicrotasks();
+            await runMicrotasks();
+
+            expect(root.isConnected).toBe(false);
+            expect(onMount).toHaveBeenCalledTimes(1);
+            expect(onRemove).toHaveBeenCalledTimes(1);
+            expect(onStop).toHaveBeenCalledTimes(1);
+          });
+
+          it('should not mount again when `append` never adds the UI', async () => {
+            const { root, onRemove } = await autoMountUi({ append: () => {} });
+            await runMicrotasks();
+
+            expect(root.isConnected).toBe(false);
+            expect(onMount).toHaveBeenCalledTimes(1);
+            expect(onRemove).not.toHaveBeenCalled();
+          });
+
+          it('should not mount again after `ui.remove` when `autoMount` was called twice', async () => {
+            const { root } = await autoMountUi();
+            ui.autoMount();
+            await runMicrotasks();
+            onMount.mockClear();
+
+            ui.remove();
+            await runMicrotasks();
+            await runMicrotasks();
+
+            expect(root.isConnected).toBe(false);
+            expect(onMount).not.toHaveBeenCalled();
+          });
+
+          it('should not mount twice if `ui.mount` is called while waiting', async () => {
+            const { anchor, root } = await autoMountUi();
+            root.remove();
+            await expect.poll(() => root.parentElement).toBe(anchor);
+            root.remove();
+            await runMicrotasks();
+
+            ui.mount();
+            await new Promise((resolve) => setTimeout(resolve, 1100));
+
+            expect(root.parentElement).toBe(anchor);
+            expect(onMount).toHaveBeenCalledTimes(3);
+          });
+
+          it('should not mount again if `ui.remove` is called while waiting', async () => {
+            const { anchor, root } = await autoMountUi();
+            root.remove();
+            await expect.poll(() => root.parentElement).toBe(anchor);
+            root.remove();
+            await runMicrotasks();
+
+            ui.remove();
+            await new Promise((resolve) => setTimeout(resolve, 1100));
+
+            expect(root.isConnected).toBe(false);
+            expect(onMount).toHaveBeenCalledTimes(2);
+          });
+
+          it('should not mount again when `append` is "replace"', async () => {
+            const { onRemove } = await autoMountUi({ append: 'replace' });
+            await runMicrotasks();
+
+            expect(onMount).toHaveBeenCalledTimes(1);
+            expect(onRemove).toHaveBeenCalledTimes(1);
+          });
+
+          it('should not mount again after the context is invalidated', async () => {
+            const onStop = vi.fn();
+            const { root, onRemove } = await autoMountUi({}, { onStop });
+
+            ctx.notifyInvalidated();
+            await runMicrotasks();
+            await runMicrotasks();
+
+            expect(root.isConnected).toBe(false);
+            expect(onMount).toHaveBeenCalledTimes(1);
+            expect(onRemove).toHaveBeenCalledTimes(1);
+            expect(onStop).toHaveBeenCalledTimes(1);
+          });
+        });
+
         describe('invalid anchors', () => {
           it('should throw when anchor is set as type Element', async () => {
             ui = await createUiFunction(ctx, {

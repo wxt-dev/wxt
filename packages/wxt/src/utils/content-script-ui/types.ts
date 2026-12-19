@@ -133,7 +133,9 @@ export interface BaseMountFunctions {
 export interface MountFunctions extends BaseMountFunctions {
   /**
    * Call `ui.autoMount()` to automatically mount and remove the UI as the
-   * anchor is dynamically added/removed by the webpage.
+   * anchor is dynamically added/removed by the webpage. If the webpage removes
+   * the UI but an anchor still exists, the UI is removed and, unless `once` is
+   * set, mounted again.
    */
   autoMount: (options?: AutoMountOptions) => void;
 }
