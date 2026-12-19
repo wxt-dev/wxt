@@ -1,7 +1,7 @@
 import { extname } from 'node:path';
 
 import { createUnimport, toExports } from 'unimport';
-import type { Unimport } from 'unimport';
+import type { Import, Unimport } from 'unimport';
 import UnimportPlugin from 'unimport/unplugin';
 
 import { addViteConfig, defineWxtModule } from '../../modules';
@@ -18,6 +18,7 @@ export default defineWxtModule({
   name: 'wxt:built-in:unimport',
   setup(wxt) {
     let unimport: Unimport;
+    let scannedImports: Import[] | undefined;
     const isEnabled = () => !wxt.config.imports.disabled;
 
     // Add user module imports to config
@@ -44,7 +45,11 @@ export default defineWxtModule({
     // Generate types
     wxt.hooks.hook('prepare:types', async (_, entries) => {
       // Update cache before each rebuild
-      await unimport.init();
+      // Forget the last scan so the vite plugin rescans the dirs itself if this one fails
+      scannedImports = undefined;
+      // Reuse this scan in the vite plugin so the dirs are only read once.
+      // It has to be the raw scan: the vite plugin applies the addons to it itself
+      scannedImports = await unimport.scanImportsFromDir();
 
       // Always generate the #import module types
       entries.push(await getImportsModuleEntry(wxt, unimport));
@@ -67,7 +72,20 @@ export default defineWxtModule({
 
     // Add vite plugin
     addViteConfig(wxt, () => ({
-      plugins: [UnimportPlugin.vite(wxt.config.imports)],
+      plugins: [
+        UnimportPlugin.vite(
+          scannedImports
+            ? {
+                ...wxt.config.imports,
+                dirs: [],
+                imports: [
+                  ...(wxt.config.imports.imports ?? []),
+                  ...scannedImports,
+                ],
+              }
+            : wxt.config.imports,
+        ),
+      ],
     }));
   },
 });
