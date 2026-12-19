@@ -11,6 +11,8 @@ import { describe, it, expect, vi } from 'vitest';
 
 import {
   parseMessagesFile,
+  parseMessagesObject,
+  generateChromeMessages,
   generateChromeMessagesFile,
   generateTypeFile,
 } from '../build';
@@ -200,6 +202,63 @@ describe('Built Tools', () => {
 
     await expect(parseMessagesFile('invalid.yml')).rejects.toThrow(
       'Messages file should not contain `null` (found at "invalidField")',
+    );
+  });
+  it('should throw when two keys become the same messages.json name', () => {
+    const messages = parseMessagesObject({
+      a: { b: 'nested' },
+      a_b: 'flat',
+    });
+
+    expect(() => generateChromeMessages(messages)).toThrowError(
+      '"a.b" and "a_b" both become the message name "a_b".',
+    );
+  });
+
+  it('should throw when two keys differ only by case', () => {
+    const messages = parseMessagesObject({
+      title: 'one',
+      Title: 'two',
+    });
+
+    expect(() => generateChromeMessages(messages)).toThrowError(
+      '"title" and "Title" both become the message name "Title".',
+    );
+  });
+
+  it('should allow keys that match Object.prototype names', () => {
+    const messages = parseMessagesObject({ constructor: 'a', toString: 'b' });
+
+    expect(generateChromeMessages(messages)).toMatchObject({
+      constructor: { message: 'a' },
+      toString: { message: 'b' },
+    });
+  });
+
+  it('should throw when a custom key starts with @@', () => {
+    const messages = parseMessagesObject({ '@@custom': 'text' });
+
+    expect(() => generateChromeMessages(messages)).toThrowError(
+      '"@@custom" is not a valid message name. Names starting with "@@" are reserved',
+    );
+  });
+
+  it.each(['sign-in', 'a.b', 'with space', 'café'])(
+    'should throw when a key has characters Chrome does not allow (%s)',
+    (key) => {
+      const messages = parseMessagesObject({ [key]: 'text' });
+
+      expect(() => generateChromeMessages(messages)).toThrowError(
+        `"${key}" is not a valid message name.`,
+      );
+    },
+  );
+
+  it('should name the full path of an invalid nested key', () => {
+    const messages = parseMessagesObject({ auth: { 'sign-in': 'Sign in' } });
+
+    expect(() => generateChromeMessages(messages)).toThrowError(
+      '"auth.sign-in" is not a valid message name.',
     );
   });
 });
