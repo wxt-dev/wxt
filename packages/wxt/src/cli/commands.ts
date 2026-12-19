@@ -1,6 +1,16 @@
 import cac from 'cac';
 
-import { build, clean, createServer, initialize, prepare, zip } from '../index';
+import {
+  build,
+  clean,
+  createServer,
+  generate,
+  GENERATE_ENTRYPOINT_TYPES,
+  GENERATE_FORMATS,
+  initialize,
+  prepare,
+  zip,
+} from '../index';
 import {
   createAliasedCommand,
   getArrayFromFlags,
@@ -165,6 +175,37 @@ cli
       },
       { disableFinishedLog: true },
     ),
+  );
+
+// GENERATE
+cli
+  .command(
+    'generate <type> [name]',
+    `create a new entrypoint (${GENERATE_ENTRYPOINT_TYPES.join(', ')})`,
+  )
+  .option(
+    '-f, --format <format>',
+    `what to write it in (${GENERATE_FORMATS.join(', ')})`,
+  )
+  .option('-c, --config <file>', 'use specified config file')
+  .option('--root <root>', 'project root directory')
+  .action(
+    wrapAction(async (type, name, flags) => {
+      await generate(
+        {
+          type,
+          name,
+          format: flags.format,
+          // Ask for the format in a terminal, never in scripts or CI.
+          interactive: !!process.stdin.isTTY && !process.env.CI,
+        },
+        {
+          root: flags.root,
+          configFile: flags.config,
+          debug: flags.debug,
+        },
+      );
+    }),
   );
 
 // SUBMIT
