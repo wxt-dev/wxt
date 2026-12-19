@@ -78,13 +78,13 @@ export function createFileReloader(server: WxtDevServer) {
 
       if (changes.type === 'full-restart') {
         wxt.logger.info('Config changed, restarting server...');
-        server.restart();
+        await server.restart();
         return;
       }
 
       if (changes.type === 'browser-restart') {
         wxt.logger.info('Runner config changed, restarting browser...');
-        server.restartBrowser();
+        await server.restartBrowser();
         return;
       }
       const hasNewEntrypoints = newEntrypointGroups.length > 0;
@@ -163,7 +163,13 @@ export function createFileReloader(server: WxtDevServer) {
 
   const queueWorker = async () => {
     while (true) {
-      await processQueue();
+      try {
+        await processQueue();
+      } catch (error) {
+        // Rejecting would drop the changes queued behind the failed one, since
+        // nothing starts a new worker until another file event arrives
+        wxt.logger.error(error);
+      }
 
       await waitForDebounceWindow();
       if (changeQueue.length === 0) break;
