@@ -176,6 +176,10 @@ export class ViteBuilder implements WxtBuilder {
     }
 
     config.server ??= {};
+    // Sandbox pages have a `null` origin, so allow it on top of Vite's defaults.
+    config.server.cors ??= {
+      origin: [this.vite.defaultAllowedOrigins, 'null'],
+    };
     config.server.watch = {
       ...this.config.watchOptions,
       ignored: [
