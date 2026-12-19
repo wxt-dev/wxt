@@ -275,7 +275,7 @@ function addEntrypoints(
   if (history) {
     if (wxt.config.browser === 'firefox') {
       wxt.logger.warn(
-        'Bookmarks are not supported by Firefox. chrome_url_overrides.history was not added to the manifest',
+        'History is not supported by Firefox. chrome_url_overrides.history was not added to the manifest',
       );
     } else {
       manifest.chrome_url_overrides ??= {};
