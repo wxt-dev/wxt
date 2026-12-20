@@ -286,11 +286,21 @@ export async function generateTypeFile(
 export function generateChromeMessages(
   messages: ParsedMessage[],
 ): Record<string, ChromeMessage> {
+  const seenKeys = new Map<string, string>();
   return messages.reduce<Record<string, ChromeMessage>>((acc, message) => {
     // Use _ for deep keys in _locales/.../messages.json
     const key = message.key.join('_');
     // Don't output predefined messages
     if (PREDEFINED_MESSAGES[key]) return acc;
+
+    const fullKey = message.key.join('.');
+    const existing = seenKeys.get(key);
+    if (existing !== undefined) {
+      throw new Error(
+        `Duplicate Chrome message key "${key}" produced by "${existing}" and "${fullKey}"`,
+      );
+    }
+    seenKeys.set(key, fullKey);
 
     switch (message.type) {
       case 'chrome':
