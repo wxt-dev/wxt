@@ -70,5 +70,22 @@ describe('Shadow Root Utils', () => {
         documentCss: expectedDocumentCss,
       });
     });
+
+    it('should ignore @property and @font-face mentioned inside comments', () => {
+      const css = `/* @font-face is defined by the page */
+.btn{color:red}
+/* see @property docs */@property --x{syntax:"*";inherits:false}
+.two{color:blue}`;
+
+      const actual = splitShadowRootCss(css);
+
+      expect(actual).toEqual({
+        shadowCss: `/* @font-face is defined by the page */
+.btn{color:red}
+/* see @property docs */
+.two{color:blue}`,
+        documentCss: '@property --x{syntax:"*";inherits:false}',
+      });
+    });
   });
 });
