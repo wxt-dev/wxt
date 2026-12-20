@@ -43,7 +43,7 @@
     "dev:firefox": "wxt -b firefox",
     "build": "buildc -- tsdown",
     "check": "bun run build && check",
-    "postinstall": "buildc --deps-only -- wxt prepare",
+    "prepare": "buildc --deps-only -- wxt prepare",
     "test": "echo 'noop'",
     "prepack": "bun run build"
   },
