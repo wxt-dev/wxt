@@ -11,7 +11,7 @@ A simplified wrapper around the extension storage APIs.
 This module is built-in to WXT, so you don't need to install anything.
 
 ```ts
-import { storage } from 'wxt/storage';
+import { storage } from 'wxt/utils/storage';
 ```
 
 If you use auto-imports, `storage` is auto-imported for you, so you don't even need to import it!
