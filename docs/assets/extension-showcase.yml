@@ -7,13 +7,18 @@
 # Use:
 #
 # - `chromeId` for the Chrome Web Store listing,
-# - `firefoxSlug` for Firefox Add-ons (slug from https://addons.mozilla.org/firefox/addon/{slug}/)
+# - `firefoxSlug` for Firefox Add-ons (slug from https://addons.mozilla.org/firefox/addon/{slug}/),
+# - `edgeId` for the Edge Add-ons listing (ID from https://microsoftedge.microsoft.com/addons/detail/{slug}/{id})
 #
 # You may include one or more of these fields for your extension.
 
 - # Anylang Translator
   chromeId: injdenmpjncknciccmjjmjlgbmnkince
   firefoxSlug: anylang-translator
+
+- # YuzuLingo
+  chromeId: lpkcklfgpimaokcfpmfgjnehiinokihd
+  firefoxSlug: yuzulingo
 
 - # GitHub: Better Line Counts
   chromeId: ocfdgncpifmegplaglcnglhioflaimkd
@@ -30,6 +35,7 @@
 - # StayFree - Website Blocker & Web Analytics
   chromeId: elfaihghhjjoknimpccccmkioofjjfkf
   firefoxSlug: stayfree
+  edgeId: aghmglalnfmjbipodadgbgpakneabgnp
 
 - # Doozy: Ai Made Easy
   chromeId: okifoaikfmpfcamplcfjkpdnhfodpkil
@@ -110,6 +116,7 @@
 - # NiceTab - https://github.com/web-dahuyou/NiceTab
   chromeId: fonflmjnjbkigocpoommgmhljdpljain
   firefoxSlug: nice-tab-manager
+  edgeId: ompjiaelpibiggcnanhbdblkhfdmkgnl
 
 - # Draftly for LinkedIn
   chromeId: fcffekbnfcfdemeekijbbmgmkognnmkd
@@ -150,6 +157,14 @@
 - # YouTube Like-Dislike Shortcut
   chromeId: fdkpkpelkkdkjhpacficichkfifijipc
   firefoxSlug: youtube-like-dislike-shortcut
+
+- # VLC Shortcuts for YouTube
+  chromeId: ccfncalinmelfdbodiediojhddcljnpl
+  firefoxSlug: vlc-shortcuts-for-youtube
+
+- # Cyberpunk 2077 New Tab
+  chromeId: loeholjgiahjakohgpmglbhlfkhegccp
+  firefoxSlug: cyberpunk-2077-new-tab
 
 - # Twitch Channel Points Bonus Collector
   chromeId: kbbdnbaghpcjpdhbjbccadodjejlkkgg
@@ -371,6 +386,7 @@
 - # SiteData - Free Website Traffic Checker & Reverse AdSense Tool
   chromeId: emeakbgdecgmdjgegnejpppcnkcnoaen
   firefoxSlug: sitedata
+  edgeId: amlclomoobpjnacnfiilnmkkdhaceohi
 
 - # Livestream Chat Reader - Text-to-Speech for YouTube/Twitch chat
   chromeId: gpnckbhgpnjciklpoehkmligeaebigaa
@@ -398,6 +414,7 @@
 - # Teams Chat Exporter
   chromeId: jmghclbfbbapimhbgnpffbimphlpolnm
   firefoxSlug: teams-chat-exporter
+  edgeId: phlomfiieaggnbfpacmjmidcjdlaiplp
 
 - # Lofi BGM Player - Free lofi focus music for work & study
   chromeId: jdcppdokgfbnhiacbeplahgnciahnhck
@@ -412,6 +429,7 @@
 - # Glossy New Tab - Say Goodbye to Boring Tabs with live wallpapers
   chromeId: dhiekgdaipindoapjmcnpompdknjeijf
   firefoxSlug: glossy-new-tab
+  edgeId: lknbpnnoaobjkghoalchfdiihhllobhj
 
 - # All API Hub – AI Relay & New API Manager - https://github.com/qixing-jk/all-api-hub
   chromeId: lapnciffpekdengooeolaienkeoilfeo
@@ -434,9 +452,9 @@
   chromeId: fppcbkhpahkbgijkdcpjgjmhpfbmfiih
   firefoxSlug: playfaster
 
-- # LatTab - Learn Latin With Every New Tab
-  chromeId: eiocjaocpmackhbaffoejkcmnfbdpgpj
-  firefoxSlug: lattab-learn-latin-new-tabs
+- # Lexis Arcana - Latin Roots & Proverbs
+  chromeId: lnbjfdfjlppgedgfbplminickpldmcin
+  firefoxSlug: lexis-arcana-latin-new-tab
 
 - # Vim What? - Interactive Vim command reference
   chromeId: ngbehgnlcdjkbnihgpkgdangbhemidge
@@ -498,6 +516,7 @@
 - # Property Track - https://www.propertytrack.co
   chromeId: ahknifalnhmbanoclebllcolcdomfdop
   firefoxSlug: propertytrack
+  edgeId: dphakfbgpkkjlaebfmciognigblfifpk
 
 - # WageSlav3
   chromeId: anhkcmapjhiiofpcgglfljphdgppilof
@@ -512,3 +531,155 @@
 
 - # CopyApes Assistant
   chromeId: affmjifigldmicnbgpghddaneomejmfo
+
+- # Leetcode Enhancer
+  chromeId: cpoclfijojgjiafnlgnhjalkaiabcjch
+
+- # Adaptive Tab Bar Colour
+  firefoxSlug: adaptive-tab-bar-colour
+
+- # ArcPort - Tab Checkpoint
+  chromeId: kajmnfhpmkimleehomeioondgfcjjnbp
+
+- # ArcPort - Tab Rebrand
+  chromeId: pgmohcikgaeddapienpncpbiklbmfkgp
+
+- # MindSnap
+  chromeId: mdcpckfcphpicfpiopfcpeambjknjabl
+
+- # Video Time Manager
+  chromeId: fpoooibdndpjcnoodfionoeakeojdjaj
+  firefoxSlug: youtube-time-manager@avi12.com
+
+- # GringaChange
+  chromeId: amkfidglmdkclmhgnnkicocfcgoplanp
+
+- # FlowPick - https://github.com/ezwebtools/flowpick
+  chromeId: mfinfkkabangbkanlfhhbokgfekjklea
+  firefoxSlug: flowpick
+  edgeId: egbfhgcifljmeaomlbhggplohemjombb
+
+- # TabWatch
+  chromeId: pgjiceamhhcdccdoaiggbfjmmllbhmah
+  firefoxSlug: tabwatch
+
+- # Interline
+  chromeId: mcefogikngeheopmdmaapfgpnnlgcoid
+
+- # Not for You - https://github.com/preziotte/not-for-you
+  chromeId: pakdneaipkfgaahgbafblmdebfoadjca
+  firefoxSlug: notforyou
+
+- # thebusyfish 忙鱼
+  chromeId: moagedmcmbdgjhhdkibbiofndehfkinf
+  edgeId: aldfginpggebfcknhgbleklejhiebdcg
+
+- # Twitter Mark
+  chromeId: phoiffgkjjfnjfljnjgmpobmanghlaga
+  edgeId: efbmkpkaikodpdndafbijjbdncnphdje
+  firefoxSlug: twitter-mark
+
+- # Retube: Custom YouTube Feeds
+  chromeId: elfoingeipkcgkiejbbgghmmoijdeeji
+  firefoxSlug: retube-app
+  edgeId: ikfalppmglkdibnlbpdpcgmmgbppnbkn
+
+- # Social Media Scheduler and Publisher — BulkPublish
+  chromeId: ghpdoohdjijlbldnlffohjphdailmefh
+  firefoxSlug: social-media-scheduling
+
+- # Yeet
+  chromeId: knbfidiiikhjebpijhafdikkjhbgbefe
+  firefoxSlug: get-yeet
+  edgeId: iaiackoabgikdcniiclhbflcnjfhnand
+
+- # Blue Badge Remover
+  chromeId: cjhmbgfnddpcdfmoicfcocekmainhhdm
+  firefoxSlug: blue-badge-remover
+
+- # LoupeKit
+  chromeId: ofmfpfegjgffkgchiebfglboklhejjgl
+  firefoxSlug: loupekit
+
+- # diffy - Review large PRs without leaving GitHub
+  chromeId: oaakiockkfndnholpbeijclfbnldnpfn
+  firefoxSlug: diffy-pr
+  edgeId: bhdajkggepmgloldkdcglcijikjkfodg
+
+- # CliqRelay
+  chromeId: lpflcbiaiffchbkehkningmmckhlibha
+
+- # typinground - Free typing speed test on any webpage
+  chromeId: ladimfhjnlalgefiajchpfnpbbjhfpem
+  firefoxSlug: typinground
+
+- # Tracemark - Live Web Markup
+  chromeId: mgckpdklnjeklihpmplgcfnhncifikjd
+
+- # Redirector
+  chromeId: lioaeidejmlpffbndjhaameocfldlhin
+  firefoxSlug: redirector-url
+  edgeId: jhdjcofnjfeljeekjklhgfmfocfgibmm
+
+- # Twitter Exporter
+  chromeId: lnklhjfbeicncichppfbhjijodjgaejm
+  firefoxSlug: twitter-exporter
+  edgeId: dmcplpafffigalgidmgcioogjihllgjl
+
+- # Input Translator
+  chromeId: namibphobdcighbjjojlhcflpnhobjeo
+  firefoxSlug: input-translator
+  edgeId: goellcedmbnelaoihnjabagfdajllejl
+
+- # Twitter Filter
+  chromeId: ejhilomfbamkbfehkjbhemkpaghpcglj
+  firefoxSlug: twitter-filter
+  edgeId: bidmffpjhlmfnfmnbfhhakpnbikcbehj
+
+- # Clean Twitter
+  chromeId: lbbfmkbgembfbohdadeggdcgdkmfdmpb
+  firefoxSlug: clean-twitter-2333
+  edgeId: akhbfdeilcclmfbmbkndjabkgfhgdede
+
+- # Twitter Blocker
+  chromeId: mbjkhjgpomohfcodieeokjniidffmcga
+  firefoxSlug: twitter-blocker1
+  edgeId: jcehlllpelphhilmbjmjfdinmgkdpclc
+
+- # Claude Exporter
+  chromeId: ifigplgihgdedekfaelihglkhdfogbme
+  firefoxSlug: claude-exporter-plus
+  edgeId: ghllcnlffdoigljhbfaoapeenmkecamd
+
+- # Reddit Exporter
+  chromeId: lnblpminojaaelpbaijpgpdkijkobcge
+  firefoxSlug: reddit-exporter
+  edgeId: ckjmcahfemjdolngoppolbcgbgahgkjc
+
+- # File Transfer – Send Large Files P2P
+  chromeId: lffomfhccijamechladimcfcpijpjnne
+
+- # Hushpad - Notes and env management new tab.
+  chromeId: dgkfpeceojbjmdpjkehcelahhbdklmmd
+  firefoxSlug: hushpad
+
+- # Lara Translate - Professional AI Translation
+  chromeId: fmjahdikmndcdcafpmpciolgaipgblhd
+  edgeId: loaleifahhcddmledcppdmkigognbbbk
+
+- # Text Cheetah: Text Expander & Snippets
+  chromeId: ggomifmddeenapkklncgdnmjgljeenpb
+
+- # RemindMe Tab: Reminders for browser tabs
+  chromeId: omelicgaonbibokibaghogdafhcocdpg
+  edgeId: jcfcbmjdgpipjmknfjnoanifmfjcdpcc
+  firefoxSlug: remindme-tab
+
+- # Emojery
+  chromeId: nlkebphkgappggophjobchogdmdiaajd
+  firefoxSlug: emojery
+  edgeId: jbmbhihbhpnidhfmepifgkeblikjdpcp
+
+- # Markway
+  chromeId: hponfflfgcjikmehlcdcnpapicnljkkc
+  firefoxSlug: markway

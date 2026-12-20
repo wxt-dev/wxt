@@ -1,4 +1,5 @@
 import { Bench } from 'tinybench';
+
 import { createI18n } from '../src';
 
 declare const chrome: any;
@@ -34,6 +35,15 @@ setTimeout(() => {
       .add('Vanilla', () => void chrome.i18n.getMessage(key, [value]))
       .add('WXT I18n', () => void i18n.t(key, [value]));
     await runBench(substitution);
+  }
+
+  {
+    const key = 'namedSubstitution';
+    const value = 'test';
+    const namedSubstitution = new Bench({ name: 'Named substitution' })
+      .add('Vanilla', () => void chrome.i18n.getMessage(key))
+      .add('WXT I18n', () => void i18n.t(key, { value }));
+    await runBench(namedSubstitution);
   }
 
   {

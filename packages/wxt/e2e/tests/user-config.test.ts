@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+import { normalizePath } from '../../src/internal-utils/path-utils';
 import { TestProject } from '../utils';
 
 describe('User Config', () => {
@@ -149,5 +151,70 @@ describe('User Config', () => {
     );
 
     await project.build({ configFile: 'foo.config.ts' });
+  });
+
+  it('should pass watch options to the dev server', async () => {
+    const project = new TestProject();
+    const extendViteDevServerConfig = vi.fn();
+    project.addFile('entrypoints/popup.html', '<html></html>');
+
+    const server = await project.startServer({
+      watchOptions: {
+        usePolling: true,
+        interval: 1000,
+        ignored: ['**/generated/**'],
+      },
+      hooks: {
+        'vite:devServer:extendConfig': extendViteDevServerConfig,
+      },
+      webExt: {
+        disabled: true,
+      },
+    });
+
+    try {
+      const viteConfig = extendViteDevServerConfig.mock.calls[0]?.[0];
+      expect(viteConfig?.server?.watch).toMatchObject({
+        usePolling: true,
+        interval: 1000,
+      });
+      expect(viteConfig?.server?.watch?.ignored).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('.output/**'),
+          expect.stringContaining('.wxt/**'),
+          '**/generated/**',
+        ]),
+      );
+    } finally {
+      await server.stop();
+    }
+  });
+
+  it("should use Vite's default cache directory when importing entrypoints", async () => {
+    const project = new TestProject();
+    project.addFile(
+      'entrypoints/background.ts',
+      `export default defineBackground(() => {});`,
+    );
+    const cacheDirs = new Map<string, string>();
+
+    await project.build({
+      vite: () => ({
+        plugins: [
+          {
+            name: 'test:record-cache-dir',
+            configResolved(config) {
+              cacheDirs.set(config.command, config.cacheDir);
+            },
+          },
+        ],
+      }),
+    });
+
+    const expectedCacheDir = normalizePath(
+      project.resolvePath('node_modules/.vite'),
+    );
+    expect(cacheDirs.get('serve')).toBe(expectedCacheDir);
+    expect(cacheDirs.get('build')).toBe(expectedCacheDir);
   });
 });

@@ -1,12 +1,18 @@
+import { definePeleDiagram } from 'vitepress-pele/client';
+import type { EnhanceAppContext } from 'vitepress/client';
 import DefaultTheme from 'vitepress/theme';
-import Icon from '../components/Icon.vue';
-import EntrypointPatterns from '../components/EntrypointPatterns.vue';
-import UsingWxtSection from '../components/UsingWxtSection.vue';
-import ExampleSearch from '../components/ExampleSearch.vue';
+import { h } from 'vue';
+
 import BlogLayout from '../components/BlogLayout.vue';
+import EntrypointPatterns from '../components/EntrypointPatterns.vue';
+
 import './custom.css';
 import 'virtual:group-icons.css';
-import type { EnhanceAppContext } from 'vitepress/client';
+import 'vitepress-pele/style.css';
+
+import ExampleSearch from '../components/ExampleSearch.vue';
+import Icon from '../components/Icon.vue';
+import UsingWxtSection from '../components/UsingWxtSection.vue';
 import { setupCodeGroupSync } from '../utils/code-groups-sync';
 
 export default {
@@ -19,6 +25,10 @@ export default {
       .component('ExampleSearch', ExampleSearch)
       .component('blog', BlogLayout);
 
+    definePeleDiagram();
     setupCodeGroupSync();
+  },
+  Layout: () => {
+    return h(DefaultTheme.Layout);
   },
 };

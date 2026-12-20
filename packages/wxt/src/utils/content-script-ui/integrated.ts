@@ -1,11 +1,13 @@
 /** @module wxt/utils/content-script-ui/integrated */
-import { ContentScriptContext } from '../content-script-context';
-import type { ContentScriptUi, ContentScriptUiOptions } from './types';
+import type { ContentScriptContext } from '../content-script-context';
 import { applyPosition, createMountFunctions, mountUi } from './shared';
+import type { ContentScriptUi, ContentScriptUiOptions } from './types';
 
 /**
  * Create a content script UI without any isolation.
  *
+ * @param options - Integrated UI options. See {@link ContentScriptUiOptions}
+ *   for shared positioning, anchoring, `append`, and removal options.
  * @see https://wxt.dev/guide/essentials/content-scripts.html#integrated
  */
 export function createIntegratedUi<TMounted>(
@@ -35,7 +37,7 @@ export function createIntegratedUi<TMounted>(
     options,
   );
 
-  ctx.onInvalidated(remove);
+  ctx.onInvalidated(mountFunctions.remove);
 
   return {
     get mounted() {
@@ -58,6 +60,11 @@ export interface IntegratedContentScriptUi<
   wrapper: HTMLElement;
 }
 
+/**
+ * {@inheritDoc wxt/utils/content-script-ui/types!ContentScriptUiOptions}
+ *
+ * @interface
+ */
 export type IntegratedContentScriptUiOptions<TMounted> =
   ContentScriptUiOptions<TMounted> & {
     /**

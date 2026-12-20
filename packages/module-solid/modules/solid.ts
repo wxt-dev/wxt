@@ -1,6 +1,7 @@
 import 'wxt';
+import solid from '@solidjs/vite-plugin';
+import type { Options as PluginOptions } from '@solidjs/vite-plugin';
 import { addImportPreset, addViteConfig, defineWxtModule } from 'wxt/modules';
-import solid, { Options as PluginOptions } from 'vite-plugin-solid';
 
 export default defineWxtModule<SolidModuleOptions>({
   name: '@wxt-dev/module-solid',
@@ -15,7 +16,8 @@ export default defineWxtModule<SolidModuleOptions>({
       },
     }));
 
-    addImportPreset(wxt, 'solid-js');
+    addImportPreset(wxt, 'solid-js/v2');
+    addImportPreset(wxt, '@solidjs/web');
 
     // Enable auto-imports for JSX files
     wxt.hook('config:resolved', (wxt) => {

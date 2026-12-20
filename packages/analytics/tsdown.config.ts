@@ -9,6 +9,9 @@ export default defineConfig({
     'providers/google-analytics-4':
       './modules/analytics/providers/google-analytics-4.ts',
     'providers/umami': './modules/analytics/providers/umami.ts',
+    'providers/moderok': './modules/analytics/providers/moderok.ts',
+    'providers/posthog': './modules/analytics/providers/posthog.ts',
+    'providers/extport': './modules/analytics/providers/extport.ts',
   },
   deps: {
     neverBundle: ['#analytics'],

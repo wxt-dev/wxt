@@ -1,9 +1,10 @@
 import 'wxt';
-import { defineWxtModule } from 'wxt/modules';
+import { access, mkdir } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
+
 import defu from 'defu';
 import sharp from 'sharp';
-import { access, mkdir } from 'node:fs/promises';
+import { defineWxtModule } from 'wxt/modules';
 
 export default defineWxtModule<AutoIconsOptions>({
   name: '@wxt-dev/auto-icons',
@@ -19,18 +20,8 @@ export default defineWxtModule<AutoIconsOptions>({
       },
     );
 
-    // Backward compatibility for the deprecated option
-    if (options?.grayscaleOnDevelopment !== undefined) {
-      wxt.logger.warn(
-        '`[auto-icons]` "grayscaleOnDevelopment" is deprecated. Use "developmentIndicator" instead.',
-      );
-
-      if (options?.developmentIndicator === undefined) {
-        parsedOptions.developmentIndicator = options!.grayscaleOnDevelopment
-          ? 'grayscale'
-          : false;
-      }
-    }
+    // Custom sizes replace defaults. Remove duplicate sizes.
+    const sizes = Array.from(new Set(options?.sizes ?? parsedOptions.sizes));
 
     const resolvedPath = resolve(wxt.config.srcDir, parsedOptions.baseIconPath);
 
@@ -54,14 +45,18 @@ export default defineWxtModule<AutoIconsOptions>({
         );
 
       manifest.icons = Object.fromEntries(
-        parsedOptions.sizes.map((size) => [size, `icons/${size}.png`]),
+        sizes.map((size) => [size, `icons/${size}.png`]),
       );
     });
 
     wxt.hooks.hook('build:done', async (wxt, output) => {
-      const outputFolder = wxt.config.outDir;
+      if (sizes.length === 0) return;
 
-      for (const size of parsedOptions.sizes) {
+      const outputFolder = wxt.config.outDir;
+      // Sharp cannot create the folder itself, so it must exist before the first write.
+      await mkdir(resolve(outputFolder, 'icons'), { recursive: true });
+
+      for (const size of sizes) {
         const resizedImage = sharp(resolvedPath).resize(size).png();
 
         if (wxt.config.mode === 'development') {
@@ -95,7 +90,6 @@ export default defineWxtModule<AutoIconsOptions>({
           }
         }
 
-        mkdir(resolve(outputFolder, 'icons'), { recursive: true });
         await resizedImage.toFile(resolve(outputFolder, `icons/${size}.png`));
 
         output.publicAssets.push({
@@ -106,7 +100,7 @@ export default defineWxtModule<AutoIconsOptions>({
     });
 
     wxt.hooks.hook('prepare:publicPaths', (wxt, paths) => {
-      for (const size of parsedOptions.sizes) {
+      for (const size of sizes) {
         paths.push(`icons/${size}.png`);
       }
     });
@@ -139,15 +133,12 @@ export interface AutoIconsOptions {
    * @default 'grayscale'
    */
   developmentIndicator?: 'grayscale' | 'overlay' | false;
+
   /**
-   * Grayscale the image when in development mode to indicate development
+   * Sizes to generate icons for.
    *
-   * @deprecated Use `developmentIndicator` instead
-   * @default true
-   */
-  grayscaleOnDevelopment?: boolean;
-  /**
-   * Sizes to generate icons for
+   * When provided, replaces the default sizes. An empty array generates no
+   * icons.
    *
    * @default [128, 48, 32, 16]
    */

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+
+import type { EslintConfigVersion } from '../../src';
 import { TestProject } from '../utils';
 
 describe('Auto Imports', () => {
@@ -28,7 +30,7 @@ describe('Auto Imports', () => {
             const defineContentScript: typeof import('wxt/utils/define-content-script').defineContentScript
             const defineUnlistedScript: typeof import('wxt/utils/define-unlisted-script').defineUnlistedScript
             const defineWxtPlugin: typeof import('wxt/utils/define-wxt-plugin').defineWxtPlugin
-            const fakeBrowser: typeof import('wxt/testing').fakeBrowser
+            const fakeBrowser: typeof import('wxt/testing/fake-browser').fakeBrowser
             const getAppConfig: typeof import('wxt/utils/app-config').getAppConfig
             const injectScript: typeof import('wxt/utils/inject-script').injectScript
             const storage: typeof import('wxt/utils/storage').storage
@@ -38,30 +40,39 @@ describe('Auto Imports', () => {
           declare global {
             // @ts-ignore
             export type { Browser } from 'wxt/browser'
+            // @ts-ignore
             import('wxt/browser')
             // @ts-ignore
             export type { StorageArea, WxtStorage, WxtStorageItem, StorageItemKey, StorageAreaChanges, MigrationError } from 'wxt/utils/storage'
+            // @ts-ignore
             import('wxt/utils/storage')
             // @ts-ignore
             export type { WxtWindowEventMap } from 'wxt/utils/content-script-context'
+            // @ts-ignore
             import('wxt/utils/content-script-context')
             // @ts-ignore
             export type { IframeContentScriptUi, IframeContentScriptUiOptions } from 'wxt/utils/content-script-ui/iframe'
+            // @ts-ignore
             import('wxt/utils/content-script-ui/iframe')
             // @ts-ignore
             export type { IntegratedContentScriptUi, IntegratedContentScriptUiOptions } from 'wxt/utils/content-script-ui/integrated'
+            // @ts-ignore
             import('wxt/utils/content-script-ui/integrated')
             // @ts-ignore
             export type { ShadowRootContentScriptUi, ShadowRootContentScriptUiOptions } from 'wxt/utils/content-script-ui/shadow-root'
+            // @ts-ignore
             import('wxt/utils/content-script-ui/shadow-root')
             // @ts-ignore
             export type { ContentScriptUi, ContentScriptUiOptions, ContentScriptOverlayAlignment, ContentScriptAppendMode, ContentScriptInlinePositioningOptions, ContentScriptOverlayPositioningOptions, ContentScriptModalPositioningOptions, ContentScriptPositioningOptions, ContentScriptAnchoredOptions, AutoMountOptions, StopAutoMount, AutoMount } from 'wxt/utils/content-script-ui/types'
+            // @ts-ignore
             import('wxt/utils/content-script-ui/types')
             // @ts-ignore
             export type { WxtAppConfig } from 'wxt/utils/define-app-config'
+            // @ts-ignore
             import('wxt/utils/define-app-config')
             // @ts-ignore
             export type { ScriptPublicPath, InjectScriptOptions } from 'wxt/utils/inject-script'
+            // @ts-ignore
             import('wxt/utils/inject-script')
           }
           "
@@ -124,11 +135,61 @@ describe('Auto Imports', () => {
             export { defineWxtPlugin } from 'wxt/utils/define-wxt-plugin';
             export { injectScript, ScriptPublicPath, InjectScriptOptions } from 'wxt/utils/inject-script';
             export { InvalidMatchPattern, MatchPattern } from 'wxt/utils/match-patterns';
-            export { fakeBrowser } from 'wxt/testing';
+            export { fakeBrowser } from 'wxt/testing/fake-browser';
             export { startOfDay } from '../utils/time';
           }
           "
         `);
+    });
+  });
+
+  describe('imports: { scan: false }', () => {
+    it('should not auto-import from the default directories, but should keep preset/library imports', async () => {
+      const project = new TestProject();
+      project.setConfigFileConfig({
+        imports: { scan: false },
+      });
+      project.addFile('entrypoints/popup.html', `<html></html>`);
+      project.addFile(
+        'utils/time.ts',
+        `export function startOfDay(date: Date): Date {
+          throw Error("TODO")
+        }`,
+      );
+
+      await project.prepare();
+
+      const declaration = await project.serializeFile(
+        '.wxt/types/imports.d.ts',
+      );
+      expect(declaration).not.toContain('startOfDay');
+      expect(declaration).toContain('browser');
+    });
+
+    it('should only auto-import from directories explicitly listed in dirs', async () => {
+      const project = new TestProject();
+      project.setConfigFileConfig({
+        imports: { scan: false, dirs: ['helpers'] },
+      });
+      project.addFile('entrypoints/popup.html', `<html></html>`);
+      project.addFile(
+        'utils/time.ts',
+        `export function startOfDay(date: Date): Date {
+          throw Error("TODO")
+        }`,
+      );
+      project.addFile(
+        'helpers/index.ts',
+        `export function helperFn(): void {}`,
+      );
+
+      await project.prepare();
+
+      const declaration = await project.serializeFile(
+        '.wxt/types/imports.d.ts',
+      );
+      expect(declaration).not.toContain('startOfDay');
+      expect(declaration).toContain('helperFn');
     });
   });
 
@@ -209,32 +270,38 @@ describe('Auto Imports', () => {
             export { defineWxtPlugin } from 'wxt/utils/define-wxt-plugin';
             export { injectScript, ScriptPublicPath, InjectScriptOptions } from 'wxt/utils/inject-script';
             export { InvalidMatchPattern, MatchPattern } from 'wxt/utils/match-patterns';
-            export { fakeBrowser } from 'wxt/testing';
+            export { fakeBrowser } from 'wxt/testing/fake-browser';
           }
           "
         `);
     });
   });
 
-  describe('eslintrc', () => {
-    it('"enabled: true" should output a JSON config file compatible with ESlint 8', async () => {
-      const project = new TestProject();
-      project.addFile('entrypoints/popup.html', `<html></html>`);
+  describe('eslint config', () => {
+    it.each([true, 'auto'] as const)(
+      '"enabled: %s" should output a JSON config file compatible with ESLint of package.json',
+      async (enabled) => {
+        const project = new TestProject();
+        project.addFile('entrypoints/popup.html', `<html></html>`);
 
-      await project.prepare({
-        imports: {
-          eslintrc: {
-            enabled: true,
+        await project.prepare({
+          imports: {
+            eslintrc: {
+              enabled,
+            },
           },
-        },
-      });
+        });
 
-      expect(
-        await project.serializeFile('.wxt/eslintrc-auto-import.json'),
-      ).toMatchSnapshot();
-    });
+        expect(
+          await project.serializeFile('.wxt/eslint-auto-imports.mjs'),
+        ).toMatchSnapshot();
+        expect(
+          await project.serializeFile('.wxt/eslint-auto-imports.d.mts'),
+        ).toMatchSnapshot();
+      },
+    );
 
-    it('"enabled: 8" should output a JSON config file compatible with ESlint 8', async () => {
+    it('"enabled: 8" should output a JSON config file compatible with ESLint <=8', async () => {
       const project = new TestProject();
       project.addFile('entrypoints/popup.html', `<html></html>`);
 
@@ -251,7 +318,7 @@ describe('Auto Imports', () => {
       ).toMatchSnapshot();
     });
 
-    it('"enabled: 9" should output a flat config file compatible with ESlint 9', async () => {
+    it('"enabled: 9" should output a flat config file compatible with ESLint >=9', async () => {
       const project = new TestProject();
       project.addFile('entrypoints/popup.html', `<html></html>`);
 
@@ -266,9 +333,12 @@ describe('Auto Imports', () => {
       expect(
         await project.serializeFile('.wxt/eslint-auto-imports.mjs'),
       ).toMatchSnapshot();
+      expect(
+        await project.serializeFile('.wxt/eslint-auto-imports.d.mts'),
+      ).toMatchSnapshot();
     });
 
-    it('"enabled: false" should NOT output an ESlint config file', async () => {
+    it('"enabled: false" should NOT output an ESLint config file', async () => {
       const project = new TestProject();
       project.addFile('entrypoints/popup.html', `<html></html>`);
 
@@ -303,22 +373,29 @@ describe('Auto Imports', () => {
       });
 
       expect(await project.serializeFile('example.json')).toMatchSnapshot();
+      expect(await project.serializeFile('example.d.ts')).toMatchSnapshot();
     });
 
     describe('Actual linting results', () => {
       async function runEslint(
         project: TestProject,
-        version: boolean | 'auto' | 8 | 9,
+        enabled: EslintConfigVersion,
       ) {
         project.addFile(
           'entrypoints/background.js',
           `export default defineBackground(() => {})`,
         );
         await project.prepare({
-          imports: { eslintrc: { enabled: version } },
+          imports: { eslintrc: { enabled } },
         });
 
-        return await project.run('eslint', 'entrypoints/background.js');
+        // The repo's root eslint.config.mjs would otherwise be picked up by
+        // ESLint 8 and force flat config mode.
+        return await project.runWithEnv(
+          enabled === 8 ? { ESLINT_USE_FLAT_CONFIG: 'false' } : {},
+          'eslint',
+          'entrypoints/background.js',
+        );
       }
 
       describe('ESLint 9', () => {
@@ -342,9 +419,11 @@ describe('Auto Imports', () => {
 
           await expect(runEslint(project, 9)).rejects.toMatchObject({
             exitCode: 1,
-            stdout: expect.stringContaining(
-              "'defineBackground' is not defined",
-            ),
+            output: {
+              stdout: expect.stringContaining(
+                "'defineBackground' is not defined",
+              ),
+            },
           });
         });
 
@@ -391,9 +470,11 @@ describe('Auto Imports', () => {
 
           await expect(runEslint(project, 8)).rejects.toMatchObject({
             exitCode: 1,
-            stdout: expect.stringContaining(
-              "'defineBackground' is not defined",
-            ),
+            output: {
+              stdout: expect.stringContaining(
+                "'defineBackground' is not defined",
+              ),
+            },
           });
         });
 
