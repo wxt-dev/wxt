@@ -70,5 +70,63 @@ describe('Shadow Root Utils', () => {
         documentCss: expectedDocumentCss,
       });
     });
+
+    it('should ignore @font-face and @property mentioned inside comments', () => {
+      const css = `/* @font-face is defined by the page */
+.btn {
+  color: red;
+}`;
+
+      const actual = splitShadowRootCss(css);
+
+      expect(actual).toEqual({
+        documentCss: '',
+        shadowCss: css,
+      });
+    });
+
+    it('should keep comments mentioning @property in the shadow CSS', () => {
+      const css = `/* @property --foo is registered by the page */
+:host {
+  display: block;
+}`;
+
+      const actual = splitShadowRootCss(css);
+
+      expect(actual).toEqual({
+        documentCss: '',
+        shadowCss: css,
+      });
+    });
+
+    it('should only extract real at-rules when comments also mention them', () => {
+      const css = `/* @font-face is defined by the page */
+.one {
+  color: blue;
+}
+@property --test {
+  initial-value: 0;
+}
+/* @property --bar comes from the page */
+.two {
+  color: red;
+}`;
+
+      const actual = splitShadowRootCss(css);
+
+      expect(actual).toEqual({
+        documentCss: `@property --test {
+  initial-value: 0;
+}`,
+        shadowCss: `/* @font-face is defined by the page */
+.one {
+  color: blue;
+}
+/* @property --bar comes from the page */
+.two {
+  color: red;
+}`,
+      });
+    });
   });
 });
