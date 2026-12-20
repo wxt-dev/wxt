@@ -150,7 +150,7 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
         with:
-          postinstall: 'false'
+          prepare: 'false'
 
       - name: Pack WXT package
         run: bun pm pack
