@@ -4,13 +4,13 @@ import { relative, resolve } from 'path';
 
 import JSON5 from 'json5';
 import { parseHTML } from 'linkedom';
-import { camelCase } from 'scule';
 
 import {
   isHtmlEntrypoint,
   isJsEntrypoint,
   resolvePerBrowserOptions,
 } from '../internal-utils/entrypoint-utils';
+import { camelCase } from '../internal-utils/string-utils';
 import type {
   BackgroundEntrypoint,
   ContentScriptEntrypoint,
