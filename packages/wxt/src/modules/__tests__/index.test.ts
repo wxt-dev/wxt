@@ -1,10 +1,53 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { createHooks } from 'hookable';
 import { describe, it, expect } from 'vitest';
 
-import { addImportPreset, addViteConfig } from '../';
+import { addImportPreset, addViteConfig, formatImportPath } from '../';
 import { fakeWxt } from '../../internal-utils/testing/fake-objects';
 
 describe('Module Utilities', () => {
+  describe('formatImportPath', () => {
+    it.each([
+      ["/tmp/foo'bar/main.ts", 'file:///tmp/foo%27bar/main.ts'],
+      ['src/my file#1.ts', './src/my%20file%231.ts'],
+      ['.config/index.ts', './.config/index.ts'],
+      ['./src/main.ts', './src/main.ts'],
+      ['..\\src\\main.ts', '../src/main.ts'],
+      ['src/it\'s "100%"?.ts', './src/it%27s%20%22100%25%22%3F.ts'],
+      ['src/%23.ts', './src/%2523.ts'],
+    ])('should format "%s" as "%s"', (input, expected) => {
+      expect(formatImportPath(input)).toBe(expected);
+    });
+
+    it('should detect absolute paths using the host OS', () => {
+      expect(formatImportPath('C:/src/main.ts')).toBe(
+        process.platform === 'win32'
+          ? 'file:///C:/src/main.ts'
+          : './C%3A/src/main.ts',
+      );
+    });
+
+    it.each([
+      [
+        "C:\\Users\\My Project\\#config's?.js",
+        'file:///C:/Users/My%20Project/%23config%27s%3F.js',
+      ],
+      ['\\\\server\\share\\main.ts', 'file://server/share/main.ts'],
+    ])(
+      'should support explicit Windows paths on any OS: %s',
+      (input, expected) => {
+        expect(formatImportPath(input, true)).toBe(expected);
+      },
+    );
+
+    it('should resolve a relative path when an absolute import is requested', () => {
+      const path = "src/it's here.ts";
+      expect(fileURLToPath(formatImportPath(path, true))).toBe(resolve(path));
+    });
+  });
+
   describe('addViteConfig', () => {
     it('should add base vite config', async () => {
       const wxt = fakeWxt({
