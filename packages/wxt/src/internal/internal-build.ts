@@ -31,8 +31,15 @@ import { rebuild } from './rebuild';
  * 2. Executes the rebuild function with a blank previous output so everything is
  *    built (see `rebuild` for more details)
  * 3. Prints the summary
+ *
+ * The returned `entrypoints` include skipped ones, unlike `output.steps`, which
+ * only lists built entrypoints. `zip()` relies on this to exclude the source
+ * files of skipped entrypoints from the sources zip.
  */
-export async function internalBuild(): Promise<BuildOutput> {
+export async function internalBuild(): Promise<{
+  output: BuildOutput;
+  entrypoints: Entrypoint[];
+}> {
   await wxt.hooks.callHook('build:before', wxt);
 
   const verb = wxt.config.command === 'serve' ? 'Pre-rendering' : 'Building';
@@ -99,7 +106,7 @@ export async function internalBuild(): Promise<BuildOutput> {
     }
   }
 
-  return output;
+  return { output, entrypoints };
 }
 
 async function combineAnalysisStats(): Promise<void> {
