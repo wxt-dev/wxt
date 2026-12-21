@@ -258,7 +258,7 @@ The provider automatically respects Firefox's built-in data-collection consent (
 If your analytics platform is not supported, you can provide an implementation of the `AnalyticsProvider` type in your `app.config.ts` instead:
 
 ```ts
-import { defineAnalyticsProvider } from '@wxt-dev/analytics/client';
+import { defineAnalyticsProvider } from '@wxt-dev/analytics';
 
 interface CustomAnalyticsOptions {
   // ...
@@ -289,7 +289,7 @@ User ID and properties are stored in `browser.storage.local`. To change this or 
 
 ```ts
 // app.config.ts
-import { storage } from 'wxt/storage';
+import { storage } from 'wxt/utils/storage';
 
 export default defineAppConfig({
   analytics: {
@@ -309,7 +309,7 @@ Alternatively, a common pattern is to use a random string as the user ID. This k
 
 ```ts
 // app.config.ts
-import { storage } from 'wxt/storage';
+import { storage } from 'wxt/utils/storage';
 
 export default defineAppConfig({
   analytics: {
@@ -361,7 +361,7 @@ By default, **analytics is disabled**. You can configure how the value is stored
 
 ```ts
 // app.config.ts
-import { storage } from 'wxt/storage';
+import { storage } from 'wxt/utils/storage';
 
 export default defineAppConfig({
   analytics: {
