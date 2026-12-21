@@ -104,7 +104,7 @@ The module can be configured via the `i18n` config:
 
 ```ts
 export default defineConfig({
-  modules: ['@wxt-dev/i18n'],
+  modules: ['@wxt-dev/i18n/module'],
   i18n: {
     // ...
   },
@@ -172,6 +172,23 @@ dollars: $$$1
 ```ts
 i18n.t('dollars', ['1.00']); // "$1.00"
 ```
+
+#### Named Substitutions
+
+You can also use named substitutions with `{key}` placeholders:
+
+```yml
+welcome: Hello {name}, welcome to {appName}!
+```
+
+```ts
+i18n.t('welcome', {
+  name: 'Ada',
+  appName: 'WXT',
+}); // "Hello Ada, welcome to WXT!"
+```
+
+Missing keys are left unchanged in the returned message.
 
 ### Plural Forms
 

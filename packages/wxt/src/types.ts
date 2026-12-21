@@ -1,13 +1,14 @@
-import type * as vite from 'vite';
-import { UnimportOptions, Import } from 'unimport';
-import { LogLevel } from 'consola';
-import type { ContentScriptContext } from './utils/content-script-context';
 import type { PluginVisualizerOptions } from '@aklinker1/rollup-plugin-visualizer';
-import { ResolvedConfig as C12ResolvedConfig } from 'c12';
-import { Hookable, NestedHooks } from 'hookable';
-import type * as Nypm from 'nypm';
-import { ManifestContentScript } from './core/utils/types';
 import type { Browser } from '@wxt-dev/browser';
+import type { ResolvedConfig as C12ResolvedConfig } from 'c12';
+import type { LogLevel } from 'consola';
+import type { Hookable, NestedHooks } from 'hookable';
+import type * as Nypm from 'nypm';
+import type { Import, UnimportOptions } from 'unimport';
+import type * as vite from 'vite';
+
+import type { ManifestContentScript } from './internal-utils/type-utils';
+import type { ContentScriptContext } from './utils/content-script-context';
 
 export interface InlineConfig {
   /**
@@ -58,8 +59,7 @@ export interface InlineConfig {
    *
    * - <span v-pre>`{{browser}}`</span>: The target browser (e.g., 'chrome',
    *   'firefox')
-   * - <span v-pre>`{{manifestVersion}}`</span>: The manifest version (e.g., 2 or
-   *   3)
+   * - <span v-pre>`{{manifestVersion}}`</span>: The manifest version (e.g., 2 or 3)
    * - <span v-pre>`{{mode}}`</span>: The build mode (e.g., 'development',
    *   'production')
    * - <span v-pre>`{{modeSuffix}}`</span>: A suffix based on the mode ('-dev' for
@@ -132,6 +132,20 @@ export interface InlineConfig {
    */
   manifestVersion?: TargetManifestVersion;
   /**
+   * Chokidar options used by dev-mode file watchers. This is useful in
+   * containers, WSL, and network file systems where native file events can be
+   * unreliable.
+   *
+   * @example
+   *   export default defineConfig({
+   *     watchOptions: {
+   *       usePolling: true,
+   *       interval: 1000,
+   *     },
+   *   });
+   */
+  watchOptions?: vite.WatchOptions;
+  /**
    * Override the logger used.
    *
    * @default
@@ -159,14 +173,17 @@ export interface InlineConfig {
      * https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent
      */
     firefoxDataCollection?: boolean;
+    /**
+     * Suppress warnings when the Firefox extension ID is missing.
+     * https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/browser_specific_settings#id
+     */
+    firefoxId?: boolean;
   };
   /**
    * Configure browser startup. Options set here can be overridden in a
    * `web-ext.config.ts` file.
    */
   webExt?: WebExtConfig;
-  /** @deprecated Use `webExt` instead. Same option, just renamed. */
-  runner?: WebExtConfig;
   zip?: {
     /**
      * Configure the filename output when zipping files.
@@ -175,16 +192,20 @@ export interface InlineConfig {
      *
      * - <span v-pre>`{{name}}`</span> - The project's name converted to
      *   kebab-case
-     * - <span v-pre>`{{version}}`</span> - The version_name or version from the
-     *   manifest
+     * - <span v-pre>`{{version}}`</span> - The version from the manifest
+     * - <span v-pre>`{{versionName}}`</span> - The `version_name` from the
+     *   manifest or, if not set (i.e. if built for Firefox), the `version` from
+     *   the manifest
      * - <span v-pre>`{{packageVersion}}`</span> - The version from the
      *   package.json
      * - <span v-pre>`{{browser}}`</span> - The target browser from the
      *   `--browser` CLI flag
      * - <span v-pre>`{{mode}}`</span> - The current mode
+     * - <span v-pre>`{{modeSuffix}}`</span>: A suffix based on the mode ('-dev'
+     *   for development, '' for production)
      * - <span v-pre>`{{manifestVersion}}`</span> - Either "2" or "3"
      *
-     * @default '{{name}}-{{version}}-{{browser}}.zip'
+     * @default '{{name}}-{{packageVersion}}-{{browser}}{{modeSuffix}}.zip'
      */
     artifactTemplate?: string;
     /**
@@ -204,16 +225,20 @@ export interface InlineConfig {
      *
      * - <span v-pre>`{{name}}`</span> - The project's name converted to
      *   kebab-case
-     * - <span v-pre>`{{version}}`</span> - The version_name or version from the
-     *   manifest
+     * - <span v-pre>`{{version}}`</span> - The version from the manifest
+     * - <span v-pre>`{{versionName}}`</span> - The `version_name` from the
+     *   manifest or, if not set (i.e. if built for Firefox), the `version` from
+     *   the manifest
      * - <span v-pre>`{{packageVersion}}`</span> - The version from the
      *   package.json
      * - <span v-pre>`{{browser}}`</span> - The target browser from the
      *   `--browser` CLI flag
      * - <span v-pre>`{{mode}}`</span> - The current mode
+     * - <span v-pre>`{{modeSuffix}}`</span>: A suffix based on the mode ('-dev'
+     *   for development, '' for production)
      * - <span v-pre>`{{manifestVersion}}`</span> - Either "2" or "3"
      *
-     * @default '{{name}}-{{version}}-sources.zip'
+     * @default '{{name}}-{{packageVersion}}-sources{{modeSuffix}}.zip'
      */
     sourcesTemplate?: string;
     /**
@@ -229,25 +254,39 @@ export interface InlineConfig {
      */
     sourcesRoot?: string;
     /**
-     * [Picomatch](https://www.npmjs.com/package/picomatch) patterns of files to
-     * include when creating a ZIP of all your source code for Firefox. Patterns
-     * are relative to your `config.zip.sourcesRoot`.
+     * [Tinyglobby](https://npmjs.org/tinyglobby) patterns of files to include
+     * when creating a ZIP of all your source code for Firefox. Patterns are
+     * relative to your `config.zip.sourcesRoot`.
      *
-     * This setting overrides `excludeSources`. So if a file matches both lists,
-     * it is included in the ZIP.
+     * Sources ZIP files are created using standard allowlist/blocklist
+     * behavior:
+     *
+     * - You specify a pattern to "include" (via `includeSources`), then a pattern
+     *   to "exclude" from the included files (via `excludeSources`).
+     *
+     * By default, this option includes all files except for hidden files and
+     * directories (files/directories starting with a `.`).
+     *
+     * If you want to include hidden files/directories in your sources ZIP, see
+     * `InlineConfig.zip.dotSources`.
      *
      * @example
-     *   [
-     *     'coverage', // Include the coverage directory in the `sourcesRoot`
-     *   ];
+     *   ['entrypoints/**', 'wxt.config.ts', 'package.json', 'tsconfig.json'];
      */
     includeSources?: string[];
     /**
-     * [Picomatch](https://www.npmjs.com/package/picomatch) patterns of files to
-     * exclude when creating a ZIP of all your source code for Firefox. Patterns
-     * are relative to your `config.zip.sourcesRoot`.
+     * [Tinyglobby](https://npmjs.org/tinyglobby) patterns of files to exclude
+     * when creating a ZIP of all your source code for Firefox. Patterns are
+     * relative to your `config.zip.sourcesRoot`.
      *
-     * Hidden files, node_modules, and tests are ignored by default.
+     * By default, WXT excludes some files:
+     *
+     * - `node_modules`
+     * - Tests files and directories
+     * - Output directory
+     *
+     * Any values specified in this option will be merged with the ones above -
+     * you cannot replace the default values, only add to them.
      *
      * @example
      *   [
@@ -256,13 +295,31 @@ export interface InlineConfig {
      */
     excludeSources?: string[];
     /**
-     * [Picomatch](https://www.npmjs.com/package/picomatch) patterns of files to
-     * exclude when zipping the extension.
+     * Include hidden files/directories in your sources ZIP.
+     *
+     * [Tinyglobby](https://npmjs.org/tinyglobby) does not match against files
+     * and directory that start with a `.` by default. For example, if you need
+     * to include a `.env` file, you need to set this to `true`, then exclude
+     * other hidden files/directories in `excludeSources`.
+     *
+     * **Be very careful when this is enabled - WXT may include files with
+     * secrets in your ZIP you did not intend to share with Mozilla or upload to
+     * other places**. Make sure all hidden files you don't want to include are
+     * added to `excludeSources`.
+     *
+     * @default false
+     */
+    dotSources?: boolean;
+    /**
+     * [Tinyglobby](https://npmjs.org/tinyglobby) patterns of files to exclude
+     * when zipping the extension.
      *
      * @example
      *   [
      *     '**\/*.map', // Exclude all sourcemaps
      *   ];
+     *
+     * @default [ ]
      */
     exclude?: string[];
     /**
@@ -363,7 +420,23 @@ export interface InlineConfig {
    */
   alias?: Record<string, string>;
   /** Experimental settings - use with caution. */
-  experimental?: {};
+  experimental?: {
+    /**
+     * Some libraries include unicode characters Chrome does not allow in
+     * extensions. If you receive "Could not load content script... it is not
+     * UTF-8 encoded", enable this setting.
+     *
+     * It is not enabled by default because it will slow down your build, and
+     * because it's very rare to have the problematic characters in JS. So not
+     * every extension needs this flag enabled.
+     *
+     * For more details, see:
+     *
+     * - https://github.com/wxt-dev/wxt/issues/353
+     * - https://github.com/wxt-dev/wxt/issues/2535
+     */
+    escapeUnicode?: boolean;
+  };
   /** Config effecting dev mode only. */
   dev?: {
     server?: {
@@ -393,13 +466,6 @@ export interface InlineConfig {
        * @default false
        */
       strictPort?: boolean;
-      /**
-       * Hostname to run the dev server on.
-       *
-       * @deprecated Use `host` to specify the interface to bind to, or use
-       *   `origin` to specify the dev server hostname.
-       */
-      hostname?: string;
     };
     /**
      * Controls whether a custom keyboard shortcut command, `Alt+R`, is added
@@ -471,8 +537,8 @@ export interface WxtHooks {
    * Called when WXT has created Vite's config for the dev server. Useful if you
    * want to add plugins or update the vite config per entrypoint group.
    *
-   * @param viteConfig The config that will be used to build the entrypoints.
-   *   Can be updated by reference.
+   * @param config The config that will be used to build the entrypoints. Can be
+   *   updated by reference.
    */
   'vite:devServer:extendConfig': (config: vite.InlineConfig) => HookResult;
 }
@@ -577,6 +643,18 @@ export interface Logger {
   level: LogLevel;
 }
 
+/**
+ * The logger available at `wxt.logger` and `wxt.config.logger`. Extends
+ * {@link Logger} with a `warnOnce` which only logs a message once per process.
+ */
+export interface WxtLogger extends Logger {
+  /**
+   * Same as {@link Logger.warn}, but only logs a given message once per process,
+   * even if called multiple times with the same arguments.
+   */
+  warnOnce(...args: any[]): void;
+}
+
 export interface BaseEntrypointOptions {
   /**
    * List of target browsers to include this entrypoint in. Defaults to being
@@ -617,7 +695,7 @@ export interface BaseScriptEntrypointOptions extends BaseEntrypointOptions {
    * the default IIFE variable name may conflict with an existing variable on
    * the target page. This applies to content scripts with world=MAIN, and
    * others, such as unlisted scripts, that could be dynamically injected into
-   * the page with a <script> tag.
+   * the page with a `<script>` tag.
    *
    * Available options:
    *
@@ -625,12 +703,12 @@ export interface BaseScriptEntrypointOptions extends BaseEntrypointOptions {
    *   name
    * - `false`: Output the IIFE without a variable name, making it anonymous. This
    *   is the safest option to avoid conflicts with existing variables on the
-   *   page. This will become the default in a future version of WXT.
+   *   page.
    * - `string`: Use the provided string as the global variable name.
    * - `function`: A function that receives the entrypoint and returns a string to
    *   use as the variable name.
    *
-   * @default true
+   * @default false
    */
   globalName?: string | boolean | ((entrypoint: Entrypoint) => string);
 }
@@ -711,6 +789,22 @@ export interface BaseContentScriptEntrypointOptions extends BaseScriptEntrypoint
    * @default 'manifest'
    */
   registration?: PerBrowserOption<'manifest' | 'runtime'>;
+  /**
+   * Do not send the `wxt:content-script-started` message via
+   * `window.postMessage`.
+   *
+   * This has been replaced with custom events. The `postMessage` call is kept
+   * for backwards compatibility. For some websites the `postMessage` call is
+   * undesirable, such as those with poorly written message event listeners.
+   *
+   * Setting this to `true` opts into the behavior that will become the default
+   * in a future version of WXT, where the `postMessage` call is removed
+   * entirely.
+   *
+   * See https://github.com/wxt-dev/wxt/pull/1938 and
+   * https://github.com/wxt-dev/wxt/pull/2035 for a detailed discussion.
+   */
+  noScriptStartedPostMessage?: boolean;
 }
 
 export interface MainWorldContentScriptEntrypointOptions extends BaseContentScriptEntrypointOptions {
@@ -1015,19 +1109,21 @@ export interface FirefoxDataCollectionPermissions {
  * configure entrypoints here, they are configured inline.
  */
 export type UserManifest = {
-  [key in keyof Browser.runtime.ManifestV3 as key extends
-    | 'action'
-    | 'background'
-    | 'chrome_url_overrides'
-    | 'devtools_page'
-    | 'manifest_version'
-    | 'options_page'
-    | 'options_ui'
-    | 'permissions'
-    | 'sandbox'
-    | 'web_accessible_resources'
-    ? never
-    : key]?: Browser.runtime.ManifestV3[key];
+  [
+    key in keyof Browser.runtime.ManifestV3 as key extends
+      | 'action'
+      | 'background'
+      | 'chrome_url_overrides'
+      | 'devtools_page'
+      | 'manifest_version'
+      | 'options_page'
+      | 'options_ui'
+      | 'permissions'
+      | 'sandbox'
+      | 'web_accessible_resources'
+      ? never
+      : key
+  ]?: Browser.runtime.ManifestV3[key];
 } & {
   // Add any Browser-specific or MV2 properties that WXT supports here
   action?: Browser.runtime.ManifestV3['action'] & {
@@ -1064,7 +1160,7 @@ export type UserManifest = {
     };
   };
   permissions?: (
-    | Browser.runtime.ManifestPermissions
+    | Browser.runtime.ManifestPermission
     | (string & Record<never, never>)
   )[];
   web_accessible_resources?:
@@ -1095,16 +1191,13 @@ export interface ConfigEnv {
   /**
    * Manifest version passed in from the CLI via the `--mv2` or `--mv3` flags.
    * When not passed, it depends on the target browser. See [the
-   * guide](https://wxt.dev/guide/key-concepts/multiple-browsers.html#target-manifest-version)
+   * guide](https://wxt.dev/guide/essentials/target-different-browsers.html#target-a-manifest-version)
    * for more details.
    */
   manifestVersion: 2 | 3;
 }
 
 export type WxtCommand = 'build' | 'serve';
-
-/** @deprecated Use `WebExtConfig` instead. */
-export type ExtensionRunnerConfig = WebExtConfig;
 
 /**
  * Options for how [`web-ext`](https://github.com/mozilla/web-ext) starts the
@@ -1145,21 +1238,6 @@ export interface WebExtConfig {
    *   default_directory: "/my/custom/dir",
    *   },
    *   }
-   *
-   * @default
-   * // Enable dev mode and allow content script sourcemaps
-   * {
-   *   devtools: {
-   *     synced_preferences_sync_disabled: {
-   *       skipContentScripts: false,
-   *     },
-   *   }
-   *   extensions: {
-   *     ui: {
-   *       developer_mode: true,
-   *     },
-   *   }
-   * }
    */
   chromiumPref?: Record<string, any>;
   /**
@@ -1177,6 +1255,17 @@ export interface WebExtConfig {
   startUrls?: string[];
   /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#keep-profile-changes */
   keepProfileChanges?: boolean;
+  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-device */
+  adbDevice?: string;
+  /** @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#adb-bin */
+  adbBin?: string;
+  /**
+   * Defaults to `org.mozilla.firefox` (Firefox for Android). Use
+   * `org.mozilla.fenix` for Nightly.
+   *
+   * @see https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#firefox-apk
+   */
+  firefoxApk?: string;
 }
 
 export interface WxtBuilder {
@@ -1188,7 +1277,7 @@ export interface WxtBuilder {
    * Import a JS entrypoint file, returning the default export containing the
    * options.
    */
-  importEntrypoint<T>(path: string): Promise<T>;
+  importEntrypoint<T>(this: WxtBuilder, path: string): Promise<T>;
   /** Import a list of JS entrypoint files, returning their options. */
   importEntrypoints(paths: string[]): Promise<Record<string, unknown>[]>;
   /**
@@ -1238,6 +1327,11 @@ export interface ServerInfo {
   origin: string;
 }
 
+export type PrepareTsconfigs = {
+  /** The JSON contents of the `.wxt/tsconfig.json` file. */
+  tsconfig: any;
+};
+
 export type HookResult = Promise<void> | void;
 
 export interface WxtHooks {
@@ -1277,6 +1371,17 @@ export interface WxtHooks {
    *   });
    */
   'prepare:types': (wxt: Wxt, entries: WxtDirEntry[]) => HookResult;
+  /**
+   * Called before WXT writes your tsconfig to the disk, allowing full
+   * customization by modifying the object by reference.
+   *
+   * @since 0.20.28
+   * @example
+   *   wxt.hooks.hook('prepare:tsconfig', (wxt, { tsconfig }) => {
+   *     tsconfig.compilerOptions.lib.push('WebWorker');
+   *   });
+   */
+  'prepare:tsconfig': (wxt: Wxt, configs: PrepareTsconfigs) => HookResult;
   /**
    * Called before generating the list of public paths inside
    * `.wxt/types/paths.d.ts`. Use this hook to add additional paths (relative to
@@ -1342,7 +1447,7 @@ export interface WxtHooks {
    * Called once all entrypoints have been grouped into their build groups.
    *
    * @param wxt The configured WXT object
-   * @param entrypoints The list of groups to build in each build step
+   * @param groups The list of groups to build in each build step
    */
   'entrypoints:grouped': (wxt: Wxt, groups: EntrypointGroup[]) => HookResult;
   /**
@@ -1350,7 +1455,7 @@ export interface WxtHooks {
    * reference to add or remove public files.
    *
    * @param wxt The configured WXT object
-   * @param entrypoints The list of files that will be copied into the output
+   * @param files The list of files that will be copied into the output
    *   directory
    */
   'build:publicAssets': (wxt: Wxt, files: ResolvedPublicFile[]) => HookResult;
@@ -1425,16 +1530,47 @@ export interface Wxt {
   hooks: Hookable<WxtHooks>;
   /** Alias for `wxt.hooks.hook(...)`. */
   hook: Hookable<WxtHooks>['hook'];
-  /** Alias for config.logger */
-  logger: Logger;
+  /** Alias for `config.logger`. */
+  logger: WxtLogger;
   /** Reload config file and update `wxt.config` with the result. */
   reloadConfig: () => Promise<void>;
   /** Package manager utilities. */
   pm: WxtPackageManager;
   /** If the dev server was started, it will be available. */
   server?: WxtDevServer;
-  /** The module in charge of executing all the build steps. */
+  /**
+   * The module in charge of executing all the build steps.
+   *
+   * To override the entire builder process, set this value in a module's
+   * `setup` function or during the `config:resolved` hook.
+   *
+   * ```ts
+   * wxt.build = new MyBuilder(wxt.config);
+   * ```
+   */
   builder: WxtBuilder;
+  /**
+   * Service responsible for discovering entrypoints in a project.
+   *
+   * To override how entrypoints are discovered, set this value in a module's
+   * `setup` function or during the `config:resolved` hook.
+   *
+   * ```ts
+   * wxt.entrypointFinder = new MyEntrypointFinder(wxt.config);
+   * ```
+   */
+  entrypointFinder: EntrypointFinder;
+  /**
+   * Service responsible for opening the browser during dev mode.
+   *
+   * To override how the browser is opened, set this value in a module's `setup`
+   * function or during the `config:resolved` hook.
+   *
+   * ```ts
+   * wxt.runner = new MyRunner(wxt.config);
+   * ```
+   */
+  runner: ExtensionRunner;
 }
 
 export interface ResolvedConfig {
@@ -1478,17 +1614,28 @@ export interface ResolvedConfig {
   targetBrowsers: TargetBrowser[];
   manifestVersion: TargetManifestVersion;
   env: ConfigEnv;
-  logger: Logger;
+  logger: WxtLogger;
   imports: WxtResolvedUnimportOptions;
   manifest: UserManifest;
   fsCache: FsCache;
-  runnerConfig: C12ResolvedConfig<WebExtConfig>;
+  webExt: C12ResolvedConfig<
+    WebExtConfig & {
+      /**
+       * Set by WXT when running with `-b firefox-android`. Not configurable, it
+       * also decides the manifest version and dev server host.
+       */
+      target?: 'firefox-android';
+    }
+  >;
+  /** @deprecated Use `wxt.runner` instead of `wxt.config.runner` */
+  runner: ExtensionRunner;
   zip: {
     name?: string;
     artifactTemplate: string;
     sourcesTemplate: string;
     includeSources: string[];
     excludeSources: string[];
+    dotSources: boolean;
     sourcesRoot: string;
     downloadedPackagesDir: string;
     downloadPackages: string[];
@@ -1512,9 +1659,16 @@ export interface ResolvedConfig {
   userConfigMetadata: Omit<C12ResolvedConfig<UserConfig>, 'config'>;
   /** Import aliases to absolute paths. */
   alias: Record<string, string>;
-  experimental: {};
+  experimental: {
+    escapeUnicode: boolean;
+  };
   /** List of warning identifiers to suppress during the build process. */
-  suppressWarnings: { firefoxDataCollection?: boolean };
+  suppressWarnings: {
+    firefoxDataCollection?: boolean;
+    firefoxId?: boolean;
+  };
+  /** Chokidar options used by dev-mode file watchers. */
+  watchOptions: vite.WatchOptions;
   dev: {
     /** Only defined during dev command */
     server?: {
@@ -1548,13 +1702,28 @@ export interface ResolvedConfig {
   builtinModules: WxtModule<any>[];
   userModules: WxtModuleWithMetadata<any>[];
   /**
-   * An array of string to import plugins from. These paths should be resolvable
-   * by vite, and they should `export default defineWxtPlugin(...)`.
+   * Plugins registered via `addWxtPlugin`. Each entry's `module` should be
+   * resolvable by vite, and should `export default defineWxtPlugin(...)`. An
+   * optional `apply` function restricts which entrypoints the plugin loads in.
    *
    * @example
-   *   ['@wxt-dev/module-vue/plugin', 'wxt-module-google-analytics/plugin'];
+   *   [{ module: '@wxt-dev/module-vue/plugin' }];
    */
-  plugins: string[];
+  plugins: Array<string | WxtPluginEntry>;
+}
+
+/**
+ * A plugin registered via `addWxtPlugin`, along with an optional `apply`
+ * function controlling which entrypoints it's loaded in.
+ */
+export interface WxtPluginEntry {
+  /** Import path or absolute file path to the plugin module. */
+  module: string;
+  /**
+   * Return `true` to include the plugin in this entrypoint. When omitted, the
+   * plugin is included in every entrypoint.
+   */
+  apply?: (entrypoint: Entrypoint) => boolean;
 }
 
 export interface FsCache {
@@ -1567,8 +1736,15 @@ export interface ExtensionRunner {
 
   closeBrowser?(): Promise<void>;
 
+  /**
+   * Push/reload the extension after a rebuild when the runner can't rely on
+   * in-extension reload alone (Firefox for Android). Optional — no-op for
+   * runners that don't need it.
+   */
+  reloadExtension?(): Promise<void>;
+
   /** Whether or not this runner actually opens the browser. */
-  canOpen?(): boolean;
+  canOpen?(): Promise<boolean>;
 }
 
 export type EslintGlobalsPropValue =
@@ -1578,28 +1754,30 @@ export type EslintGlobalsPropValue =
   | 'writable'
   | 'writeable';
 
+export type EslintConfigVersion = 8 | 9;
+
 export interface Eslintrc {
   /**
-   * When true, generates a file that can be used by ESLint to know which
-   * variables are valid globals.
+   * Determines if and in what format a config file will be generated to inform
+   * ESLint of unimport globals.
    *
-   * - `false`: Don't generate the file.
-   * - `'auto'`: Check if eslint is installed, and if it is, generate a compatible
-   *   config file.
-   * - `true`: Same as `8`.
-   * - `8`: Generate a config file compatible with ESLint 8.
-   * - `9`: Generate a config file compatible with ESLint 9.
+   * - `true`: If eslint is installed, generate a compatible config file based on
+   *   the installed version.
+   * - `false`: Never generate the file.
+   * - `8`: Generate an eslintrc file compatible with ESLint &lte; 8.
+   * - `9`: Generate a flat config file compatible with ESLint &gte; 9.
+   * - `'auto'` (Deprecated): Same as `true`.
    *
-   * @default 'auto'
+   * @default true
    */
-  enabled?: false | true | 'auto' | 8 | 9;
+  enabled?: boolean | 'auto' | EslintConfigVersion;
   /**
    * File path to save the generated eslint config.
    *
    * Default depends on version of ESLint used:
    *
-   * - 9 and above: './.wxt/eslint-auto-imports.mjs'
-   * - 8 and below: './.wxt/eslintrc-auto-import.json'
+   * - &gte; 9: './.wxt/eslint-auto-imports.mjs'
+   * - &lte; 8: './.wxt/eslintrc-auto-import.json'
    */
   filePath?: string;
   /** @default true */
@@ -1608,7 +1786,7 @@ export interface Eslintrc {
 
 export interface ResolvedEslintrc {
   /** False if disabled, otherwise the major version of ESLint installed */
-  enabled: false | 8 | 9;
+  enabled: false | EslintConfigVersion;
   /** Absolute path */
   filePath: string;
   globalsPropValue: EslintGlobalsPropValue;
@@ -1621,9 +1799,30 @@ export type WxtUnimportOptions = Partial<UnimportOptions> & {
    * extended, fixes these lint errors.
    *
    * See
-   * [https://wxt.dev/guide/key-concepts/auto-imports.html#eslint](https://wxt.dev/guide/key-concepts/auto-imports.html#eslint)
+   * [https://wxt.dev/guide/essentials/config/auto-imports.html#eslint](https://wxt.dev/guide/essentials/config/auto-imports.html#eslint)
    */
   eslintrc?: Eslintrc;
+  /**
+   * Set to `false` to stop WXT from scanning its default auto-import
+   * directories (`components`, `composables`, `hooks`, and `utils`, relative to
+   * `srcDir`). Preset/library based imports (from `imports` and `presets`) are
+   * unaffected.
+   *
+   * Combine with `dirs` to replace the default directories with your own,
+   * instead of extending them:
+   *
+   * ```ts
+   * export default defineConfig({
+   *   imports: {
+   *     scan: false,
+   *     dirs: ['some-directory'],
+   *   },
+   * });
+   * ```
+   *
+   * @default true
+   */
+  scan?: boolean;
 };
 
 export type WxtResolvedUnimportOptions = Partial<UnimportOptions> & {
@@ -1641,7 +1840,7 @@ export type WxtResolvedUnimportOptions = Partial<UnimportOptions> & {
 
 /**
  * Package management utils built on top of
- * [`nypm`](https://www.npmjs.com/package/nypm)
+ * [`nypm`](https://npmjs.org/package/nypm)
  */
 export interface WxtPackageManager extends Nypm.PackageManager {
   addDependency: typeof Nypm.addDependency;
@@ -1776,4 +1975,12 @@ export interface WxtDirFileEntry {
   text: string;
   /** Set to `true` to add a reference to this file in `.wxt/wxt.d.ts`. */
   tsReference?: boolean;
+}
+
+export interface EntrypointFinder {
+  /**
+   * @returns A list of file paths (absolute or relative to
+   *   `wxt.config.rootDir`) to load as entrypoints for.
+   */
+  findEntrypoints(): Promise<EntrypointInfo[]> | EntrypointInfo[];
 }

@@ -1,6 +1,7 @@
 import 'wxt';
+import type { Options as ViteOptions } from '@vitejs/plugin-vue';
+import vue from '@vitejs/plugin-vue';
 import { addImportPreset, addViteConfig, defineWxtModule } from 'wxt/modules';
-import vue, { Options as ViteOptions } from '@vitejs/plugin-vue';
 
 export default defineWxtModule<VueModuleOptions>({
   name: '@wxt-dev/module-vue',
@@ -9,13 +10,9 @@ export default defineWxtModule<VueModuleOptions>({
     const { vite } = options ?? {};
 
     // Add plugin & set sourcemap option
-    addViteConfig(wxt, ({ command }) => ({
+    addViteConfig(wxt, () => ({
       // @ts-ignore: Ignore vite version issues
       plugins: [vue(vite)],
-      build: {
-        // Fixes known issue: https://github.com/wxt-dev/wxt/pull/607
-        sourcemap: false,
-      },
     }));
 
     // Enable auto-imports in template files

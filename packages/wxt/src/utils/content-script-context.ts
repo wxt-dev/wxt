@@ -1,12 +1,13 @@
 /** @module wxt/utils/content-script-context */
-import { ContentScriptDefinition } from '../types';
 import { browser } from 'wxt/browser';
-import { logger } from './internal/logger';
-import {
-  WxtLocationChangeEvent,
-  getUniqueEventName,
-} from './internal/custom-events';
+
+import type { ContentScriptDefinition } from '../types';
+import { getUniqueEventName } from './internal/custom-events';
+import type { WxtLocationChangeEvent } from './internal/custom-events';
 import { createLocationWatcher } from './internal/location-watcher';
+import { logger } from './internal/logger';
+
+export type { WxtLocationChangeEvent };
 
 /**
  * Implements
@@ -31,12 +32,12 @@ import { createLocationWatcher } from './internal/location-watcher';
  *   ctx.onInvalidated(unwatch); // Listen for invalidate here
  *
  *   await item.setValue(1);
- *   expect(watcher).toBeCalledTimes(1);
- *   expect(watcher).toBeCalledWith(1, 0);
+ *   expect(watcher).toHaveBeenCalledTimes(1);
+ *   expect(watcher).toHaveBeenCalledWith(1, 0);
  *
  *   ctx.notifyInvalidated(); // Use this function to invalidate the context
  *   await item.setValue(2);
- *   expect(watcher).toBeCalledTimes(1);
+ *   expect(watcher).toHaveBeenCalledTimes(1);
  * });
  * ```
  */
@@ -258,16 +259,18 @@ export class ContentScriptContext implements AbortController {
       }),
     );
 
-    // Send message using `window.postMessage` for backwards compatibility to invalidate old versions before WXT changed to `document.dispatchEvent`
-    // TODO: Remove this once WXT version using `document.dispatchEvent` has been released for a while
-    window.postMessage(
-      {
-        type: ContentScriptContext.SCRIPT_STARTED_MESSAGE_TYPE,
-        contentScriptName: this.contentScriptName,
-        messageId: this.id,
-      },
-      '*',
-    );
+    if (!this.options?.noScriptStartedPostMessage) {
+      // Send message using `window.postMessage` for backwards compatibility to invalidate old versions before WXT changed to `document.dispatchEvent`
+      // TODO: Remove this once WXT version using `document.dispatchEvent` has been released for a while
+      window.postMessage(
+        {
+          type: ContentScriptContext.SCRIPT_STARTED_MESSAGE_TYPE,
+          contentScriptName: this.contentScriptName,
+          messageId: this.id,
+        },
+        '*',
+      );
+    }
   }
 
   verifyScriptStartedEvent(event: CustomEvent) {

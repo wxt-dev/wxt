@@ -1,8 +1,9 @@
 /** @vitest-environment happy-dom */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ContentScriptContext } from '../content-script-context';
 import { fakeBrowser } from '@webext-core/fake-browser';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { ContentScriptContext } from '../content-script-context';
 
 /**
  * When dispatching events on document/window/etc, they are fired on the next
@@ -28,7 +29,7 @@ describe('Content Script Context', () => {
     delete fakeBrowser.runtime.id;
     const isValid = ctx.isValid;
 
-    expect(onInvalidated).toBeCalled();
+    expect(onInvalidated).toHaveBeenCalled();
     expect(isValid).toBe(false);
   });
 
@@ -45,7 +46,7 @@ describe('Content Script Context', () => {
     // Should not throw, and should mark as invalid
     expect(() => ctx.isInvalid).not.toThrow();
     expect(ctx.isInvalid).toBe(true);
-    expect(onInvalidated).toBeCalled();
+    expect(onInvalidated).toHaveBeenCalled();
 
     // Restore for other tests
     fakeBrowser.runtime = originalRuntime;
@@ -64,7 +65,7 @@ describe('Content Script Context', () => {
     new ContentScriptContext(name);
     await waitForEventsToFire();
 
-    expect(onInvalidated).toBeCalled();
+    expect(onInvalidated).toHaveBeenCalled();
     expect(ctx.isValid).toBe(false);
   });
 
@@ -80,8 +81,24 @@ describe('Content Script Context', () => {
     new ContentScriptContext('test2');
     await waitForEventsToFire();
 
-    expect(onInvalidated).not.toBeCalled();
+    expect(onInvalidated).not.toHaveBeenCalled();
     expect(ctx.isValid).toBe(true);
+  });
+
+  describe('noScriptStartedPostMessage', () => {
+    it('should send window.postMessage by default', async () => {
+      const postMessageSpy = vi.spyOn(window, 'postMessage');
+      new ContentScriptContext('test');
+      expect(postMessageSpy).toHaveBeenCalledOnce();
+      postMessageSpy.mockRestore();
+    });
+
+    it('should not send window.postMessage when noScriptStartedPostMessage is true', async () => {
+      const postMessageSpy = vi.spyOn(window, 'postMessage');
+      new ContentScriptContext('test', { noScriptStartedPostMessage: true });
+      expect(postMessageSpy).not.toHaveBeenCalled();
+      postMessageSpy.mockRestore();
+    });
   });
 
   describe('addEventListener', () => {
@@ -90,7 +107,6 @@ describe('Content Script Context', () => {
       context.addEventListener(window, 'DOMContentLoaded', (_) => {});
       context.addEventListener(window, 'orientationchange', (_) => {});
       context.addEventListener(window, 'wxt:locationchange', (_) => {});
-      // @ts-expect-error
       context.addEventListener(window, 'visibilitychange', (_) => {});
     });
 

@@ -1,13 +1,17 @@
+import open from 'tiny-open';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { TestProject } from '../utils';
-import { resetBundleIncrement } from '../../src/core/builders/vite/plugins';
-import open from 'open';
 
-vi.mock('open');
+import { resetBundleIncrement } from '../../src/internal/builders/vite/plugins';
+import { TestProject } from '../utils';
+
+vi.mock('tiny-open');
 const openMock = vi.mocked(open);
 
-vi.mock('ci-info', () => ({
-  isCI: false,
+vi.mock('../../src/internal-utils/env-utils', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('../../src/internal-utils/env-utils')
+  >()),
+  isCI: () => false,
 }));
 
 describe('Analysis', () => {
@@ -114,7 +118,7 @@ describe('Analysis', () => {
       },
     });
 
-    expect(openMock).toBeCalledTimes(1);
-    expect(openMock).toBeCalledWith(project.resolvePath('stats.html'));
+    expect(openMock).toHaveBeenCalledTimes(1);
+    expect(openMock).toHaveBeenCalledWith(project.resolvePath('stats.html'));
   });
 });

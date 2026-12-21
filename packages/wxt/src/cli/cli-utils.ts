@@ -1,11 +1,13 @@
-import { CAC, Command } from 'cac';
-import consola, { LogLevels, LogType } from 'consola';
-import { filterTruthy, toArray } from '../core/utils/arrays';
-import { printHeader } from '../core/utils/log';
-import { formatDuration } from '../core/utils/time';
-import { ValidationError } from '../core/utils/validation';
-import { registerWxt } from '../core/wxt';
-import spawn from 'nano-spawn';
+import type { CAC, Command } from 'cac';
+import type { LogType } from 'consola';
+import consola, { LogLevels } from 'consola';
+import { x as spawn } from 'tinyexec';
+
+import { filterTruthy, toArray } from '../internal-utils/array-utils';
+import { printHeader } from '../internal-utils/log';
+import { formatDuration } from '../internal-utils/time-utils';
+import { ValidationError } from '../internal/validation';
+import { registerWxt } from '../internal/wxt';
 
 /**
  * Wrap an action handler to add a timer, error handling, and maybe enable debug
@@ -97,7 +99,8 @@ export function createAliasedCommand(
           process.argv.indexOf(aliasedCommand.name) + 1,
         );
         await spawn(bin, args, {
-          stdio: 'inherit',
+          throwOnError: true,
+          nodeOptions: { stdio: 'inherit' },
         });
       } catch {
         // Let the other aliased CLI log errors, just exit
