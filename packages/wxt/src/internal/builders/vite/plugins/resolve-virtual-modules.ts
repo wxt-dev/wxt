@@ -1,3 +1,4 @@
+import { isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { Plugin } from 'vite';
@@ -17,7 +18,6 @@ export function resolveVirtualModules(config: ResolvedConfig): Plugin[] {
   return virtualModuleNames.map((name) => {
     const virtualId: `${VirtualModuleId}?` = `virtual:wxt-${name}?`;
     const userVirtualId = `virtual:user-${name}`;
-    const userImport = new RegExp(`(['"])${userVirtualId}\\1`);
     const resolvedVirtualId = '\0' + virtualId;
 
     return {
@@ -40,13 +40,15 @@ export function resolveVirtualModules(config: ResolvedConfig): Plugin[] {
         handler(id) {
           const inputPath = id.replace(resolvedVirtualId, '');
           const template = virtualModules[name];
-          // File URLs can contain apostrophes, so replace the surrounding quotes too.
-          const code = template.replace(
-            userImport,
-            () => `"${pathToFileURL(inputPath).href}"`,
-          );
+          // Dev mode can supply a virtual ID when there is no background file.
+          const escapedPath = isAbsolute(inputPath)
+            ? pathToFileURL(inputPath).href
+            : inputPath;
+          const code = template
+            .replace(`'${userVirtualId}'`, () => `"${escapedPath}"`)
+            .replace(`"${userVirtualId}"`, () => `"${escapedPath}"`);
           if (code === template && name.endsWith('-entrypoint')) {
-            throw new Error(
+            throw Error(
               `Failed to resolve virtual module "${name}": expected template import "${userVirtualId}"`,
             );
           }

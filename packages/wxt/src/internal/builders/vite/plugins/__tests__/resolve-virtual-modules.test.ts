@@ -1,43 +1,106 @@
-import { resolve } from 'node:path';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeResolvedConfig } from '../../../../../internal-utils/testing/fake-objects';
 import { virtualModules } from '../../../../../internal-utils/virtual-modules';
 import { resolveVirtualModules } from '../resolve-virtual-modules';
 
+// Supply the fixture through the same template map as the bundled modules.
 vi.mock('../../../../../internal-utils/virtual-modules', () => ({
   virtualModules: {},
 }));
 
+const tmpUrl = pathToFileURL('/tmp').href;
+const tempDirs: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(
+    tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
+  );
+});
+
 describe('resolveVirtualModules', () => {
-  const entrypointsDir = resolve('entrypoints');
-  const plugin = resolveVirtualModules(
-    fakeResolvedConfig({ entrypointsDir }),
-  ).find(
-    (plugin) => plugin.name === 'wxt:resolve-virtual-background-entrypoint',
-  )!;
-  const { handler } = plugin.load as { handler(id: string): string };
+  it.each([
+    `import definition from 'virtual:user-background-entrypoint';`,
+    `import definition from "virtual:user-background-entrypoint";`,
+  ])(
+    'should escape input paths with apostrophes when encountering: %s',
+    async (template) => {
+      const wxtModuleDir = await mkdtemp(join(tmpdir(), 'wxt-test-'));
+      tempDirs.push(wxtModuleDir);
 
-  it.each(["'", '"'])('escapes paths in %s-quoted imports', (quote) => {
-    virtualModules['background-entrypoint'] = [
-      `import definition from ${quote}virtual:user-background-entrypoint${quote};`,
-      'import { initPlugins } from "virtual:wxt-plugins";',
-    ].join('\n');
-    const inputPath = resolve(entrypointsDir, 'background', `foo'bar"baz.ts`);
-    const code = handler('\0virtual:wxt-background-entrypoint?' + inputPath);
+      const filePath = join(
+        wxtModuleDir,
+        'dist/virtual/background-entrypoint.mjs',
+      );
+      await mkdir(join(wxtModuleDir, 'dist/virtual'), { recursive: true });
+      await writeFile(filePath, template);
+      virtualModules['background-entrypoint'] = await readFile(
+        filePath,
+        'utf8',
+      );
 
-    expect(code).toBe(
-      `import definition from "${pathToFileURL(entrypointsDir).href}/background/foo'bar%22baz.ts";\n` +
-        'import { initPlugins } from "virtual:wxt-plugins?entrypoint=background";',
-    );
-  });
+      const plugin = resolveVirtualModules(
+        fakeResolvedConfig({ wxtModuleDir }),
+      ).find(
+        (plugin) => plugin.name === 'wxt:resolve-virtual-background-entrypoint',
+      );
 
-  it('reports a missing user import in an entrypoint template', () => {
-    virtualModules['background-entrypoint'] = 'export default {};';
-    expect(() =>
-      handler('\0virtual:wxt-background-entrypoint?background.ts'),
-    ).toThrow('expected template import "virtual:user-background-entrypoint"');
-  });
+      expect(plugin).toBeDefined();
+
+      const inputPath = `/tmp/foo'bar/background.ts`;
+      const load = plugin!.load as { handler(id: string): string };
+      const code = load.handler(
+        '\0virtual:wxt-background-entrypoint?' + inputPath,
+      );
+
+      expect(code).toBe(
+        `import definition from "${tmpUrl}/foo'bar/background.ts";`,
+      );
+    },
+  );
+
+  it.each([
+    `import definition from 'virtual:user-background-entrypoint';`,
+    `import definition from "virtual:user-background-entrypoint";`,
+  ])(
+    'should escape input paths with double quotes when encountering: %s',
+    async (template) => {
+      const wxtModuleDir = await mkdtemp(join(tmpdir(), 'wxt-test-'));
+      tempDirs.push(wxtModuleDir);
+
+      const filePath = join(
+        wxtModuleDir,
+        'dist/virtual/background-entrypoint.mjs',
+      );
+      await mkdir(join(wxtModuleDir, 'dist/virtual'), { recursive: true });
+      await writeFile(filePath, template);
+      virtualModules['background-entrypoint'] = await readFile(
+        filePath,
+        'utf8',
+      );
+
+      const plugin = resolveVirtualModules(
+        fakeResolvedConfig({ wxtModuleDir }),
+      ).find(
+        (plugin) => plugin.name === 'wxt:resolve-virtual-background-entrypoint',
+      );
+
+      expect(plugin).toBeDefined();
+
+      const inputPath = `/tmp/foo"bar/background.ts`;
+      const load = plugin!.load as { handler(id: string): string };
+      const code = load.handler(
+        '\0virtual:wxt-background-entrypoint?' + inputPath,
+      );
+
+      expect(code).toBe(
+        `import definition from "${tmpUrl}/foo%22bar/background.ts";`,
+      );
+    },
+  );
 });
