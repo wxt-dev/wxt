@@ -1,10 +1,8 @@
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import type { Mock } from 'bun:test';
 import { access, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import type { Sharp } from 'sharp';
-import sharp from 'sharp';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Mock } from 'vitest';
 import type { UserManifest, Wxt } from 'wxt';
 
 import type { AutoIconsOptions } from '../index';
@@ -17,10 +15,8 @@ vi.mock('node:fs/promises', () => ({
 const accessMock = vi.mocked(access);
 const mkdirMock = vi.mocked(mkdir);
 
-vi.mock('sharp', () => ({
-  default: vi.fn(),
-}));
-const sharpMock = vi.mocked(sharp);
+const sharpMock = vi.hoisted(() => vi.fn());
+vi.mock('sharp', () => ({ default: sharpMock }));
 
 // Type definitions for better type safety
 interface MockWxt {
@@ -30,10 +26,12 @@ interface MockWxt {
     mode: 'development' | 'production';
   };
   logger: {
-    warn: Mock;
+    warn: Mock<(...args: unknown[]) => void>;
   };
   hooks: {
-    hook: Mock;
+    hook: Mock<
+      (name: string, callback: (wxt: Wxt, value: unknown) => void) => void
+    >;
   };
 }
 
@@ -87,7 +85,7 @@ describe('auto-icons module', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSharpInstance = createMockSharpInstance();
-    sharpMock.mockReturnValue(mockSharpInstance as unknown as Sharp);
+    sharpMock.mockReturnValue(mockSharpInstance);
     accessMock.mockResolvedValue(undefined);
     mkdirMock.mockResolvedValue(undefined as any);
   });
@@ -306,7 +304,7 @@ describe('auto-icons module', () => {
         await buildHook(mockWxt as unknown as Wxt, output);
       }
 
-      expect(sharp).toHaveBeenCalledWith(
+      expect(sharpMock).toHaveBeenCalledWith(
         resolve('/mock/src', 'assets/icon.png'),
       );
       expect(mockSharpInstance.png).toHaveBeenCalled();
@@ -641,7 +639,7 @@ describe('auto-icons module', () => {
       }
 
       // Should resolve the path relative to srcDir
-      expect(sharp).toHaveBeenCalledWith(resolve('/mock/src', customPath));
+      expect(sharpMock).toHaveBeenCalledWith(resolve('/mock/src', customPath));
     });
   });
 
@@ -711,9 +709,9 @@ describe('auto-icons module', () => {
         expect(buildHook).toBeTypeOf('function');
         expect(pathsHook).toBeTypeOf('function');
 
-        await manifestHook(mockWxt as unknown as Wxt, manifest);
-        await buildHook(mockWxt as unknown as Wxt, output);
-        pathsHook(mockWxt as unknown as Wxt, paths);
+        await manifestHook!(mockWxt as unknown as Wxt, manifest);
+        await buildHook!(mockWxt as unknown as Wxt, output);
+        pathsHook!(mockWxt as unknown as Wxt, paths);
 
         const expectedPaths = expected.map((size) => `icons/${size}.png`);
         expect(manifest.icons).toEqual(
