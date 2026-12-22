@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'bun:test';
 import { writeFile, readFile } from 'node:fs/promises';
 
 import {
@@ -7,7 +8,6 @@ import {
   stringifyJSON,
   stringifyJSONC,
 } from 'confbox';
-import { describe, it, expect, vi } from 'vitest';
 
 import {
   parseMessagesFile,

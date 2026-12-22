@@ -1,10 +1,11 @@
+import { describe, it, expect, vi, beforeEach } from 'bun:test';
+
 import { browser } from '@wxt-dev/browser';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { createI18n } from '../index';
 
 vi.mock('@wxt-dev/browser', async () => {
-  const { vi } = await import('vitest');
+  const { vi } = await import('bun:test');
   return {
     browser: {
       i18n: {
