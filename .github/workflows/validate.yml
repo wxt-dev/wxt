@@ -73,7 +73,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10
+          version: 12.30.1
 
       # Every package is sharded the same way; `--passWithNoTests` covers
       # packages with fewer test files than shards.
@@ -112,7 +112,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10
+          version: 12.30.1
 
       - name: Run Tests
         run: bun run --workspaces test run --shard=${{ matrix.shard }} --passWithNoTests
