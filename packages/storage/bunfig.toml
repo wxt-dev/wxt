@@ -1,0 +1,4 @@
+[test]
+mockReset = true
+restoreMocks = true
+preload = ["./bun.setup.ts"]

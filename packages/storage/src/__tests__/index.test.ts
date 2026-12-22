@@ -1,6 +1,7 @@
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'bun:test';
+
 import { fakeBrowser } from '@webext-core/fake-browser';
 import { browser } from '@wxt-dev/browser';
-import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { MigrationError, storage } from '../index';
 import type { WxtStorageItem } from '../index';
