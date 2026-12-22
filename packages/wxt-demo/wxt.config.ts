@@ -9,10 +9,12 @@ export default defineConfig({
       // Chrome only permits one overridden browser page per extension.
       const selected = process.env.WXT_DEMO_OVERRIDE ?? 'newtab';
       const overrides = manifest.chrome_url_overrides;
+
       if (overrides) {
         for (const key of ['bookmarks', 'history', 'newtab'] as const) {
           if (key !== selected) delete overrides[key];
         }
+
         if (Object.keys(overrides).length === 0) {
           delete manifest.chrome_url_overrides;
         }
@@ -46,7 +48,6 @@ export default defineConfig({
   },
   unocss: {
     excludeEntrypoints: [
-      'example',
       'iframe-src',
       'injected',
       'example-tsx',
