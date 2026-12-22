@@ -35,7 +35,7 @@ function App() {
           </button>
         </div>
         <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
+          Edit <code>src/entrypoints/popup/App.tsx</code> and save to test HMR
         </p>
       </div>
       <p className="read-the-docs">
