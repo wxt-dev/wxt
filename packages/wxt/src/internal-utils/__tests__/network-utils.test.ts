@@ -50,12 +50,18 @@ describe('Network utils', () => {
         // Simulate timeout by not calling callback
       });
 
-      const result = await isOnline();
-      expect(result).toBe(false);
-      expect(consola.error).toHaveBeenCalledWith(
-        'Error checking offline status:',
-        'Promise timed out after 1000ms',
-      );
+      vi.useFakeTimers();
+      try {
+        const result = isOnline();
+        vi.advanceTimersByTime(1000);
+        expect(await result).toBe(false);
+        expect(consola.error).toHaveBeenCalledWith(
+          'Error checking offline status:',
+          'Promise timed out after 1000ms',
+        );
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('should handle dns.resolve errors gracefully', async () => {
