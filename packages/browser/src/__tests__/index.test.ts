@@ -1,5 +1,5 @@
 /// <reference types="chrome" />
-import { describe, expectTypeOf, it } from 'vitest';
+import { describe, expectTypeOf, it } from 'bun:test';
 
 import { browser } from '../index';
 import type { Browser } from '../index';

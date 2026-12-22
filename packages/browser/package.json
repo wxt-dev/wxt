@@ -29,8 +29,7 @@
   "devDependencies": {
     "@types/chrome": "0.3.10",
     "@types/node": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   },
   "peerDependencies": {}
 }
