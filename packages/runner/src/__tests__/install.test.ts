@@ -1,7 +1,5 @@
-import type { ChildProcess } from 'node:child_process';
-
-import { describe, it, expect, vi } from 'vitest';
-import { mock } from 'vitest-mock-extended';
+import { describe, it, expect, vi } from 'bun:test';
+import { ChildProcess } from 'node:child_process';
 
 import { createBidiConnection } from '../bidi';
 import type { BidiConnection } from '../bidi';
@@ -18,19 +16,17 @@ const createBidiConnectionMock = vi.mocked(createBidiConnection);
 describe('Install', () => {
   describe('Chromium', () => {
     it('Should send the install command to the process', async () => {
-      const browserProcess = mock<ChildProcess>();
-      const connection = mock<CDPConnection>({
+      const browserProcess = new ChildProcess();
+      const connection = {
+        send: vi.fn(),
+        close: vi.fn(),
         [Symbol.dispose]: vi.fn(),
-      });
+      } satisfies CDPConnection;
       const extensionDir = '/path/to/extension';
       const expectedExtensionId = 'chromium-extension-id';
 
       createCdpConnectionMock.mockReturnValue(connection);
-      connection.send.mockImplementation(async (method) => {
-        if (method === 'Extensions.loadUnpacked')
-          return { id: expectedExtensionId };
-        throw Error('Unknown method');
-      });
+      connection.send.mockResolvedValueOnce({ id: expectedExtensionId });
 
       const res = await installChromium(browserProcess, extensionDir);
 
@@ -51,16 +47,16 @@ describe('Install', () => {
       const debuggerUrl = 'http://127.0.0.1:9222';
       const extensionDir = '/path/to/extension';
       const expectedExtensionId = 'firefox-extension-id';
-      const connection = mock<BidiConnection>({
+      const connection = {
+        send: vi.fn(),
+        close: vi.fn(),
         [Symbol.dispose]: vi.fn(),
-      });
+      } satisfies BidiConnection;
 
       createBidiConnectionMock.mockResolvedValue(connection);
-      connection.send.mockImplementation(async (method) => {
-        if (method === 'session.new') return { sessionId: 'session-id' };
-        if (method === 'webExtension.install')
-          return { extension: expectedExtensionId };
-      });
+      connection.send
+        .mockResolvedValueOnce({ sessionId: 'session-id' })
+        .mockResolvedValueOnce({ extension: expectedExtensionId });
 
       const res = await installFirefox(debuggerUrl, extensionDir);
 
@@ -68,15 +64,19 @@ describe('Install', () => {
       expect(createBidiConnectionMock).toHaveBeenCalledWith(debuggerUrl);
 
       expect(connection.send).toHaveBeenCalledTimes(2);
-      expect(connection.send).toHaveBeenCalledWith('session.new', {
+      expect(connection.send).toHaveBeenNthCalledWith(1, 'session.new', {
         capabilities: {},
       });
-      expect(connection.send).toHaveBeenCalledWith('webExtension.install', {
-        extensionData: {
-          type: 'path',
-          path: extensionDir,
+      expect(connection.send).toHaveBeenNthCalledWith(
+        2,
+        'webExtension.install',
+        {
+          extensionData: {
+            type: 'path',
+            path: extensionDir,
+          },
         },
-      });
+      );
 
       expect(res).toEqual({ extension: expectedExtensionId });
     });

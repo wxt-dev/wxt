@@ -1,14 +1,13 @@
+import { beforeAll, describe, expect, it, vi } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-
-import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { resolveRunOptions } from '../options';
 import type { ResolvedRunOptions } from '../options';
 
 vi.mock('node:os', async () => {
-  const { vi } = await import('vitest');
+  const { vi } = await import('bun:test');
   const os: any = await vi.importActual('node:os');
   const { join } = await import('node:path');
   return {
@@ -29,9 +28,9 @@ describe('Options', () => {
     it('should default to the current working directory', async () => {
       const actual = await resolveRunOptions({});
 
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         extensionDir: process.cwd(),
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
 
     it('should resolve relative to the current working directory', async () => {
@@ -39,9 +38,9 @@ describe('Options', () => {
         extensionDir: './path/to/extension',
       });
 
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         extensionDir: resolve(process.cwd(), './path/to/extension'),
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
 
     it('should use absolute paths as-is', async () => {
@@ -49,9 +48,9 @@ describe('Options', () => {
         extensionDir: '/abs/path/to/extension2',
       });
 
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         extensionDir: resolve('/abs/path/to/extension2'),
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
   });
 
@@ -59,9 +58,9 @@ describe('Options', () => {
     it('should be "chrome" by default', async () => {
       const actual = await resolveRunOptions({});
 
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         target: 'chrome',
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
 
     it('should be what is passed in', async () => {
@@ -72,9 +71,9 @@ describe('Options', () => {
         },
       });
 
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         target: 'custom',
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
 
     it('should throw an error if the target binary could not be found', async () => {
@@ -102,9 +101,9 @@ describe('Options', () => {
           custom: path,
         },
       });
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         browserBinary: expectedPath,
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
   });
 
@@ -227,56 +226,56 @@ describe('Options', () => {
   describe('chromiumRemoteDebuggingPort', () => {
     it('should default to 0', async () => {
       const actual = await resolveRunOptions({});
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         chromiumRemoteDebuggingPort: 0,
         chromiumArgs: expect.arrayContaining([`--remote-debugging-port=0`]),
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
 
     it('should respect user provided port', async () => {
       const actual = await resolveRunOptions({
         chromiumRemoteDebuggingPort: 9222,
       });
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         chromiumRemoteDebuggingPort: 9222,
         chromiumArgs: expect.arrayContaining([`--remote-debugging-port=9222`]),
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
   });
 
   describe('firefoxRemoteDebuggingPort', () => {
     it('should default to 0', async () => {
       const actual = await resolveRunOptions({});
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         firefoxRemoteDebuggingPort: 0,
         firefoxArgs: expect.arrayContaining([`--remote-debugging-port=0`]),
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
 
     it('should respect user provided port', async () => {
       const actual = await resolveRunOptions({
         firefoxRemoteDebuggingPort: 9222,
       });
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         firefoxRemoteDebuggingPort: 9222,
         firefoxArgs: expect.arrayContaining([`--remote-debugging-port=9222`]),
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
   });
 
   describe('dataPersistence', () => {
     it('should default to "none"', async () => {
       const actual = await resolveRunOptions({});
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         dataPersistence: 'none',
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
 
     it('should use a temporary directory when set to "none"', async () => {
       const actual = await resolveRunOptions({
         dataPersistence: 'none',
       });
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         dataPersistence: 'none',
         dataDir: expect.stringContaining(join(tmpdir(), 'wxt-runner-')),
         chromiumArgs: expect.arrayContaining([
@@ -287,14 +286,14 @@ describe('Options', () => {
         firefoxArgs: expect.arrayContaining([
           expect.stringContaining(join(tmpdir(), 'wxt-runner-')),
         ]),
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
 
     it('should use a directory in the current working directory when set to "project"', async () => {
       const actual = await resolveRunOptions({
         dataPersistence: 'project',
       });
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         dataPersistence: 'project',
         dataDir: expect.stringContaining(join(process.cwd(), '.wxt-runner')),
         chromiumArgs: expect.arrayContaining([
@@ -305,14 +304,14 @@ describe('Options', () => {
         firefoxArgs: expect.arrayContaining([
           expect.stringContaining(join(process.cwd(), '.wxt-runner')),
         ]),
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
 
     it('should use a directory in the user\'s home directory when set to "user"', async () => {
       const actual = await resolveRunOptions({
         dataPersistence: 'user',
       });
-      expect(actual).toMatchObject<Partial<ResolvedRunOptions>>({
+      expect(actual).toMatchObject({
         dataPersistence: 'user',
         dataDir: expect.stringContaining(join(homedir(), '.wxt-runner')),
         chromiumArgs: expect.arrayContaining([
@@ -323,7 +322,7 @@ describe('Options', () => {
         firefoxArgs: expect.arrayContaining([
           expect.stringContaining(join(homedir(), '.wxt-runner')),
         ]),
-      });
+      } satisfies Partial<ResolvedRunOptions>);
     });
   });
 });
