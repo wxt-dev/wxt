@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 
 import {
   fakeArray,
@@ -33,7 +33,7 @@ describe('Validation Utils', () => {
       const expected = {
         errors: [
           {
-            type: 'error',
+            type: 'error' as const,
             message: '`exclude` must be an array of browser names',
             value: 0,
             entrypoint,
@@ -58,7 +58,7 @@ describe('Validation Utils', () => {
       const expected = {
         errors: [
           {
-            type: 'error',
+            type: 'error' as const,
             message: '`include` must be an array of browser names',
             value: 0,
             entrypoint,
@@ -84,7 +84,7 @@ describe('Validation Utils', () => {
       const expected = {
         errors: [
           {
-            type: 'error',
+            type: 'error' as const,
             message:
               '`matches` is required for manifest registered content scripts',
             value: null,

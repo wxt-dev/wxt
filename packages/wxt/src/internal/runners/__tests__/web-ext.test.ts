@@ -1,15 +1,14 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MockProxy } from 'vitest-mock-extended';
-import { mock } from 'vitest-mock-extended';
 import type { WebExtRunInstance } from 'web-ext';
 import webExt from 'web-ext';
 import logger from 'web-ext/util/logger';
 
 import { setFakeWxt } from '../../../internal-utils/testing/fake-objects';
+import { mock } from '../../../internal-utils/testing/mock';
 import type { ResolvedConfig } from '../../../types';
 import { WebExtRunner } from '../web-ext';
 
@@ -284,7 +283,7 @@ describe('WebExtRunner', () => {
     async function closeBrowser(runner: WebExtRunner = setupRunner()) {
       await runner.closeBrowser();
     }
-    let instance: MockProxy<WebExtRunInstance>;
+    let instance: WebExtRunInstance;
 
     beforeEach(() => {
       instance = mock<WebExtRunInstance>();
@@ -309,7 +308,7 @@ describe('WebExtRunner', () => {
   });
 
   describe('reloadExtension', () => {
-    let instance: MockProxy<WebExtRunInstance>;
+    let instance: WebExtRunInstance;
 
     beforeEach(() => {
       instance = mock<WebExtRunInstance>();

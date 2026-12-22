@@ -125,7 +125,7 @@
     "check": "bun run build && bun run --sequential 'check:*'",
     "check:default": "check",
     "check:tsc-virtual": "tsc --noEmit -p src/virtual",
-    "test": "buildc --deps-only -- vitest",
+    "test": "buildc --deps-only -- bun run scripts/run-tests.ts",
     "prepack": "bun run build"
   },
   "dependencies": {
@@ -179,9 +179,6 @@
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:",
-    "vitest-mock-extended": "catalog:",
-    "vitest-plugin-random-seed": "catalog:",
     "web-ext": "catalog:"
   },
   "peerDependencies": {

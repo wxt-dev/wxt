@@ -1,6 +1,5 @@
+import { describe, it, expect, vi } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-
-import { describe, it, expect, vi } from 'vitest';
 
 import type { InlineConfig, UnlistedScriptEntrypoint } from '../../src';
 import { normalizePath } from '../../src';

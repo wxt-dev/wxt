@@ -1,6 +1,6 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+
 import type { Browser } from '@wxt-dev/browser';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { mock } from 'vitest-mock-extended';
 
 import {
   fakeArray,
@@ -16,6 +16,7 @@ import {
   fakeWxtDevServer,
   setFakeWxt,
 } from '../../internal-utils/testing/fake-objects';
+import { mock } from '../../internal-utils/testing/mock';
 import type {
   BuildOutput,
   ContentScriptEntrypoint,
@@ -494,7 +495,7 @@ describe('Manifest Utils', () => {
             });
             const buildOutput = fakeBuildOutput();
             const expected = {
-              type: 'module',
+              type: 'module' as const,
               service_worker: 'background.js',
             };
 
@@ -2085,7 +2086,7 @@ describe('Manifest Utils', () => {
 
           const { manifest: actual } = await generateManifest([], output);
 
-          expect(actual).toEqual({
+          expect<Record<string, unknown>>(actual).toEqual({
             name: expect.any(String),
             version: expect.any(String),
             manifest_version: manifestVersion,

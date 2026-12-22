@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { registerWxt, wxt } from '../../src/internal/wxt';
 import { TestProject, occupyPort } from '../utils';
@@ -8,7 +8,11 @@ describe('WXT Global', () => {
     it('should not change dev server ports when reloading config, even if the port is in-use', async () => {
       const project = new TestProject();
 
-      await registerWxt('serve', { root: project.root });
+      await registerWxt('serve', {
+        root: project.root,
+        // Occupy a random port so parallel dev servers can use the default.
+        dev: { server: { port: 0 } },
+      });
 
       const firstPort = wxt.config.dev.server!.port;
       expect(firstPort).toBeDefined();
@@ -19,7 +23,7 @@ describe('WXT Global', () => {
         const secondPort = wxt.config.dev.server?.port;
         expect(secondPort).toBe(firstPort);
       } finally {
-        cleanup();
+        await cleanup();
       }
     });
   });

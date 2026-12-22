@@ -1,5 +1,6 @@
+import { describe, it, expect, beforeEach, vi } from 'bun:test';
+
 import open from 'tiny-open';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { resetBundleIncrement } from '../../src/internal/builders/vite/plugins';
 import { TestProject } from '../utils';

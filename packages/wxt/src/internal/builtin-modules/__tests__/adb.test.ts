@@ -1,9 +1,9 @@
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { execFile } from 'node:child_process';
 
 import { createHooks } from 'hookable';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mock } from 'vitest-mock-extended';
 
+import { mock } from '../../../internal-utils/testing/mock';
 import type { Wxt, WxtCommand, WxtHooks } from '../../../types';
 import adb, { parseAdbDevices } from '../adb';
 

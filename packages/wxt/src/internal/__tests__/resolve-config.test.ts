@@ -1,12 +1,12 @@
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { loadConfig } from 'c12';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mock } from 'vitest-mock-extended';
 
 import { pathExists } from '../../internal-utils/fs-utils';
+import { mock } from '../../internal-utils/testing/mock';
 import type { Logger } from '../../types';
 import { resolveConfig, resolveWxtUserModules } from '../resolve-config';
 

@@ -1,9 +1,9 @@
+import type { Mock } from 'bun:test';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'path';
 
 import { glob } from 'tinyglobby';
-import type { Mock } from 'vitest';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { unnormalizePath } from '../../internal-utils/path-utils';
 import {
@@ -440,7 +440,7 @@ describe('findEntrypoints', () => {
     'should find and load unlisted-script entrypoint config from %s',
     async (path) => {
       const expected = {
-        type: 'unlisted-script',
+        type: 'unlisted-script' as const,
         name: 'injected',
         inputPath: resolve(config.entrypointsDir, path),
         outputDir: config.outDir,

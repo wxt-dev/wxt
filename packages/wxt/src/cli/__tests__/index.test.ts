@@ -1,8 +1,9 @@
+import { describe, it, vi, beforeEach, expect } from 'bun:test';
+
 import consola, { LogLevels } from 'consola';
-import { describe, it, vi, beforeEach, expect } from 'vitest';
-import { mock } from 'vitest-mock-extended';
 
 import { build, createServer, zip, prepare, clean, initialize } from '../../';
+import { mock } from '../../internal-utils/testing/mock';
 
 vi.mock('../../build');
 const buildMock = vi.mocked(build);

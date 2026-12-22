@@ -1,6 +1,7 @@
-import type { DetachedWindowAPI, IFetchInterceptor } from 'happy-dom';
 /** @vitest-environment happy-dom */
-import { describe, it, beforeEach, vi, expect, afterEach } from 'vitest';
+import { describe, it, beforeEach, vi, expect, afterEach } from 'bun:test';
+
+import type { DetachedWindowAPI, IFetchInterceptor } from 'happy-dom';
 
 import { ContentScriptContext } from '../../content-script-context';
 import { createIframeUi } from '../iframe';
@@ -93,7 +94,7 @@ describe('Content Script UIs', () => {
         });
         ui.mount();
 
-        expect(document.querySelector('pre')).toBe(ui.wrapper);
+        expect(document.querySelector<HTMLElement>('pre')).toBe(ui.wrapper);
         expect(document.querySelector('app')).not.toBeNull();
       });
     });

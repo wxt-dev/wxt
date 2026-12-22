@@ -145,10 +145,16 @@ WXT has unit and E2E tests. When making a change or adding a feature, make sure 
 To run tests for a specific file, add the filename at the end of the test command:
 
 ```sh
-bun run --filter wxt test manifest-contents
+bun run --filter wxt test manifest-content
 ```
 
-All test (unit and E2E) for all packages are ran together via [Vitest workspaces](https://vitest.dev/guide/#workspaces-support).
+The workspace test scripts use [Bun's test runner](https://bun.com/docs/test). The demo uses Vitest to exercise the public `WxtVitest` plugin. Run `bun run test` from the repository root so each package gets its own setup and build dependencies.
+
+Use the seed printed by WXT to reproduce a failure with the same generated test data.
+
+```sh
+TEST_SEED=1234 bun run --filter wxt test
+```
 
 If you want to manually test a change, you can modify the demo project for your test, but please don't leave those changes committed once you open a PR.
 

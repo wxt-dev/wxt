@@ -1,9 +1,8 @@
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import readline from 'node:readline';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mock } from 'vitest-mock-extended';
-
+import { mock } from '../../internal-utils/testing/mock';
 import type { WxtDevServer } from '../../types';
 import { createKeyboardShortcuts } from '../keyboard-shortcuts';
 

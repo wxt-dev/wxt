@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'bun:test';
 
 import type { WxtHooks } from '../../src';
 import { TestProject } from '../utils';
@@ -185,6 +185,8 @@ describe('Hooks', () => {
     project.addFile('entrypoints/popup.html', '<html></html>');
 
     const server = await project.startServer({
+      // Avoid racing the dev server tests for the default port.
+      dev: { server: { port: 0 } },
       hooks,
       webExt: {
         disabled: true,

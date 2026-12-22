@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 
 import { normalizePath } from '../../src/internal-utils/path-utils';
 import { TestProject } from '../utils';
@@ -159,6 +159,8 @@ describe('User Config', () => {
     project.addFile('entrypoints/popup.html', '<html></html>');
 
     const server = await project.startServer({
+      // Avoid racing the dev server tests for the default port.
+      dev: { server: { port: 0 } },
       watchOptions: {
         usePolling: true,
         interval: 1000,

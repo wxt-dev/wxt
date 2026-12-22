@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { TestProject } from '../utils';
 
@@ -356,7 +356,7 @@ describe('Output Directory Structure', () => {
     // on newer Vite these import.meta.url checks are what catch #2032.
     expect(background).toContain('import.meta.url');
     expect(offscreen).toContain('import.meta.url');
-    expect(offscreen).toContain(workerFile);
+    expect(offscreen).toContain(workerFile!);
     expect(worker).toContain('worker-ready');
   });
 
