@@ -75,10 +75,10 @@ jobs:
       - name: Setup pnpm
         run: node packages/wxt/node_modules/pnpm/install.js
 
-      # Every package is sharded the same way; `--passWithNoTests` covers
+      # Every package is sharded the same way; `--pass-with-no-tests` covers
       # packages with fewer test files than shards.
       - name: Run Tests
-        run: bun run --workspaces test run --shard=${{ matrix.shard }} --passWithNoTests --reporter=default --reporter=hanging-process
+        run: bun run --workspaces test --shard=${{ matrix.shard }} --pass-with-no-tests
 
   # Required status check: passes only if every shard passed.
   linux-tests:
@@ -113,7 +113,7 @@ jobs:
         run: node packages/wxt/node_modules/pnpm/install.js
 
       - name: Run Tests
-        run: bun run --workspaces test run --shard=${{ matrix.shard }} --passWithNoTests
+        run: bun run --workspaces test --shard=${{ matrix.shard }} --pass-with-no-tests
 
   # Required status check: passes only if every shard passed.
   windows-tests:
