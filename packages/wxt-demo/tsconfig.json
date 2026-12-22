@@ -3,6 +3,6 @@
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
-    "types": ["vitest-plugin-random-seed/types"]
+    "types": []
   }
 }
