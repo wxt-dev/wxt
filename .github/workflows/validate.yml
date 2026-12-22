@@ -70,10 +70,10 @@ jobs:
       - name: Prepare Demo
         run: bun run --filter wxt-demo prepare
 
+      # `bun ci --ignore-scripts` leaves pnpm's bins as placeholders, so
+      # link its native binary for the package manager tests.
       - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 12.30.1
+        run: node packages/wxt/node_modules/pnpm/install.js
 
       # Every package is sharded the same way; `--passWithNoTests` covers
       # packages with fewer test files than shards.
@@ -110,9 +110,7 @@ jobs:
         run: bun run --filter wxt-demo prepare
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 12.30.1
+        run: node packages/wxt/node_modules/pnpm/install.js
 
       - name: Run Tests
         run: bun run --workspaces test run --shard=${{ matrix.shard }} --passWithNoTests
