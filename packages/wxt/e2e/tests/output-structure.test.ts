@@ -310,6 +310,75 @@ describe('Output Directory Structure', () => {
     );
   });
 
+  it('should preserve import.meta.url and bundle workers in ES modules', async () => {
+    const project = new TestProject();
+    project.addFile(
+      'entrypoints/background.ts',
+      `export default defineBackground({
+        type: 'module',
+        main() { console.log(import.meta.url); },
+      });`,
+    );
+    project.addFile(
+      'entrypoints/offscreen/index.html',
+      '<script type="module" src="./main.ts"></script>',
+    );
+    project.addFile(
+      'entrypoints/offscreen/main.ts',
+      `new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });`,
+    );
+    project.addFile(
+      'entrypoints/offscreen/worker.js',
+      `import { message } from './message.js';
+      self.postMessage({ message, url: import.meta.url });`,
+    );
+    project.addFile(
+      'entrypoints/offscreen/message.js',
+      'export const message = "worker-ready";',
+    );
+
+    const { steps } = await project.build();
+    const files = steps.flatMap((step) =>
+      step.chunks.map((chunk) => chunk.fileName),
+    );
+    const offscreenFile = files.find((file) =>
+      file.startsWith('chunks/offscreen-'),
+    );
+    const workerFile = files.find((file) => file.startsWith('assets/worker-'));
+    expect(offscreenFile).toBeDefined();
+    expect(workerFile).toBeDefined();
+
+    const outDir = '.output/chrome-mv3';
+    const background = await project.serializeFile(`${outDir}/background.js`);
+    const offscreen = await project.serializeFile(`${outDir}/${offscreenFile}`);
+    const worker = await project.serializeFile(`${outDir}/${workerFile}`);
+    // Only Vite 6 and 7 skip the worker when import.meta.url is rewritten, so
+    // on newer Vite these import.meta.url checks are what catch #2032.
+    expect(background).toContain('import.meta.url');
+    expect(offscreen).toContain('import.meta.url');
+    expect(offscreen).toContain(workerFile);
+    expect(worker).toContain('worker-ready');
+  });
+
+  it('should use the worker location for import.meta.url in IIFE builds', async () => {
+    const project = new TestProject();
+    project.addFile(
+      'entrypoints/background.ts',
+      'export default defineBackground(() => console.log(import.meta.url));',
+    );
+    project.addFile(
+      'entrypoints/worker.ts',
+      'export default defineUnlistedScript(() => console.log(import.meta.url));',
+    );
+
+    await project.build();
+
+    for (const file of ['background.js', 'worker.js']) {
+      const script = await project.serializeFile(`.output/chrome-mv3/${file}`);
+      expect(script).toContain('self.location.href');
+    }
+  });
+
   it('should generate ESM background script when type=module', async () => {
     const project = new TestProject();
     project.addFile(
