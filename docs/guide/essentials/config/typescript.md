@@ -50,6 +50,17 @@ import { toLowerCase } from 'strings';
 import { fakeTab } from 'testing/fake-objects';
 ```
 
+To remove one of the default aliases, for example when it clashes with your own, set it to `false`:
+
+```ts
+export default defineConfig({
+  alias: {
+    '~': false,
+    '~~': false,
+  },
+});
+```
+
 ## Custom Options
 
 To specify custom compiler or top-level options, you have two options:

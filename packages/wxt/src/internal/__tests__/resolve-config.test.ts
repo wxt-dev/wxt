@@ -43,6 +43,25 @@ describe('resolveConfig', () => {
     });
   });
 
+  describe('alias', () => {
+    it('should let user aliases override or remove the default aliases', async () => {
+      const config = await resolveConfig(
+        {
+          root: '/root',
+          logger: mock<Logger>(),
+          alias: { '~': false, '~~': false, '@@': 'lib', testing: 'utils' },
+        },
+        'build',
+      );
+
+      expect(config.alias).toEqual({
+        '@': path.resolve('/root'),
+        '@@': path.resolve('/root', 'lib'),
+        testing: path.resolve('/root', 'utils'),
+      });
+    });
+  });
+
   describe('firefox-android', () => {
     const logger = mock<Logger>();
 

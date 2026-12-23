@@ -413,12 +413,13 @@ export interface InlineConfig {
    * paths.
    *
    * The key is the import alias and the value is either a relative path to the
-   * root directory or an absolute path.
+   * root directory or an absolute path. Set a default alias (`@`, `~`, `@@` or
+   * `~~`) to `false` to remove it.
    *
    * @example
-   *   { "testing": "src/utils/testing.ts" }
+   *   { "testing": "src/utils/testing.ts", "~": false, "~~": false }
    */
-  alias?: Record<string, string>;
+  alias?: Record<string, string | false>;
   /** Experimental settings - use with caution. */
   experimental?: {
     /**
