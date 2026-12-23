@@ -1,0 +1,9 @@
+<div class="angular-test" data-testid="angular-ui">
+  <p data-testid="message">{{ greeting.message() }} in the {{ where() }}</p>
+  <button type="button" data-testid="increment" (click)="increment()">
+    count is {{ count() }}
+  </button>
+  @if (count() > 0) {
+  <p data-testid="doubled">doubled is {{ doubled() }}</p>
+  }
+</div>
