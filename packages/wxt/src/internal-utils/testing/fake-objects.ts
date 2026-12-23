@@ -1,3 +1,4 @@
+/// <reference types="vitest-plugin-random-seed/types" />
 /** SHOULD ONLY BE IMPORTED IN TESTS. */
 import { resolve } from 'path';
 
