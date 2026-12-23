@@ -19,6 +19,8 @@ describe('Dev HTML Prerender Plugin', () => {
       ['../style.css', 'http://localhost:5173/entrypoints/style.css'],
       ['~/assets/style.css', 'http://localhost:5173/assets/style.css'],
       ['~~/assets/style.css', 'http://localhost:5173/assets/style.css'],
+      ['@/assets/style.css', 'http://localhost:5173/assets/style.css'],
+      ['@@/assets/style.css', 'http://localhost:5173/assets/style.css'],
       ['~local/style.css', 'http://localhost:5173/style.css'],
       ['~absolute/style.css', 'http://localhost:5173/assets/style.css'],
       ['~file', 'http://localhost:5173/example.css'],
@@ -39,12 +41,15 @@ describe('Dev HTML Prerender Plugin', () => {
       const config = fakeResolvedConfig({
         root,
         alias: {
+          // Shorter aliases first, so prefix-only matching would pick them
+          '~': root,
+          '~~': root,
+          '@': root,
+          '@@': root,
           '~local': '.',
           '~absolute': `${root}/assets`,
           '~file': `${root}/example.css`,
           '~outside': `${root}/../non-root`,
-          '~~': root,
-          '~': root,
         },
       });
       const server = fakeDevServer({

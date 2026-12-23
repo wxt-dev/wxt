@@ -191,9 +191,10 @@ export function pointToDevServer(
 
     let resolvedAbsolutePath: string | undefined;
 
-    // Check if src uses a project alias
-    const matchingAlias = Object.entries(config.alias).find(([key]) =>
-      src.startsWith(key),
+    // Check if src uses a project alias. Match whole path segments, like Vite
+    // does, so `~~/file` doesn't match the `~` alias.
+    const matchingAlias = Object.entries(config.alias).find(
+      ([key]) => src === key || src.startsWith(key + '/'),
     );
     if (matchingAlias) {
       // Matches a import alias
