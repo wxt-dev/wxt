@@ -6,7 +6,7 @@ export default defineContentScript({
     console.log(browser.runtime.id);
     logId();
 
-    console.log('WXT MODE:', {
+    console.log('[WXT]: WXT MODE:', {
       MODE: import.meta.env.MODE,
       DEV: import.meta.env.DEV,
       PROD: import.meta.env.PROD,
@@ -14,7 +14,7 @@ export default defineContentScript({
 
     const n = (Math.random() * 100).toFixed(1);
     ctx.setInterval(() => {
-      console.log(n, browser.runtime.id);
+      console.log('[WXT]:', n, browser.runtime.id);
     }, 1e3);
 
     const container = document.createElement('div');
