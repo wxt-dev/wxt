@@ -57,8 +57,10 @@ words:
   - EFFFF
   - esbuild
   - esque
+  - exsolve
   - extport
   - favicons
+  - fenix
   - FFFE
   - FFFFE
   - fieldtrials
@@ -114,6 +116,7 @@ words:
   - prerender
   - proxified
   - pWXLO
+  - qefc
   - repost
   - rumdl
   - rxliuli
@@ -124,9 +127,12 @@ words:
   - sidepanels
   - solidjs
   - squeezy
+  - stty
   - styl
   - subdependency
   - superlock
+  - syncccextension
+  - syncextension
   - tabstrip
   - teleporting
   - tinyexec
@@ -146,5 +152,6 @@ words:
   - webext
   - webextension
   - webextrc
+  - worktrees
   - xcrun
   - xlink

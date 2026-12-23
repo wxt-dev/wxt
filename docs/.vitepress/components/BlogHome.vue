@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 import { data } from '../loaders/blog.data';
-import { Post } from '../utils/types';
+import type { Post } from '../utils/types';
 import BlogPostPreview from './BlogPostPreview.vue';
 
 const posts = computed<Post[]>(() =>

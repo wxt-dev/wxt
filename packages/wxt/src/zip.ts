@@ -1,18 +1,18 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { createZip, type Zip } from '@aklinker1/zero-zip';
+import { createZip } from '@aklinker1/zero-zip';
+import type { Zip } from '@aklinker1/zero-zip';
 import { glob } from 'tinyglobby';
 
 import { printFileList } from './internal-utils/log';
 import { normalizePath } from './internal-utils/path-utils';
 import { safeFilename } from './internal-utils/string-utils';
 import { formatDuration } from './internal-utils/time-utils';
-import { findEntrypoints } from './internal/find-entrypoints';
 import { internalBuild } from './internal/internal-build';
 import { getPackageJson } from './internal/package';
 import { registerWxt, wxt } from './internal/wxt';
-import { InlineConfig } from './types';
+import type { InlineConfig } from './types';
 
 /**
  * Build and zip the extension for distribution.
@@ -22,7 +22,7 @@ import { InlineConfig } from './types';
  */
 export async function zip(config?: InlineConfig): Promise<string[]> {
   await registerWxt('build', config);
-  const output = await internalBuild();
+  const { output, entrypoints } = await internalBuild();
   await wxt.hooks.callHook('zip:start', wxt);
 
   const start = Date.now();
@@ -65,7 +65,6 @@ export async function zip(config?: InlineConfig): Promise<string[]> {
   await wxt.hooks.callHook('zip:extension:done', wxt, outZipPath);
 
   if (wxt.config.zip.zipSources) {
-    const entrypoints = await findEntrypoints();
     const skippedEntrypoints = entrypoints.filter((entry) => entry.skipped);
     const excludeSources = [
       ...wxt.config.zip.excludeSources,

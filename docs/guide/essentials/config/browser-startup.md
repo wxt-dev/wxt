@@ -16,7 +16,7 @@ Just install the dependency you want WXT to use to open the browser.
 
 ### Config Files
 
-You can configure browser startup in 3 places:
+You can configure browser startup in these places:
 
 1. `<rootDir>/web-ext.config.ts`: Ignored from version control, this file lets you configure your own options for a specific project without affecting other developers
 
@@ -29,7 +29,17 @@ You can configure browser startup in 3 places:
    ```
 
 2. `<rootDir>/wxt.config.ts`: Via the [`webExt` config](/api/reference/wxt/interfaces/InlineConfig#webext), included in version control
-3. `$HOME/web-ext.config.ts`: Provide default values for all WXT projects on your computer
+
+3. `~/.webextrc`: A global RC file (key=value format) that provides default options for all WXT projects on your computer. This file is loaded with higher priority than the `webExt` option in `wxt.config.ts` for overlapping keys.
+
+   ```text
+   # ~/.webextrc
+   disabled=true
+   ```
+
+   When `XDG_CONFIG_HOME` is set, WXT looks for the global file only at `$XDG_CONFIG_HOME/.webextrc`.
+
+Note: `$HOME/web-ext.config.ts` is not loaded by WXT.
 
 ### Recipes
 
@@ -67,9 +77,9 @@ By default, WXT will try to automatically discover where Chrome/Firefox are inst
 
 By default, to keep from modifying your browser's existing profiles, `web-ext` creates a brand new profile every time you run the `dev` script.
 
-Right now, Chromium based browsers are the only browsers that support overriding this behavior and persisting data when running the `dev` script multiple times.
+##### Chromium
 
-To persist data, set the `--user-data-dir` flag in any of the config files mentioned above:
+Choose the configuration for your operating system.
 
 :::code-group
 
@@ -100,6 +110,51 @@ Now, next time you run the `dev` script, a persistent profile will be created in
 :::tip
 You can use any directory you'd like for `--user-data-dir`, the examples above create a persistent profile for each WXT project. To create a profile for all WXT projects, you can put the `chrome-data` directory inside your user's home directory.
 :::
+
+##### Firefox Desktop
+
+Create a dedicated profile directory such as `.wxt/firefox-data` before starting WXT. Set `firefoxProfile` to that directory's absolute path and enable `keepProfileChanges` to reuse it across runs.
+
+```ts [web-ext.config.ts]
+import { resolve } from 'node:path';
+
+import { defineWebExtConfig } from 'wxt';
+
+export default defineWebExtConfig({
+  firefoxProfile: resolve('.wxt/firefox-data'),
+  keepProfileChanges: true,
+});
+```
+
+Run `wxt -b firefox` to launch Firefox with this profile. If you omit `keepProfileChanges`, `web-ext` copies the profile to a temporary directory for each run.
+
+#### Firefox for Android
+
+Run the Firefox build on a connected Android device or emulator:
+
+```sh
+wxt -b firefox-android
+```
+
+Requirements:
+
+- [`web-ext`](https://www.npmjs.com/package/web-ext) installed in the project
+- [`adb`](https://developer.android.com/tools/adb) on your `PATH` (or set `adbBin`)
+- Firefox for Android installed on the device
+
+`-b firefox-android` still builds for `firefox` (`import.meta.env.BROWSER` is `"firefox"`), forces MV3, and opens the extension with web-ext's Android target. The dev server binds to `127.0.0.1` and WXT runs `adb reverse` so HMR and other `localhost` URLs work on the device.
+
+When exactly one device is connected, WXT uses it automatically. With multiple devices, set `adbDevice`. Firefox for Android defaults to `org.mozilla.firefox`, override `firefoxApk` for Nightly or another package:
+
+```ts [web-ext.config.ts]
+import { defineWebExtConfig } from 'wxt';
+
+export default defineWebExtConfig({
+  adbDevice: 'emulator-5554',
+  // firefoxApk: 'org.mozilla.fenix', // Nightly
+  // adbBin: '/path/to/adb',
+});
+```
 
 #### Disable Opening Browser
 
