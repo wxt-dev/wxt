@@ -48,7 +48,7 @@
     "prepack": "bun run build"
   },
   "dependencies": {
-    "@push-based/vite-plugin-ngp": "^0.4.7"
+    "@push-based/vite-plugin-ngp": "~22.3.2"
   },
   "devDependencies": {
     "@aklinker1/buildc": "catalog:",
