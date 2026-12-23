@@ -1,9 +1,10 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { loadConfig } from 'c12';
 import consola, { LogLevels } from 'consola';
 import defu from 'defu';
+import { resolveModuleURL } from 'exsolve';
 import { getPort } from 'get-port-please';
 import { glob } from 'tinyglobby';
 
@@ -14,8 +15,8 @@ import { pathExists } from '../internal-utils/fs-utils';
 import { createWxtLogger } from '../internal-utils/log';
 import { safeStringToNumber } from '../internal-utils/number-utils';
 import { normalizePath } from '../internal-utils/path-utils';
-import { NullishRequired } from '../internal-utils/type-utils';
-import {
+import type { NullishRequired } from '../internal-utils/type-utils';
+import type {
   ConfigEnv,
   InlineConfig,
   Logger,
@@ -69,16 +70,20 @@ export async function resolveConfig(
   const logger = createWxtLogger(mergedConfig.logger ?? consola);
   if (debug) logger.level = LogLevels.debug;
 
-  const browser = mergedConfig.browser ?? 'chrome';
+  // "firefox-android" is an alias for the firefox build targeting an Android device
+  const requestedBrowser = mergedConfig.browser ?? 'chrome';
+  const isAndroid = requestedBrowser === 'firefox-android';
+  const browser = isAndroid ? 'firefox' : requestedBrowser;
   const targetBrowsers = mergedConfig.targetBrowsers ?? [];
   if (targetBrowsers.length > 0 && !targetBrowsers.includes(browser)) {
     throw new Error(
       `Current target browser \`${browser}\` is not in your \`targetBrowsers\` list!`,
     );
   }
+  // Android must be MV3: dev-mode content script reload is MV3-only
   const manifestVersion =
     mergedConfig.manifestVersion ??
-    (browser === 'firefox' || browser === 'safari' ? 2 : 3);
+    (isAndroid || (browser !== 'firefox' && browser !== 'safari') ? 3 : 2);
   const mode = mergedConfig.mode ?? COMMAND_MODES[command];
   const env: ConfigEnv = { browser, command, manifestVersion, mode };
 
@@ -122,7 +127,7 @@ export async function resolveConfig(
 
   const outDir = path.resolve(outBaseDir, outDirTemplate);
   const reloadCommand = mergedConfig.dev?.reloadCommand ?? 'Alt+R';
-  const webExt = await loadConfig<WebExtConfig>({
+  const userWebExt = await loadConfig<WebExtConfig>({
     name: 'web-ext',
     cwd: root,
     globalRc: true,
@@ -130,6 +135,15 @@ export async function resolveConfig(
     overrides: inlineConfig.webExt,
     defaults: userConfig.webExt,
   });
+  // Overwrite any `target` from web-ext config files: it must follow the
+  // browser flag, otherwise it would apply to every browser and command.
+  const webExt: ResolvedConfig['webExt'] = {
+    ...userWebExt,
+    config: {
+      ...userWebExt.config,
+      target: isAndroid ? 'firefox-android' : undefined,
+    },
+  };
   // Make sure alias are absolute
   const alias = Object.fromEntries(
     Object.entries({
@@ -143,7 +157,9 @@ export async function resolveConfig(
 
   let devServerConfig: ResolvedConfig['dev']['server'];
   if (command === 'serve') {
-    const host = mergedConfig.dev?.server?.host ?? 'localhost';
+    // Bind IPv4 explicitly for android, "adb reverse" can't reach IPv6-only `::1`
+    const host =
+      mergedConfig.dev?.server?.host ?? (isAndroid ? '127.0.0.1' : 'localhost');
     let port = mergedConfig.dev?.server?.port;
     const origin = mergedConfig.dev?.server?.origin ?? 'localhost';
     const strictPort = mergedConfig.dev?.server?.strictPort ?? false;
@@ -589,9 +605,13 @@ export async function resolveWxtUserModules(
   modules: string[] = [],
 ): Promise<WxtModuleWithMetadata<any>[]> {
   // Resolve node_modules modules
+  const from = pathToFileURL(path.join(root, 'index.js'));
   const npmModules = await Promise.all<WxtModuleWithMetadata<any>>(
     modules.map(async (moduleId) => {
-      const resolvedModulePath = import.meta.resolve(moduleId);
+      const resolvedModulePath = resolveModuleURL(moduleId, {
+        from,
+        cache: false,
+      });
       const mod: { default: WxtModule<any> } = await import(
         /* @vite-ignore */ resolvedModulePath
       );

@@ -11,6 +11,7 @@ on:
           - auto-icons
           - i18n
           - is-background
+          - module-angular
           - module-react
           - module-solid
           - module-svelte
@@ -109,3 +110,14 @@ jobs:
             npm publish *.tgz --dry-run
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           latestRelease: ${{ inputs.package == 'wxt' }}
+
+  cli-screenshot:
+    name: CLI Screenshot
+    needs:
+      - publish
+    # Only WXT releases change the `wxt build` output shown in the README
+    if: ${{ inputs.package == 'wxt' && inputs.dryRun != true }}
+    permissions:
+      contents: write # Commit the new screenshot
+    uses: './.github/workflows/cli-screenshot.yml'
+    secrets: inherit

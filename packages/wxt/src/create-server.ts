@@ -17,7 +17,7 @@ import {
   registerWxt,
   wxt,
 } from './internal/wxt';
-import { InlineConfig, ServerInfo, WxtDevServer } from './types';
+import type { InlineConfig, ServerInfo, WxtDevServer } from './types';
 
 /**
  * Creates a dev server and pre-builds all the files that need to exist before
@@ -72,8 +72,8 @@ async function createServerInternal(): Promise<WxtDevServer> {
     async start() {
       if (wasStopped) {
         await wxt.reloadConfig();
-        builderServer = await wxt.builder.createServer(getServerInfo());
         await initWxtModules();
+        builderServer = await wxt.builder.createServer(getServerInfo());
       }
 
       await builderServer.listen();
@@ -143,7 +143,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
   const buildAndOpenBrowser = async () => {
     try {
       // Build after starting the dev server so it can be used to transform HTML files
-      server.currentOutput = await internalBuild();
+      server.currentOutput = (await internalBuild()).output;
     } catch (err) {
       if (!isBabelSyntaxError(err)) {
         throw err;

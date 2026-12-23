@@ -1,3 +1,4 @@
+import type { DetachedWindowAPI, IFetchInterceptor } from 'happy-dom';
 /** @vitest-environment happy-dom */
 import { describe, it, beforeEach, vi, expect, afterEach } from 'vitest';
 
@@ -5,7 +6,7 @@ import { ContentScriptContext } from '../../content-script-context';
 import { createIframeUi } from '../iframe';
 import { createIntegratedUi } from '../integrated';
 import { createShadowRootUi } from '../shadow-root';
-import { ContentScriptUi } from '../types';
+import type { ContentScriptUi } from '../types';
 
 /** Util for floating promise. */
 async function runMicrotasks() {
@@ -41,6 +42,24 @@ describe('Content Script UIs', () => {
   let ctx: ContentScriptContext;
 
   beforeEach(() => {
+    // Happy DOM cannot fetch chrome-extension:// URLs. Enable iframe loading and
+    // return an empty document so mount() does not log unsupported-scheme errors.
+    const settings = (
+      window as Window & typeof globalThis & { happyDOM: DetachedWindowAPI }
+    ).happyDOM.settings;
+    settings.enableIframePageLoading = true;
+
+    const interceptor: IFetchInterceptor = {
+      async beforeAsyncRequest({ request, window: iframeWindow }) {
+        if (request.url.startsWith('chrome-extension://')) {
+          return new iframeWindow.Response('<!doctype html><html></html>', {
+            headers: { 'Content-Type': 'text/html' },
+          });
+        }
+      },
+    };
+    settings.fetch.interceptor = interceptor;
+
     document.body.innerHTML = `
       <div id="parent">
         <p id="one">one</p>
@@ -721,6 +740,31 @@ describe('Content Script UIs', () => {
             ui.remove();
             expect(onStop).toHaveBeenCalledTimes(1);
             expect(onRemove).toHaveBeenCalledTimes(1);
+          });
+
+          it('should call internal StopAutoMount when the context is invalidated', async () => {
+            const onRemove = vi.fn();
+            const onStop = vi.fn();
+            ui = await createUiFunction(ctx, {
+              position: 'inline',
+              onMount,
+              onRemove,
+              anchor: `#parent > #${DYNAMIC_CHILD_ID}`,
+              page: name === 'iframe' ? '/page.html' : undefined,
+              name: 'test-component',
+            });
+            ui.autoMount({ onStop });
+            ctx.notifyInvalidated();
+            expect(onStop).toHaveBeenCalledTimes(1);
+            expect(onRemove).toHaveBeenCalledTimes(1);
+
+            // Auto-mount must not react to anchors reappearing after invalidation.
+            const dynamicEl = appendTestElement({ id: DYNAMIC_CHILD_ID });
+            await runMicrotasks();
+            await expect
+              .poll(() => document.querySelector(uiSelector))
+              .toBeNull();
+            dynamicEl.remove();
           });
 
           it('should allow calling automount again after internal StopAutoMount is called', async () => {

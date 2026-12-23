@@ -1,14 +1,10 @@
-import { mkdtemp, open } from 'node:fs/promises';
+import { mkdtemp, access } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { resolve, join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { styleText } from 'node:util';
 
-import {
-  FALLBACK_TARGETS,
-  KNOWN_BROWSER_PATHS,
-  KnownTarget,
-  type BrowserPlatform,
-} from './browser-paths';
+import { FALLBACK_TARGETS, KNOWN_BROWSER_PATHS } from './browser-paths';
+import type { BrowserPlatform, KnownTarget } from './browser-paths';
 import { runnerDebug } from './debug';
 
 const debug = runnerDebug.extend('options');
@@ -26,7 +22,7 @@ export type RunOptions = {
   chromiumArgs?: string[];
   /**
    * Control how data is persisted between launches. Either save data at a user
-   * level, project level, or don't persist data at all. Defaults to `project`.
+   * level, project level, or don't persist data at all. Defaults to `none`.
    */
   dataPersistence?: 'user' | 'project' | 'none';
   /**
@@ -88,7 +84,7 @@ export async function resolveRunOptions(
     options?.browserBinaries?.[target] ?? (await findBrowserBinary(target));
   if (!_browserBinary)
     throw Error(
-      `Could not find "${target}" binary.\n\nIf it is installed in a custom location, you can specify the path with the browserPaths option.`,
+      `Could not find "${target}" binary.\n\nIf it is installed in a custom location, you can specify the path with the browserBinaries option.`,
     );
 
   // Denormalize the path so it uses the correct path separator for the OS
@@ -232,11 +228,12 @@ function deduplicateArgs(
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await open(path, 'r');
+    await access(path);
     return true;
   } catch (err) {
-    // @ts-expect-error: Unknown error type
-    if (err?.code === 'ENOENT') return false;
+    if (err instanceof Error && 'code' in err && err.code === 'ENOENT') {
+      return false;
+    }
     throw err;
   }
 }

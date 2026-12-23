@@ -12,8 +12,8 @@ import { ContentSecurityPolicy } from '../internal-utils/csp-utils';
 import { getEntrypointBundlePath } from '../internal-utils/entrypoint-utils';
 import { writeFileIfDifferent } from '../internal-utils/fs-utils';
 import { normalizePath } from '../internal-utils/path-utils';
-import { ManifestV3WebAccessibleResource } from '../internal-utils/type-utils';
-import {
+import type { ManifestV3WebAccessibleResource } from '../internal-utils/type-utils';
+import type {
   Entrypoint,
   BackgroundEntrypoint,
   BuildOutput,
@@ -275,7 +275,7 @@ function addEntrypoints(
   if (history) {
     if (wxt.config.browser === 'firefox') {
       wxt.logger.warn(
-        'Bookmarks are not supported by Firefox. chrome_url_overrides.history was not added to the manifest',
+        'History is not supported by Firefox. chrome_url_overrides.history was not added to the manifest',
       );
     } else {
       manifest.chrome_url_overrides ??= {};

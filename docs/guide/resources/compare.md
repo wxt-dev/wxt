@@ -10,7 +10,7 @@ Lets compare the features of WXT vs [Plasmo](https://docs.plasmo.com/framework) 
 
 | Features                                                |   WXT   | Plasmo  |  CRXJS  |
 | ------------------------------------------------------- | :-----: | :-----: | :-----: |
-| Maintained                                              |   ✅    | 🟡 [^a] | 🟡 [^b] |
+| Maintained                                              |   ✅    | ❌ [^a] |   ✅    |
 | Supports all browsers                                   |   ✅    |   ✅    | 🟡 [^c] |
 | MV2 Support                                             |   ✅    |   ✅    | 🟡 [^d] |
 | MV3 Support                                             |   ✅    |   ✅    | 🟡 [^d] |
@@ -34,18 +34,16 @@ Lets compare the features of WXT vs [Plasmo](https://docs.plasmo.com/framework) 
 | Reload HTML Files on Change                             |   ✅    | 🟡 [^l] |   ✅    |
 | Reload Content Scripts on Change                        |   ✅    | 🟡 [^l] |   ✅    |
 | Reload Background on Change                             | 🟡 [^l] | 🟡 [^l] | 🟡 [^l] |
-| Respects Content Script `run_at`                        |   ✅    |   ✅    | ❌ [^m] |
+| Respects Content Script `run_at`                        |   ✅    |   ✅    | 🟡 [^m] |
 | <strong style="opacity: 50%">Built-in Wrappers</strong> |         |         |         |
 | Storage                                                 |   ✅    |   ✅    | ❌ [^n] |
 | Messaging                                               | ❌ [^n] |   ✅    | ❌ [^n] |
 | Content Script UI                                       |   ✅    |   ✅    | ❌ [^n] |
 | I18n                                                    |   ✅    |   ❌    |   ❌    |
 
-[^a]: Appears to be in maintenance mode with little to no maintainers nor feature development happening and _(see [wxt-dev/wxt#1404 (comment)](https://github.com/wxt-dev/wxt/pull/1404#issuecomment-2643089518))_
+[^a]: No commits to the [main branch](https://github.com/PlasmoHQ/plasmo/commits/main/) or new releases since [v0.90.5](https://github.com/PlasmoHQ/plasmo/releases/tag/v0.90.5) (May 2025).
 
-[^b]: See [crxjs/chrome-extension-tools#974](https://github.com/crxjs/chrome-extension-tools/discussions/974)
-
-[^c]: As of `v2.0.0-beta.23`, but v2 stable hasn't been released yet.
+[^c]: Chromium and Firefox. Firefox compatibility mode has been available in stable releases since `v2.0.0`.
 
 [^d]: Either MV2 or MV3, not both.
 
@@ -65,6 +63,6 @@ Lets compare the features of WXT vs [Plasmo](https://docs.plasmo.com/framework) 
 
 [^l]: Reloads entire extension.
 
-[^m]: ESM-style loaders run asynchronously.
+[^m]: In dev mode, manifest-declared content scripts respect `run_at` when bundled as IIFE (`.iife.ts` files or `contentScripts.standaloneFiles`, `v3.0.0`+). The default ESM-style loader runs asynchronously.
 
 [^n]: There is no built-in wrapper around this API. However, you can still access the standard APIs via `chrome`/`browser` globals or use any 3rd party NPM package.
