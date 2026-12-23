@@ -10,16 +10,13 @@ import { isCI } from '../internal-utils/env-utils';
 import { printBuildSummary } from '../internal-utils/log';
 import { unnormalizePath } from '../internal-utils/path-utils';
 import { formatDuration } from '../internal-utils/time-utils';
-import type {
-  ValidationResult,
-  ValidationResults,
-} from '../internal/validation';
-import { validateEntrypoints, ValidationError } from '../internal/validation';
-import { wxt } from '../internal/wxt';
 import type { BuildOutput, Entrypoint } from '../types';
 import { findEntrypoints } from './find-entrypoints';
 import { groupEntrypoints } from './group-entrypoints';
 import { rebuild } from './rebuild';
+import type { ValidationResult, ValidationResults } from './validation';
+import { validateEntrypoints, ValidationError } from './validation';
+import { wxt } from './wxt';
 
 /**
  * Builds the extension based on an internal config. No more config discovery is
