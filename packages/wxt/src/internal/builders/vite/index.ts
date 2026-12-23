@@ -211,7 +211,6 @@ export class ViteBuilder implements WxtBuilder {
       wxtPlugins.tsconfigPaths(this.config),
       wxtPlugins.noopBackground(),
       wxtPlugins.addRuntimeEnvEntries(this.config),
-      wxtPlugins.defineImportMeta(),
       wxtPlugins.resolveAppConfig(this.config),
     );
     if (
@@ -235,6 +234,7 @@ export class ViteBuilder implements WxtBuilder {
     const entry = getRollupEntry(entrypoint);
     const plugins: NonNullable<vite.UserConfig['plugins']> = [
       wxtPlugins.entrypointGroupGlobals(entrypoint),
+      wxtPlugins.defineImportMeta(),
     ];
     let iifeReturnValueName = safeVarName(entrypoint.name);
 
