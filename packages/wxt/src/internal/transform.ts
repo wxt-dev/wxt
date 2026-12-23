@@ -173,7 +173,7 @@ function findUsedIdentifiers(simpleAst: any) {
   const usedMap = new Map<string, boolean>();
   const queue: any[] = [simpleAst];
   for (const item of queue) {
-    if (!item) {
+    if (!item || item.type === 'ImportDeclaration') {
     } else if (Array.isArray(item)) {
       queue.push(...item);
     } else if (item.type === 'Identifier') {
