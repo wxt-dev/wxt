@@ -13,13 +13,13 @@ export default defineContentScript({
     const app = await createApplication();
 
     const ui = await createShadowRootUi(ctx, {
-      name: 'angular-shadow-root-ui',
+      name: 'angular-ui',
       position: 'inline',
       anchor: 'body',
       append: 'first',
       onMount: (container) => {
         const host = document.createElement('app-root');
-        host.setAttribute('where', 'shadow root content script UI');
+        host.setAttribute('where', 'content script');
         container.append(host);
         return app.bootstrap(App, host);
       },
