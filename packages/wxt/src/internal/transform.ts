@@ -176,8 +176,6 @@ function findUsedIdentifiers(simpleAst: any) {
     if (!item) {
     } else if (Array.isArray(item)) {
       queue.push(...item);
-    } else if (item.type === 'ImportDeclaration') {
-      // Don't look inside imports, identifiers are only used for declaration
     } else if (item.type === 'Identifier') {
       usedMap.set(item.name, true);
     } else if (typeof item === 'object') {
@@ -189,6 +187,7 @@ function findUsedIdentifiers(simpleAst: any) {
         // Ignore variable declaration's name
         VariableDeclarator: ([key]) => key !== 'id',
       };
+
       queue.push(
         Object.entries(item)
           .filter(filterFns[item.type] ?? (() => true))
