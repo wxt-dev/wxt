@@ -191,6 +191,7 @@ export async function resolveConfig(
   }
 
   const userModules = await resolveWxtUserModules(
+    root,
     modulesDir,
     mergedConfig.modules,
   );
@@ -601,6 +602,7 @@ export async function mergeBuilderConfig(
 }
 
 export async function resolveWxtUserModules(
+  root: string,
   modulesDir: string,
   modules: string[] = [],
 ): Promise<WxtModuleWithMetadata<any>[]> {
