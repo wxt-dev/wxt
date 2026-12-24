@@ -49,35 +49,39 @@ export default function (
   const data = ref<ExtensionResults>({ chrome: [], firefox: [], edge: [] });
   const err = ref<unknown>();
   const isLoading = ref(true);
+  const result = { data, err, isLoading };
 
-  if (chromeIds.length || firefoxSlugs.length || edgeIds.length) {
-    fetch('https://queue.wxt.dev/api', {
-      method: 'POST',
-      body: JSON.stringify({
-        operationName,
-        query,
-        variables: { chromeIds, firefoxIds: firefoxSlugs, edgeIds },
-      }),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    })
-      .then(async (res) => {
-        const { data: responseData } = await res.json();
-        data.value = {
-          chrome: responseData.chromeExtensions ?? [],
-          firefox: responseData.firefoxAddons ?? [],
-          edge: responseData.edgeAddons ?? [],
-        };
-      })
-      .catch((error) => {
-        console.error(error);
-        err.value = error;
-      })
-      .finally(() => {
-        isLoading.value = false;
-      });
+  if (!chromeIds.length && !firefoxSlugs.length && !edgeIds.length) {
+    isLoading.value = false;
+    return result;
   }
 
-  return { data, err, isLoading };
+  fetch('https://queue.wxt.dev/api', {
+    method: 'POST',
+    body: JSON.stringify({
+      operationName,
+      query,
+      variables: { chromeIds, firefoxIds: firefoxSlugs, edgeIds },
+    }),
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+    .then(async (res) => {
+      const { data: responseData } = await res.json();
+      data.value = {
+        chrome: responseData.chromeExtensions ?? [],
+        firefox: responseData.firefoxAddons ?? [],
+        edge: responseData.edgeAddons ?? [],
+      };
+    })
+    .catch((error) => {
+      console.error(error);
+      err.value = error;
+    })
+    .finally(() => {
+      isLoading.value = false;
+    });
+
+  return result;
 }

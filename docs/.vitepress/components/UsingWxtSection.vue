@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import _extensionEntries from '../../assets/extension-showcase.yml';
 import useListExtensionDetails from '../composables/useListExtensionDetails';
+import type { Extension } from '../composables/useListExtensionDetails';
 
 interface StoreLink {
   label: string;
@@ -55,56 +56,59 @@ function addUtmSource(storeUrl: string): string {
 
 const sortedExtensions = computed((): ListedExtension[] => {
   const results: ListedExtension[] = [];
+  const storesById = STORE_DEFINITIONS.map(
+    ({ label, resultKey, entryKey }) => ({
+      label,
+      entryKey,
+      extensions: new Map(
+        (data.value[resultKey] ?? []).filter(Boolean).map((e) => [e.id, e]),
+      ),
+    }),
+  );
 
-  if (data.value) {
-    const storesById = STORE_DEFINITIONS.map(
-      ({ label, resultKey, entryKey }) => ({
-        label,
-        entryKey,
-        extensions: new Map(
-          (data.value[resultKey] ?? []).filter(Boolean).map((e) => [e.id, e]),
-        ),
-      }),
-    );
+  for (const entry of extensionEntries) {
+    let firstExtension: Extension | undefined;
+    let users = 0;
+    let rating: number | undefined;
+    const stores: StoreLink[] = [];
 
-    for (const entry of extensionEntries) {
-      const availableStores = storesById.flatMap(
-        ({ label, entryKey, extensions }) => {
-          const extension = extensions.get(entry[entryKey] ?? '');
-          return extension ? [{ label, extension }] : [];
-        },
-      );
+    for (const { label, entryKey, extensions } of storesById) {
+      const storeId = entry[entryKey];
+      if (!storeId) continue;
 
-      if (availableStores.length) {
-        const { name, iconUrl, shortDescription } =
-          availableStores[0].extension;
-        const id =
-          entry.chromeId ??
-          (entry.firefoxSlug
-            ? `firefox:${entry.firefoxSlug}`
-            : `edge:${entry.edgeId}`);
-        const users = availableStores.reduce(
-          (total, { extension }) => total + extension.users,
-          0,
-        );
-        const rating = availableStores.find(({ extension }) => extension.rating)
-          ?.extension.rating;
-        const stores = availableStores.map(({ label, extension }) => ({
-          label,
-          url: addUtmSource(extension.storeUrl),
-        }));
+      const extension = extensions.get(storeId);
+      if (!extension) continue;
 
-        results.push({
-          id,
-          name,
-          iconUrl,
-          shortDescription,
-          users,
-          rating,
-          stores,
-        });
+      firstExtension ??= extension;
+      users += extension.users;
+
+      if (rating == null && extension.rating != null) {
+        rating = extension.rating;
       }
+
+      stores.push({
+        label,
+        url: addUtmSource(extension.storeUrl),
+      });
     }
+
+    if (!firstExtension) continue;
+
+    const id =
+      entry.chromeId ??
+      (entry.firefoxSlug
+        ? `firefox:${entry.firefoxSlug}`
+        : `edge:${entry.edgeId}`);
+
+    results.push({
+      id,
+      name: firstExtension.name,
+      iconUrl: firstExtension.iconUrl,
+      shortDescription: firstExtension.shortDescription,
+      users,
+      rating,
+      stores,
+    });
   }
 
   const score = (e: ListedExtension) => ((e.rating ?? 5) / 5) * e.users;
@@ -150,7 +154,7 @@ function formatStars(r: number): string {
         <div v-if="extension.stores.length" class="store-stats">
           <p class="store-stats-info">
             <span>{{ formatUsers(extension.users) }}</span>
-            <template v-if="extension.rating">
+            <template v-if="extension.rating != null">
               <span class="store-stats-sep" aria-hidden="true">,</span>
               <span>{{ formatStars(extension.rating) }}</span>
             </template>

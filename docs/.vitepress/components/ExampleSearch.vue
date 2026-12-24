@@ -66,12 +66,7 @@ const filteredExamples = computed(() => {
       example.packages,
       requiredPackages,
     );
-    return [
-      matchesText,
-      matchesApis,
-      matchesPermissions,
-      matchesPackages,
-    ].every(Boolean);
+    return matchesText && matchesApis && matchesPermissions && matchesPackages;
   });
 });
 </script>
