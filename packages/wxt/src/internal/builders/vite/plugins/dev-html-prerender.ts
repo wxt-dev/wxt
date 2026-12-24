@@ -191,9 +191,10 @@ export function pointToDevServer(
 
     let resolvedAbsolutePath: string | undefined;
 
-    // Check if src uses a project alias
-    const matchingAlias = Object.entries(config.alias).find(([key]) =>
-      src.startsWith(key),
+    // Match whole path segments so `~~/file` uses the `~~` alias.
+    const [pathname] = src.split(/[?#]/, 1);
+    const matchingAlias = Object.entries(config.alias).find(
+      ([key]) => pathname === key || pathname.startsWith(key + '/'),
     );
     if (matchingAlias) {
       // Matches a import alias
