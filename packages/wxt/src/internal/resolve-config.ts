@@ -146,15 +146,16 @@ export async function resolveConfig(
   };
   // Make sure alias are absolute. Defaults can't be overridden, only removed
   // by setting them to `false`.
-  const userAlias: Record<string, string | false> = mergedConfig.alias ?? {};
+  const userAlias = mergedConfig.alias ?? {};
+  const aliasWithDefaults: Record<string, string | false> = {
+    ...userAlias,
+    '@': srcDir,
+    '~': srcDir,
+    '@@': root,
+    '~~': root,
+  };
   const alias = Object.fromEntries(
-    Object.entries({
-      ...userAlias,
-      '@': srcDir,
-      '~': srcDir,
-      '@@': root,
-      '~~': root,
-    })
+    Object.entries(aliasWithDefaults)
       .filter(
         (entry): entry is [string, string] =>
           entry[1] !== false && userAlias[entry[0]] !== false,
