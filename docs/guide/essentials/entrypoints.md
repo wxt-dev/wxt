@@ -496,11 +496,7 @@ When you define a Newtab entrypoint, WXT will automatically update the manifest 
 
 ### Sandbox
 
-[Chrome Docs](https://developer.chrome.com/docs/extensions/mv3/manifest/sandbox/)
-
-:::warning Chromium Only
-Firefox does not support sandboxed pages.
-:::
+[Chrome Docs](https://developer.chrome.com/docs/extensions/mv3/manifest/sandbox/) &bull; [Firefox Docs](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/sandbox)
 
 <EntrypointPatterns
   :patterns="[
@@ -576,16 +572,20 @@ In Chrome, side panels use the `side_panel` API, while Firefox uses the `sidebar
 
 ### Unlisted CSS
 
+<!-- rumdl-disable MD075 -->
+
 <EntrypointPatterns
   :patterns="[
-    ['{name}.(css|scss|sass|less|styl|stylus)', '{name}.css'],
-    ['{name}/index.(css|scss|sass|less|styl|stylus)', '{name}.css'],
+    ['{name}.(css|scss|sass|less|styl|stylus)', 'assets/{name}.css'],
+    ['{name}/index.(css|scss|sass|less|styl|stylus)', 'assets/{name}.css'],
     ['content.(css|scss|sass|less|styl|stylus)', 'content-scripts/content.css'],
     ['content/index.(css|scss|sass|less|styl|stylus)', 'content-scripts/content.css'],
     ['{name}.content.(css|scss|sass|less|styl|stylus)', 'content-scripts/{name}.css'],
     ['{name}.content/index.(css|scss|sass|less|styl|stylus)', 'content-scripts/{name}.css'],
   ]"
 />
+
+<!-- rumdl-disable MD075 -->
 
 ```css
 body {

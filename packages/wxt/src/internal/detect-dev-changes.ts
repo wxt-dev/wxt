@@ -1,11 +1,11 @@
-import {
+import { every, some } from '../internal-utils/array-utils';
+import { normalizePath } from '../internal-utils/path-utils';
+import type {
   BuildOutput,
   BuildStepOutput,
   EntrypointGroup,
   OutputFile,
 } from '../types';
-import { every, some } from '../internal-utils/array-utils';
-import { normalizePath } from '../internal-utils/path-utils';
 import { wxt } from './wxt';
 
 /**
@@ -15,7 +15,7 @@ import { wxt } from './wxt';
  * - Do nothing
  *
  *   - CSS or JS file associated with an HTML page is changed - this is handled
- *       automatically by the dev server
+ *     automatically by the dev server
  *   - Change isn't used by any of the entrypoints
  * - Reload Content script
  *
@@ -24,10 +24,10 @@ import { wxt } from './wxt';
  * - Reload HTML file
  *
  *   - HTML file itself is saved - HMR doesn't handle this because the HTML pages
- *       are pre-rendered
+ *     are pre-rendered
  *   - Chrome is OK reloading the page when the HTML file is changed without
- *       reloading the whole extension. Not sure about firefox, this might need
- *       to change to an extension reload
+ *     reloading the whole extension. Not sure about firefox, this might need to
+ *     change to an extension reload
  * - Reload extension
  *
  *   - Background script is changed
@@ -57,7 +57,7 @@ export function detectDevChanges(
   if (isConfigChange) return { type: 'full-restart' };
 
   const isWxtModuleChange = some(relevantChangedFiles, (file) =>
-    file.startsWith(wxt.config.modulesDir),
+    file.startsWith(normalizePath(wxt.config.modulesDir)),
   );
   if (isWxtModuleChange) return { type: 'full-restart' };
 
@@ -74,7 +74,7 @@ export function detectDevChanges(
   );
   if (changedSteps.size === 0) {
     const hasPublicChange = some(relevantChangedFiles, (file) =>
-      file.startsWith(wxt.config.publicDir),
+      file.startsWith(normalizePath(wxt.config.publicDir)),
     );
     if (hasPublicChange) {
       return {
@@ -143,13 +143,17 @@ export function getRelevantDevChangedFiles(
   changedFiles: string[],
   currentOutput: BuildOutput,
 ): string[] {
-  return Array.from(new Set(changedFiles)).filter((changedFile) => {
-    if (changedFile === wxt.config.userConfigMetadata.configFile) return true;
-    if (changedFile.startsWith(wxt.config.modulesDir)) return true;
-    if (changedFile === wxt.config.webExt.configFile) return true;
-    if (changedFile.startsWith(wxt.config.publicDir)) return true;
-    return findEffectedSteps(changedFile, currentOutput).length > 0;
-  });
+  return Array.from(new Set(changedFiles.map(normalizePath))).filter(
+    (changedFile) => {
+      if (changedFile === wxt.config.userConfigMetadata.configFile) return true;
+      if (changedFile.startsWith(normalizePath(wxt.config.modulesDir)))
+        return true;
+      if (changedFile === wxt.config.webExt.configFile) return true;
+      if (changedFile.startsWith(normalizePath(wxt.config.publicDir)))
+        return true;
+      return findEffectedSteps(changedFile, currentOutput).length > 0;
+    },
+  );
 }
 
 /**

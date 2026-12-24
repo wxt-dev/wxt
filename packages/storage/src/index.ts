@@ -6,9 +6,10 @@
  *
  * @module @wxt-dev/storage
  */
-import { browser, type Browser } from '@wxt-dev/browser';
-import { withLock } from 'superlock';
+import { browser } from '@wxt-dev/browser';
+import type { Browser } from '@wxt-dev/browser';
 import { dequal } from 'dequal/lite';
+import { withLock } from 'superlock';
 
 export const storage = createStorage();
 

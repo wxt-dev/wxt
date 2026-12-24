@@ -1,12 +1,11 @@
 /** @module wxt/utils/content-script-context */
-import { ContentScriptDefinition } from '../types';
 import { browser } from 'wxt/browser';
-import { logger } from './internal/logger';
-import {
-  type WxtLocationChangeEvent,
-  getUniqueEventName,
-} from './internal/custom-events';
+
+import type { ContentScriptDefinition } from '../types';
+import { getUniqueEventName } from './internal/custom-events';
+import type { WxtLocationChangeEvent } from './internal/custom-events';
 import { createLocationWatcher } from './internal/location-watcher';
+import { logger } from './internal/logger';
 
 export type { WxtLocationChangeEvent };
 
@@ -33,12 +32,12 @@ export type { WxtLocationChangeEvent };
  *   ctx.onInvalidated(unwatch); // Listen for invalidate here
  *
  *   await item.setValue(1);
- *   expect(watcher).toBeCalledTimes(1);
- *   expect(watcher).toBeCalledWith(1, 0);
+ *   expect(watcher).toHaveBeenCalledTimes(1);
+ *   expect(watcher).toHaveBeenCalledWith(1, 0);
  *
  *   ctx.notifyInvalidated(); // Use this function to invalidate the context
  *   await item.setValue(2);
- *   expect(watcher).toBeCalledTimes(1);
+ *   expect(watcher).toHaveBeenCalledTimes(1);
  * });
  * ```
  */
@@ -132,10 +131,10 @@ export class ContentScriptContext implements AbortController {
   }
 
   /**
-   * Wrapper around `window.setTimeout` that automatically clears the interval
+   * Wrapper around `window.setTimeout` that automatically clears the timeout
    * when invalidated.
    *
-   * Timeouts can be cleared by calling the normal `setTimeout` function.
+   * Timeouts can be cleared by calling the normal `clearTimeout` function.
    */
   setTimeout(handler: () => void, timeout?: number): number {
     const id = setTimeout(() => {
@@ -173,7 +172,7 @@ export class ContentScriptContext implements AbortController {
     options?: IdleRequestOptions,
   ): number {
     const id = requestIdleCallback((...args) => {
-      if (!this.signal.aborted) callback(...args);
+      if (this.isValid) callback(...args);
     }, options);
 
     this.onInvalidated(() => cancelIdleCallback(id));

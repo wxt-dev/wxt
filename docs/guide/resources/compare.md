@@ -10,61 +10,59 @@ Lets compare the features of WXT vs [Plasmo](https://docs.plasmo.com/framework) 
 
 | Features                                                |   WXT   | Plasmo  |  CRXJS  |
 | ------------------------------------------------------- | :-----: | :-----: | :-----: |
-| Maintained                                              |   ✅    | 🟡 [^n] | 🟡 [^m] |
-| Supports all browsers                                   |   ✅    |   ✅    | 🟡 [^j] |
-| MV2 Support                                             |   ✅    |   ✅    | 🟡 [^a] |
-| MV3 Support                                             |   ✅    |   ✅    | 🟡 [^a] |
+| Maintained                                              |   ✅    | ❌ [^a] |   ✅    |
+| Supports all browsers                                   |   ✅    |   ✅    | 🟡 [^c] |
+| MV2 Support                                             |   ✅    |   ✅    | 🟡 [^d] |
+| MV3 Support                                             |   ✅    |   ✅    | 🟡 [^d] |
 | Create Extension ZIPs                                   |   ✅    |   ✅    |   ❌    |
 | Create Firefox Sources ZIP                              |   ✅    |   ❌    |   ❌    |
 | First-class TypeScript support                          |   ✅    |   ✅    |   ✅    |
-| Entrypoint discovery                                    | ✅ [^b] | ✅ [^b] |   ❌    |
-| Inline entrypoint config                                |   ✅    |   ✅    | ❌ [^i] |
+| Entrypoint discovery                                    | ✅ [^e] | ✅ [^e] |   ❌    |
+| Inline entrypoint config                                |   ✅    |   ✅    | ❌ [^f] |
 | Auto-imports                                            |   ✅    |   ❌    |   ❌    |
 | Reusable module system                                  |   ✅    |   ❌    |   ❌    |
-| Supports all frontend frameworks                        |   ✅    | 🟡 [^c] |   ✅    |
-| Framework specific entrypoints (like `Popup.tsx`)       | 🟡 [^d] | ✅ [^e] |   ❌    |
+| Supports all frontend frameworks                        |   ✅    | 🟡 [^g] |   ✅    |
+| Framework specific entrypoints (like `Popup.tsx`)       | 🟡 [^h] | ✅ [^i] |   ❌    |
 | Automated publishing                                    |   ✅    |   ✅    |   ❌    |
 | Unlisted HTML Pages                                     |   ✅    |   ✅    |   ✅    |
 | Unlisted Scripts                                        |   ✅    |   ❌    |   ❌    |
-| ESM Content Scripts                                     | ❌ [^l] |   ❌    |   ✅    |
+| ESM Content Scripts                                     | ❌ [^j] |   ❌    |   ✅    |
 | <strong style="opacity: 50%">Dev Mode</strong>          |         |         |         |
 | `.env` Files                                            |   ✅    |   ✅    |   ✅    |
 | Opens browser with extension installed                  |   ✅    |   ❌    |   ❌    |
-| HMR for UIs                                             |   ✅    | 🟡 [^f] |   ✅    |
-| Reload HTML Files on Change                             |   ✅    | 🟡 [^g] |   ✅    |
-| Reload Content Scripts on Change                        |   ✅    | 🟡 [^g] |   ✅    |
-| Reload Background on Change                             | 🟡 [^g] | 🟡 [^g] | 🟡 [^g] |
-| Respects Content Script `run_at`                        |   ✅    |   ✅    | ❌ [^h] |
+| HMR for UIs                                             |   ✅    | 🟡 [^k] |   ✅    |
+| Reload HTML Files on Change                             |   ✅    | 🟡 [^l] |   ✅    |
+| Reload Content Scripts on Change                        |   ✅    | 🟡 [^l] |   ✅    |
+| Reload Background on Change                             | 🟡 [^l] | 🟡 [^l] | 🟡 [^l] |
+| Respects Content Script `run_at`                        |   ✅    |   ✅    | 🟡 [^m] |
 | <strong style="opacity: 50%">Built-in Wrappers</strong> |         |         |         |
-| Storage                                                 |   ✅    |   ✅    | ❌ [^k] |
-| Messaging                                               | ❌ [^k] |   ✅    | ❌ [^k] |
-| Content Script UI                                       |   ✅    |   ✅    | ❌ [^k] |
+| Storage                                                 |   ✅    |   ✅    | ❌ [^n] |
+| Messaging                                               | ❌ [^n] |   ✅    | ❌ [^n] |
+| Content Script UI                                       |   ✅    |   ✅    | ❌ [^n] |
 | I18n                                                    |   ✅    |   ❌    |   ❌    |
 
-[^a]: Either MV2 or MV3, not both.
+[^a]: No commits to the [main branch](https://github.com/PlasmoHQ/plasmo/commits/main/) or new releases since [v0.90.5](https://github.com/PlasmoHQ/plasmo/releases/tag/v0.90.5) (May 2025).
 
-[^b]: File based.
+[^c]: Chromium and Firefox. Firefox compatibility mode has been available in stable releases since `v2.0.0`.
 
-[^c]: Only React, Vue, and Svelte.
+[^d]: Either MV2 or MV3, not both.
 
-[^d]: `.html`, `.ts`, `.tsx`.
+[^e]: File based.
 
-[^e]: `.html`, `.ts`, `.tsx`, `.vue`, `.svelte`.
+[^f]: Entrypoint options all configured in `manifest.json`.
 
-[^f]: React only.
+[^g]: Only React, Vue, and Svelte.
 
-[^g]: Reloads entire extension.
+[^h]: `.html`, `.ts`, `.tsx`.
 
-[^h]: ESM-style loaders run asynchronously.
+[^i]: `.html`, `.ts`, `.tsx`, `.vue`, `.svelte`.
 
-[^i]: Entrypoint options all configured in `manifest.json`.
+[^j]: WIP, moving very slowly. Follow [wxt-dev/wxt#357](https://github.com/wxt-dev/wxt/issues/357) for updates.
 
-[^j]: As of `v2.0.0-beta.23`, but v2 stable hasn't been released yet.
+[^k]: React only.
 
-[^k]: There is no built-in wrapper around this API. However, you can still access the standard APIs via `chrome`/`browser` globals or use any 3rd party NPM package.
+[^l]: Reloads entire extension.
 
-[^l]: WIP, moving very slowly. Follow [wxt-dev/wxt#357](https://github.com/wxt-dev/wxt/issues/357) for updates.
+[^m]: In dev mode, manifest-declared content scripts respect `run_at` when bundled as IIFE (`.iife.ts` files or `contentScripts.standaloneFiles`, `v3.0.0`+). The default ESM-style loader runs asynchronously.
 
-[^m]: See [crxjs/chrome-extension-tools#974](https://github.com/crxjs/chrome-extension-tools/discussions/974)
-
-[^n]: Appears to be in maintenance mode with little to no maintainers nor feature development happening and _(see [wxt-dev/wxt#1404 (comment)](https://github.com/wxt-dev/wxt/pull/1404#issuecomment-2643089518))_
+[^n]: There is no built-in wrapper around this API. However, you can still access the standard APIs via `chrome`/`browser` globals or use any 3rd party NPM package.

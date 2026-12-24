@@ -1,8 +1,17 @@
-import { Hookable } from 'hookable';
 import { mkdir, readdir, rename, rmdir, stat } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve } from 'node:path';
+
+import type { Hookable } from 'hookable';
 import type * as vite from 'vite';
+
+import { toArray } from '../../../internal-utils/array-utils';
 import {
+  getEntrypointBundlePath,
+  isHtmlEntrypoint,
+} from '../../../internal-utils/entrypoint-utils';
+import { normalizePath } from '../../../internal-utils/path-utils';
+import { safeVarName } from '../../../internal-utils/string-utils';
+import type {
   BuildStepOutput,
   Entrypoint,
   EntrypointGroup,
@@ -13,15 +22,11 @@ import {
   WxtDevServer,
   WxtHooks,
 } from '../../../types';
-import { normalizePath } from '../../../internal-utils/path-utils';
-import { toArray } from '../../../internal-utils/array-utils';
-import {
-  getEntrypointBundlePath,
-  isHtmlEntrypoint,
-} from '../../../internal-utils/entrypoint-utils';
 import { createExtensionEnvironment } from '../../environments';
-import { safeVarName } from '../../../internal-utils/string-utils';
-import { VirtualEntrypointType, VirtualModuleId } from '../../virtual-modules';
+import type {
+  VirtualEntrypointType,
+  VirtualModuleId,
+} from '../../virtual-modules';
 import * as wxtPlugins from './plugins';
 
 interface RollupAssetNameInfo {
@@ -214,13 +219,10 @@ export class ViteBuilder implements WxtBuilder {
     config.plugins ??= [];
     config.plugins.push(
       wxtPlugins.devHtmlPrerender(this.config, server),
-      wxtPlugins.resolveVirtualModules(this.config),
       wxtPlugins.devServerGlobals(this.config, server),
       wxtPlugins.tsconfigPaths(this.config),
       wxtPlugins.noopBackground(),
       wxtPlugins.addRuntimeEnvEntries(this.config),
-      wxtPlugins.defineImportMeta(),
-      wxtPlugins.wxtPluginLoader(this.config),
       wxtPlugins.resolveAppConfig(this.config),
     );
     if (
@@ -244,6 +246,7 @@ export class ViteBuilder implements WxtBuilder {
     const entry = getRollupEntry(entrypoint);
     const plugins: NonNullable<vite.UserConfig['plugins']> = [
       wxtPlugins.entrypointGroupGlobals(entrypoint),
+      wxtPlugins.defineImportMeta(),
     ];
     let iifeReturnValueName = safeVarName(entrypoint.name);
 
@@ -392,7 +395,6 @@ export class ViteBuilder implements WxtBuilder {
       this.vite.mergeConfig(importerConfig || {}, {
         configFile: false,
         envDir: false,
-        cacheDir: process.cwd(),
         environments: {
           inline: {
             consumer: 'server',

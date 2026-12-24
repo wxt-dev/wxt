@@ -1,9 +1,14 @@
-import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
-import { resolve } from 'node:path';
 import { access, mkdir } from 'node:fs/promises';
-import sharp, { type Sharp } from 'sharp';
-import type { Wxt, UserManifest } from 'wxt';
-import autoIconsModule, { type AutoIconsOptions } from '../index';
+import { resolve } from 'node:path';
+
+import type { Sharp } from 'sharp';
+import sharp from 'sharp';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
+import type { UserManifest, Wxt } from 'wxt';
+
+import type { AutoIconsOptions } from '../index';
+import autoIconsModule from '../index';
 
 vi.mock('node:fs/promises', () => ({
   access: vi.fn(),
@@ -324,6 +329,39 @@ describe('auto-icons module', () => {
       ]);
     });
 
+    it('should create the icons folder before writing any icon', async () => {
+      let createFolder!: () => void;
+      mkdirMock.mockReturnValue(
+        new Promise<undefined>((resolveMkdir) => {
+          createFolder = () => resolveMkdir(undefined);
+        }),
+      );
+      const output: BuildOutput = { publicAssets: [] };
+      await autoIconsModule.setup!(mockWxt as unknown as Wxt, {
+        enabled: true,
+      });
+      const buildHook = vi
+        .mocked(mockWxt.hooks.hook)
+        .mock.calls.find((call) => call[0] === 'build:done')?.[1];
+
+      // png() hands back the shared instance, so every write lands on its toFile.
+      const writes = () => mockSharpInstance.toFile.mock.calls.length;
+
+      const done = buildHook!(mockWxt as unknown as Wxt, output);
+      await new Promise((resolveTick) => setTimeout(resolveTick, 0));
+
+      expect(writes()).toBe(0);
+
+      createFolder();
+      await done;
+
+      expect(mkdirMock).toHaveBeenCalledTimes(1);
+      expect(mkdirMock).toHaveBeenCalledWith(resolve('/mock/dist', 'icons'), {
+        recursive: true,
+      });
+      expect(writes()).toBe(4);
+    });
+
     it('should generate only custom sizes', async () => {
       const options: AutoIconsOptions = {
         enabled: true,
@@ -509,6 +547,22 @@ describe('auto-icons module', () => {
       expect(manifest.icons).toEqual({});
     });
 
+    it('should not create the icons folder when there are no sizes', async () => {
+      await autoIconsModule.setup!(mockWxt as unknown as Wxt, {
+        enabled: true,
+        sizes: [],
+      });
+      const buildHook = vi
+        .mocked(mockWxt.hooks.hook)
+        .mock.calls.find((call) => call[0] === 'build:done')?.[1];
+
+      const output: BuildOutput = { publicAssets: [] };
+      await buildHook!(mockWxt as unknown as Wxt, output);
+
+      expect(mkdirMock).not.toHaveBeenCalled();
+      expect(output.publicAssets).toEqual([]);
+    });
+
     it('should handle sharp processing errors gracefully', async () => {
       const options: AutoIconsOptions = {
         enabled: true,
@@ -559,12 +613,12 @@ describe('auto-icons module', () => {
 
       const output: BuildOutput = { publicAssets: [] };
 
-      // The module doesn't await ensureDir, so it won't throw
-      if (buildHook) {
-        await buildHook(mockWxt as unknown as Wxt, output);
-        // But ensureDir should have been called
-        expect(mkdirMock).toHaveBeenCalled();
-      }
+      // The build fails with the folder error, before any icon is written.
+      await expect(
+        buildHook!(mockWxt as unknown as Wxt, output),
+      ).rejects.toThrow('Directory creation failed');
+      expect(mockSharpInstance.resize).not.toHaveBeenCalled();
+      expect(output.publicAssets).toEqual([]);
     });
 
     it('should handle custom base icon path correctly', async () => {

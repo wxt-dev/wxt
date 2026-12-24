@@ -145,8 +145,8 @@ There are two "correct" ways to add console logs to your modules:
 2. Install [`obug`](https://www.npmjs.com/package/obug) for debug messages
 
 ```ts
-import { defineWxtModule } from 'wxt/modules';
 import { createDebug } from 'obug';
+import { defineWxtModule } from 'wxt/modules';
 
 const debug = createDebug('my-module');
 
@@ -163,7 +163,7 @@ export default defineWxtModule({
 `obug` makes it easy for devs to enable and filter debug logs when necessary:
 
 ```sh
-DEBUG=my-module wxt dev
+DEBUG=my-module wxt
 ```
 
 #### Add custom entrypoint options
@@ -282,8 +282,9 @@ export default defineWxtModule({
 Create a file in `.wxt`, add an alias to import it, and add auto-imports for exported variables.
 
 ```ts
-import { defineWxtModule } from 'wxt/modules';
 import { resolve } from 'node:path';
+
+import { defineWxtModule } from 'wxt/modules';
 
 export default defineWxtModule({
   imports: [
@@ -320,8 +321,9 @@ export default defineWxtModule({
 #### Generate declaration file
 
 ```ts
-import { defineWxtModule } from 'wxt/modules';
 import { resolve } from 'node:path';
+
+import { defineWxtModule } from 'wxt/modules';
 
 export default defineWxtModule({
   setup(wxt) {
@@ -350,6 +352,7 @@ You should also look through the code of modules other people have written and p
 
 - [`@wxt-dev/auto-icons`](https://github.com/wxt-dev/wxt/blob/main/packages/auto-icons)
 - [`@wxt-dev/i18n`](https://github.com/wxt-dev/wxt/blob/main/packages/i18n)
+- [`@wxt-dev/module-angular`](https://github.com/wxt-dev/wxt/blob/main/packages/module-angular)
 - [`@wxt-dev/module-vue`](https://github.com/wxt-dev/wxt/blob/main/packages/module-vue)
 - [`@wxt-dev/module-solid`](https://github.com/wxt-dev/wxt/blob/main/packages/module-solid)
 - [`@wxt-dev/module-react`](https://github.com/wxt-dev/wxt/blob/main/packages/module-react)

@@ -1,6 +1,6 @@
+import { ReflectionKind } from 'typedoc';
 // @ts-check
 import { MarkdownPageEvent } from 'typedoc-plugin-markdown';
-import { ReflectionKind } from 'typedoc';
 
 // Same algorithm as typedoc-vitepress-theme's slugifyAnchor so TOC links resolve.
 // eslint-disable-next-line no-control-regex
@@ -81,9 +81,9 @@ export function load(app) {
 
     const lines = page.contents.split('\n');
     const firstHeadingIndex = lines.findIndex((line) => line.startsWith('## '));
-    if (firstHeadingIndex < 1) return;
-
-    lines.splice(firstHeadingIndex, 0, '', '## Contents', '', toc, '');
-    page.contents = lines.join('\n');
+    if (firstHeadingIndex > 0) {
+      lines.splice(firstHeadingIndex, 0, '', '## Contents', '', toc, '');
+      page.contents = lines.join('\n');
+    }
   });
 }

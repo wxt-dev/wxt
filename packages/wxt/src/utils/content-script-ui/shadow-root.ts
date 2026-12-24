@@ -1,11 +1,12 @@
 /** @module wxt/utils/content-script-ui/shadow-root */
-import { browser } from 'wxt/browser';
-import { ContentScriptContext } from '../content-script-context';
-import type { ContentScriptUi, ContentScriptUiOptions } from './types';
 import { createIsolatedElement } from '@webext-core/isolated-element';
-import { applyPosition, createMountFunctions, mountUi } from './shared';
+import { browser } from 'wxt/browser';
+
+import type { ContentScriptContext } from '../content-script-context';
 import { logger } from '../internal/logger';
 import { splitShadowRootCss } from '../split-shadow-root-css';
+import { applyPosition, createMountFunctions, mountUi } from './shared';
+import type { ContentScriptUi, ContentScriptUiOptions } from './types';
 
 /**
  * Create a content script UI inside a
@@ -105,7 +106,7 @@ export async function createShadowRootUi<TMounted>(
     options,
   );
 
-  ctx.onInvalidated(remove);
+  ctx.onInvalidated(mountFunctions.remove);
 
   return {
     shadow,
@@ -140,8 +141,8 @@ export interface ShadowRootContentScriptUi<
 > extends ContentScriptUi<TMounted> {
   /**
    * The `HTMLElement` hosting the shadow root used to isolate the UI's styles.
-   * This is the element that get's added to the DOM. This element's style is
-   * not isolated from the webpage.
+   * This is the element that gets added to the DOM. This element's style is not
+   * isolated from the webpage.
    */
   shadowHost: HTMLElement;
   /**

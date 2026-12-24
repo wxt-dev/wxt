@@ -1,7 +1,8 @@
 import { resolve } from 'path';
-import { BuildOutput } from '../../types';
-import { printFileList } from './print-file-list';
+
 import { wxt } from '../../internal/wxt';
+import type { BuildOutput } from '../../types';
+import { printFileList } from './print-file-list';
 
 export async function printBuildSummary(
   log: (...args: any[]) => void,
