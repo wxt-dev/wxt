@@ -146,7 +146,7 @@ export async function resolveConfig(
   };
   // Make sure alias are absolute. Defaults can't be overridden, only removed
   // by setting them to `false`.
-  const userAlias = mergedConfig.alias ?? {};
+  const userAlias: Record<string, string | false> = mergedConfig.alias ?? {};
   const alias = Object.fromEntries(
     Object.entries({
       ...userAlias,
