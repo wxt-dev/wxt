@@ -44,7 +44,7 @@ describe('resolveConfig', () => {
   });
 
   describe('alias', () => {
-    it('should let user aliases override or remove the default aliases', async () => {
+    it('should remove default aliases set to false, without letting others be overridden', async () => {
       const config = await resolveConfig(
         {
           root: '/root',
@@ -56,7 +56,7 @@ describe('resolveConfig', () => {
 
       expect(config.alias).toEqual({
         '@': path.resolve('/root'),
-        '@@': path.resolve('/root', 'lib'),
+        '@@': path.resolve('/root'),
         testing: path.resolve('/root', 'utils'),
       });
     });

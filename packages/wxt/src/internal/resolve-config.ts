@@ -144,17 +144,21 @@ export async function resolveConfig(
       target: isAndroid ? 'firefox-android' : undefined,
     },
   };
-  // Make sure alias are absolute, and drop the ones set to `false`
-  const aliasWithDefaults: Record<string, string | false> = {
-    '@': srcDir,
-    '~': srcDir,
-    '@@': root,
-    '~~': root,
-    ...mergedConfig.alias,
-  };
+  // Make sure alias are absolute. Defaults can't be overridden, only removed
+  // by setting them to `false`.
+  const userAlias = mergedConfig.alias ?? {};
   const alias = Object.fromEntries(
-    Object.entries(aliasWithDefaults)
-      .filter((entry): entry is [string, string] => entry[1] !== false)
+    Object.entries({
+      ...userAlias,
+      '@': srcDir,
+      '~': srcDir,
+      '@@': root,
+      '~~': root,
+    })
+      .filter(
+        (entry): entry is [string, string] =>
+          entry[1] !== false && userAlias[entry[0]] !== false,
+      )
       .map(([key, value]) => [key, path.resolve(root, value)]),
   );
 
