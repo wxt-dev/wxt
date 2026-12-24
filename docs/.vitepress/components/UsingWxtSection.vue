@@ -154,7 +154,7 @@ function formatStars(r: number): string {
         <div v-if="extension.stores.length" class="store-stats">
           <p class="store-stats-info">
             <span>{{ formatUsers(extension.users) }}</span>
-            <template v-if="extension.rating != null">
+            <template v-if="extension.rating">
               <span class="store-stats-sep" aria-hidden="true">,</span>
               <span>{{ formatStars(extension.rating) }}</span>
             </template>
