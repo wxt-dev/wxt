@@ -33,6 +33,7 @@ import type {
   WxtLogger,
 } from '../types';
 import { builtinModules } from './builtin-modules';
+import { resolveActualBrowser } from './target-browser';
 
 /**
  * Given an inline config, discover the config file if necessary, merge the
@@ -74,6 +75,10 @@ export async function resolveConfig(
   const requestedBrowser = mergedConfig.browser ?? 'chrome';
   const isAndroid = requestedBrowser === 'firefox-android';
   const browser = isAndroid ? 'firefox' : requestedBrowser;
+  const actualBrowser = resolveActualBrowser(
+    browser,
+    mergedConfig.targetBrowserMap,
+  );
   const targetBrowsers = mergedConfig.targetBrowsers ?? [];
   if (targetBrowsers.length > 0 && !targetBrowsers.includes(browser)) {
     throw new Error(
@@ -83,7 +88,9 @@ export async function resolveConfig(
   // Android must be MV3: dev-mode content script reload is MV3-only
   const manifestVersion =
     mergedConfig.manifestVersion ??
-    (isAndroid || (browser !== 'firefox' && browser !== 'safari') ? 3 : 2);
+    (isAndroid || (actualBrowser !== 'firefox' && actualBrowser !== 'safari')
+      ? 3
+      : 2);
   const mode = mergedConfig.mode ?? COMMAND_MODES[command];
   const env: ConfigEnv = { browser, command, manifestVersion, mode };
 
@@ -209,6 +216,7 @@ export async function resolveConfig(
 
   return {
     browser,
+    actualBrowser,
     targetBrowsers,
     command,
     debug,
