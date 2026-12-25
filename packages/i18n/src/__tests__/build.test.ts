@@ -202,4 +202,38 @@ describe('Built Tools', () => {
       'Messages file should not contain `null` (found at "invalidField")',
     );
   });
+
+  it('should throw when nested and flat keys collide in Chrome messages', async () => {
+    mockReadFile.mockResolvedValue(
+      stringifyYAML({
+        a: {
+          b: 'nested',
+        },
+        a_b: 'flat',
+      }),
+    );
+    const messages = await parseMessagesFile('collision.yml');
+
+    await expect(
+      generateChromeMessagesFile('output.json', messages),
+    ).rejects.toThrow(
+      'Duplicate Chrome message key "a_b" produced by "a.b" and "a_b"',
+    );
+  });
+
+  it('should throw when array index and flat keys collide in Chrome messages', async () => {
+    mockReadFile.mockResolvedValue(
+      stringifyYAML({
+        a: ['first'],
+        a_0: 'second',
+      }),
+    );
+    const messages = await parseMessagesFile('array-collision.yml');
+
+    await expect(
+      generateChromeMessagesFile('output.json', messages),
+    ).rejects.toThrow(
+      'Duplicate Chrome message key "a_0" produced by "a.0" and "a_0"',
+    );
+  });
 });
