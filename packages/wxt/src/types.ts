@@ -1125,6 +1125,10 @@ export type UserManifest = {
       : key
   ]?: Browser.runtime.ManifestV3[key];
 } & {
+  // The manifest's index signature otherwise accepts functions and promises
+  // as plain objects, bypassing type checking of their resolved values.
+  call?: never;
+  then?: never;
   // Add any Browser-specific or MV2 properties that WXT supports here
   action?: Browser.runtime.ManifestV3['action'] & {
     default_area?: 'navbar' | 'menupanel' | 'tabstrip' | 'personaltoolbar';
