@@ -10,17 +10,27 @@ export default {
   async load() {
     console.info('Generating CLI docs');
 
-    const [wxt, build, zip, prepare, clean, init, submit, submitInit] =
-      await Promise.all([
-        getWxtHelp(''),
-        getWxtHelp('build'),
-        getWxtHelp('zip'),
-        getWxtHelp('prepare'),
-        getWxtHelp('clean'),
-        getWxtHelp('init'),
-        getPublishExtensionHelp(''),
-        getPublishExtensionHelp('init'),
-      ]);
+    const [
+      wxt,
+      build,
+      zip,
+      prepare,
+      clean,
+      init,
+      generate,
+      submit,
+      submitInit,
+    ] = await Promise.all([
+      getWxtHelp(''),
+      getWxtHelp('build'),
+      getWxtHelp('zip'),
+      getWxtHelp('prepare'),
+      getWxtHelp('clean'),
+      getWxtHelp('init'),
+      getWxtHelp('generate'),
+      getPublishExtensionHelp(''),
+      getPublishExtensionHelp('init'),
+    ]);
 
     console.info('Generated CLI docs');
     return {
@@ -30,6 +40,7 @@ export default {
       prepare,
       clean,
       init,
+      generate,
       submit,
       submitInit,
     };

@@ -1,6 +1,17 @@
 import cac from 'cac';
 
-import { build, clean, createServer, initialize, prepare, zip } from '../index';
+import {
+  build,
+  clean,
+  createServer,
+  generate,
+  GENERATE_ENTRYPOINT_TYPES,
+  GENERATE_FORMATS,
+  initialize,
+  prepare,
+  removeEntrypoints,
+  zip,
+} from '../index';
 import {
   createAliasedCommand,
   getArrayFromFlags,
@@ -165,6 +176,44 @@ cli
       },
       { disableFinishedLog: true },
     ),
+  );
+
+// GENERATE
+cli
+  .command(
+    'generate [type] [name]',
+    `create a new entrypoint (${GENERATE_ENTRYPOINT_TYPES.join(', ')})`,
+  )
+  .option(
+    '-d, --delete <entrypoint>',
+    'delete entrypoints by name instead (comma-separated or repeated)',
+  )
+  .option(
+    '-f, --format <format>',
+    `what to write it in (${GENERATE_FORMATS.join(', ')})`,
+  )
+  .option('-c, --config <file>', 'use specified config file')
+  .option('--root <root>', 'project root directory')
+  .action(
+    wrapAction(async (type, name, flags) => {
+      // Prompt in a terminal, never in scripts or CI.
+      const interactive = !!process.stdin.isTTY && !process.env.CI;
+      const config = {
+        root: flags.root,
+        configFile: flags.config,
+        debug: flags.debug,
+      };
+      const toDelete = getArrayFromFlags<string>(flags, 'delete')
+        ?.flatMap((value) => String(value).split(','))
+        .filter(Boolean);
+      if (toDelete) {
+        if (type) throw Error('Pass either an entrypoint type or --delete.');
+        await removeEntrypoints({ names: toDelete, interactive }, config);
+        return;
+      }
+      if (!type) throw Error('Missing entrypoint type: wxt generate <type>');
+      await generate({ type, name, format: flags.format, interactive }, config);
+    }),
   );
 
 // SUBMIT
