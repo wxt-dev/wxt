@@ -1,7 +1,7 @@
 import { extname } from 'node:path';
 
 import { createUnimport, toExports } from 'unimport';
-import type { Unimport } from 'unimport';
+import type { Import, Unimport } from 'unimport';
 import UnimportPlugin from 'unimport/unplugin';
 
 import { addViteConfig, defineWxtModule } from '../../modules';
@@ -13,6 +13,10 @@ import type {
   WxtResolvedUnimportOptions,
   EslintConfigVersion,
 } from '../../types';
+
+// Cached directory scan per `wxt` instance. It has to live outside `setup`: after a dev server
+// restart, the builder keeps using the vite config callback from the first `setup` call.
+const scannedImports = new WeakMap<Wxt, Import[]>();
 
 export default defineWxtModule({
   name: 'wxt:built-in:unimport',
@@ -37,6 +41,8 @@ export default defineWxtModule({
     // config inside "config:resolved" are applied.
     wxt.hooks.afterEach((event) => {
       if (event.name === 'config:resolved') {
+        // The last scan may belong to the previous config, so let the vite plugin rescan itself
+        scannedImports.delete(wxt);
         unimport = createUnimport(wxt.config.imports);
       }
     });
@@ -44,7 +50,15 @@ export default defineWxtModule({
     // Generate types
     wxt.hooks.hook('prepare:types', async (_, entries) => {
       // Update cache before each rebuild
-      await unimport.init();
+      // Forget the last scan so the vite plugin rescans the dirs itself if this one fails
+      scannedImports.delete(wxt);
+      // Reuse this scan in the vite plugin so the dirs are only read once.
+      // It has to be the raw scan: the vite plugin applies the addons to it itself
+      // Store a copy: the addons are also applied to the records of this unimport instance
+      scannedImports.set(
+        wxt,
+        (await unimport.scanImportsFromDir()).map((i) => ({ ...i })),
+      );
 
       // Always generate the #import module types
       entries.push(await getImportsModuleEntry(wxt, unimport));
@@ -66,9 +80,26 @@ export default defineWxtModule({
     });
 
     // Add vite plugin
-    addViteConfig(wxt, () => ({
-      plugins: [UnimportPlugin.vite(wxt.config.imports)],
-    }));
+    addViteConfig(wxt, () => {
+      const scan = scannedImports.get(wxt);
+      return {
+        plugins: [
+          UnimportPlugin.vite(
+            scan
+              ? {
+                  ...wxt.config.imports,
+                  dirs: [],
+                  imports: [
+                    ...(wxt.config.imports.imports ?? []),
+                    // A copy per plugin instance, so its addons don't affect the other instances
+                    ...scan.map((i) => ({ ...i })),
+                  ],
+                }
+              : wxt.config.imports,
+          ),
+        ],
+      };
+    });
   },
 });
 
