@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  parseXcproj,
-  patchXcproj,
-  serializeXcproj,
-  type XcprojProject,
-} from '../xcproj';
+import { parseXcproj, patchXcproj, serializeXcproj } from '../xcproj';
+import type { XcprojProject } from '../xcproj';
 
 const SETTINGS = {
   appCategory: 'public.app-category.productivity',

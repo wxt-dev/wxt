@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import safariModule, {
-  type SafariModuleWxt,
-  type SafariOptions,
-} from '../index';
+import safariModule from '../index';
+import type { SafariModuleWxt, SafariOptions } from '../index';
 
 function createMockWxt(overrides: Partial<SafariModuleWxt['config']> = {}): {
   wxt: SafariModuleWxt;

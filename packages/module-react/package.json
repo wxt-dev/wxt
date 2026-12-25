@@ -42,7 +42,7 @@
     "dev": "wxt",
     "check": "bun run build && check",
     "build": "buildc -- tsdown",
-    "postinstall": "buildc --deps-only -- wxt prepare",
+    "prepare": "buildc --deps-only -- wxt prepare",
     "test": "echo 'noop'",
     "prepack": "bun run build"
   },
@@ -53,6 +53,7 @@
     "@aklinker1/buildc": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "oxlint": "catalog:",
     "publint": "catalog:",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",

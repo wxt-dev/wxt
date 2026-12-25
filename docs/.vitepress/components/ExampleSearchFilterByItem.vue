@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, toRaw } from 'vue';
 
-import { KeySelectedObject } from '../utils/types';
+import type { KeySelectedObject } from '../utils/types';
 
 defineProps<{
   label: string;
@@ -12,9 +12,9 @@ const selectedItems = defineModel<KeySelectedObject>({
   required: true,
 });
 
-const count = computed(() => {
-  return Object.values(toRaw(selectedItems.value)).filter(Boolean).length;
-});
+const count = computed(
+  () => Object.values(toRaw(selectedItems.value)).filter(Boolean).length,
+);
 
 function toggleItem(pkg: string) {
   selectedItems.value = {

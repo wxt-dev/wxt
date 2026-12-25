@@ -1,11 +1,9 @@
 /** @module wxt/utils/content-script-context */
 import { browser } from 'wxt/browser';
 
-import { ContentScriptDefinition } from '../types';
-import {
-  type WxtLocationChangeEvent,
-  getUniqueEventName,
-} from './internal/custom-events';
+import type { ContentScriptDefinition } from '../types';
+import { getUniqueEventName } from './internal/custom-events';
+import type { WxtLocationChangeEvent } from './internal/custom-events';
 import { createLocationWatcher } from './internal/location-watcher';
 import { logger } from './internal/logger';
 
@@ -133,10 +131,10 @@ export class ContentScriptContext implements AbortController {
   }
 
   /**
-   * Wrapper around `window.setTimeout` that automatically clears the interval
+   * Wrapper around `window.setTimeout` that automatically clears the timeout
    * when invalidated.
    *
-   * Timeouts can be cleared by calling the normal `setTimeout` function.
+   * Timeouts can be cleared by calling the normal `clearTimeout` function.
    */
   setTimeout(handler: () => void, timeout?: number): number {
     const id = setTimeout(() => {
@@ -174,7 +172,7 @@ export class ContentScriptContext implements AbortController {
     options?: IdleRequestOptions,
   ): number {
     const id = requestIdleCallback((...args) => {
-      if (!this.signal.aborted) callback(...args);
+      if (this.isValid) callback(...args);
     }, options);
 
     this.onInvalidated(() => cancelIdleCallback(id));

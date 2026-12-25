@@ -1,11 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import {
-  convertToXcodeProject,
-  type ConvertToXcodeProjectOptions,
-  type SafariProjectType,
-} from './xcode';
+import { convertToXcodeProject } from './xcode';
+import type { ConvertToXcodeProjectOptions, SafariProjectType } from './xcode';
 
 export type { ConvertToXcodeProjectOptions, SafariProjectType };
 export { convertToXcodeProject };

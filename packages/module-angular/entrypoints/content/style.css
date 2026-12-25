@@ -1,0 +1,5 @@
+/* Global styles for the shadow root UI, added with `cssInjectionMode: 'ui'` */
+app-root {
+  display: block;
+  outline: 3px dashed rgb(0, 128, 0);
+}

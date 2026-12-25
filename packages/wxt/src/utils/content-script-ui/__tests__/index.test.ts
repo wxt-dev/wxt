@@ -6,7 +6,7 @@ import { ContentScriptContext } from '../../content-script-context';
 import { createIframeUi } from '../iframe';
 import { createIntegratedUi } from '../integrated';
 import { createShadowRootUi } from '../shadow-root';
-import { ContentScriptUi } from '../types';
+import type { ContentScriptUi } from '../types';
 
 /** Util for floating promise. */
 async function runMicrotasks() {
@@ -740,6 +740,31 @@ describe('Content Script UIs', () => {
             ui.remove();
             expect(onStop).toHaveBeenCalledTimes(1);
             expect(onRemove).toHaveBeenCalledTimes(1);
+          });
+
+          it('should call internal StopAutoMount when the context is invalidated', async () => {
+            const onRemove = vi.fn();
+            const onStop = vi.fn();
+            ui = await createUiFunction(ctx, {
+              position: 'inline',
+              onMount,
+              onRemove,
+              anchor: `#parent > #${DYNAMIC_CHILD_ID}`,
+              page: name === 'iframe' ? '/page.html' : undefined,
+              name: 'test-component',
+            });
+            ui.autoMount({ onStop });
+            ctx.notifyInvalidated();
+            expect(onStop).toHaveBeenCalledTimes(1);
+            expect(onRemove).toHaveBeenCalledTimes(1);
+
+            // Auto-mount must not react to anchors reappearing after invalidation.
+            const dynamicEl = appendTestElement({ id: DYNAMIC_CHILD_ID });
+            await runMicrotasks();
+            await expect
+              .poll(() => document.querySelector(uiSelector))
+              .toBeNull();
+            dynamicEl.remove();
           });
 
           it('should allow calling automount again after internal StopAutoMount is called', async () => {

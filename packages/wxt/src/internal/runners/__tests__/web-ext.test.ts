@@ -3,12 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
-import webExt, { WebExtRunInstance } from 'web-ext';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
+import type { WebExtRunInstance } from 'web-ext';
+import webExt from 'web-ext';
 import logger from 'web-ext/util/logger';
 
 import { setFakeWxt } from '../../../internal-utils/testing/fake-objects';
-import { ResolvedConfig } from '../../../types';
+import type { ResolvedConfig } from '../../../types';
 import { WebExtRunner } from '../web-ext';
 
 const DEFAULT_IS_WSL = false;
@@ -119,6 +121,56 @@ describe('WebExtRunner', () => {
     it('should open the browser', async () => {
       await openBrowser();
       expect(webExtCmdRunMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('should forward JSON log packets from web-ext', async () => {
+      const config = setupWxt().config;
+      const runner = new WebExtRunner(webExt, logger, config);
+      await runner.openBrowser();
+
+      logger.consoleStream.write(
+        JSON.stringify({ level: 30, msg: 'info', name: 'web-ext' }),
+      );
+      expect(config.logger.warn).not.toHaveBeenCalled();
+      expect(config.logger.error).not.toHaveBeenCalled();
+
+      logger.consoleStream.write(
+        JSON.stringify({ level: 40, msg: 'warning', name: 'web-ext' }),
+      );
+      expect(config.logger.warn).toHaveBeenCalledWith('warning');
+      expect(config.logger.error).not.toHaveBeenCalled();
+
+      logger.consoleStream.write(
+        JSON.stringify({ level: 50, msg: 'error', name: 'web-ext' }),
+      );
+      expect(config.logger.error).toHaveBeenCalledWith('error');
+      expect(config.logger.error).toHaveBeenCalledTimes(1);
+      expect(config.logger.warn).toHaveBeenCalledTimes(1);
+    });
+
+    it("should forward logs written by web-ext's real logger", async () => {
+      const realLogger = await vi.importActual<
+        typeof import('web-ext/util/logger')
+      >('web-ext/util/logger');
+      const originalWrite = realLogger.consoleStream.write;
+      const config = setupWxt().config;
+
+      try {
+        await new WebExtRunner(webExt, realLogger, config).openBrowser();
+        const log = realLogger.createLogger(import.meta.url);
+        log.info('info message');
+        log.warn('warning message');
+        log.error('error message');
+
+        expect(config.logger.warn).toHaveBeenCalledExactlyOnceWith(
+          'warning message',
+        );
+        expect(config.logger.error).toHaveBeenCalledExactlyOnceWith(
+          'error message',
+        );
+      } finally {
+        realLogger.consoleStream.write = originalWrite;
+      }
     });
 
     it('should create a missing Chromium profile directory, including parent directories', async () => {

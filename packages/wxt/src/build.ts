@@ -1,6 +1,6 @@
 import { internalBuild } from './internal/internal-build';
 import { registerWxt } from './internal/wxt';
-import { BuildOutput, InlineConfig } from './types';
+import type { BuildOutput, InlineConfig } from './types';
 
 /**
  * Bundles the extension for production. Returns a promise of the build result.
@@ -19,5 +19,6 @@ import { BuildOutput, InlineConfig } from './types';
 export async function build(config?: InlineConfig): Promise<BuildOutput> {
   await registerWxt('build', config);
 
-  return await internalBuild();
+  const { output } = await internalBuild();
+  return output;
 }
