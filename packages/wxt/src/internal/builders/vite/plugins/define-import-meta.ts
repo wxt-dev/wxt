@@ -1,8 +1,7 @@
 /**
- * Overrides definitions for `import.meta.*`
- *
- * - `import.meta.url`: Without this, background service workers crash trying to
- *   access `document.location`, see https://github.com/wxt-dev/wxt/issues/392
+ * IIFE builds need a fallback for `import.meta.url` that works without
+ * `document` in service workers (#392). Leave it intact in ES modules so Vite
+ * can detect `new Worker(new URL(..., import.meta.url))` (#2032).
  */
 export function defineImportMeta() {
   return {
@@ -10,7 +9,6 @@ export function defineImportMeta() {
     config() {
       return {
         define: {
-          // This works for all extension contexts, including background service worker
           'import.meta.url': 'self.location.href',
         },
       };

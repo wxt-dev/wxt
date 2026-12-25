@@ -96,7 +96,7 @@ const filteredExamples = computed(() => {
     </div>
 
     <div class="results">
-      <p v-if="exampleMetadata == null">Loading examples...</p>
+      <p v-if="!exampleMetadata">Loading examples...</p>
       <template v-else>
         <ul class="search-results">
           <ExampleSearchResult
@@ -105,7 +105,7 @@ const filteredExamples = computed(() => {
             :example
           />
         </ul>
-        <p v-if="filteredExamples.length === 0">No matching examples</p>
+        <p v-if="!filteredExamples.length">No matching examples</p>
       </template>
     </div>
   </div>

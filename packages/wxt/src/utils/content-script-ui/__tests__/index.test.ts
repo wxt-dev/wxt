@@ -428,6 +428,86 @@ describe('Content Script UIs', () => {
           ui.wrapper,
         );
       });
+
+      it('should append the UI directly after the anchor when text follows it', () => {
+        const parent = document.querySelector('#parent')!;
+        parent.innerHTML = 'Costs <b>$10</b><!-- marker --> per month';
+
+        const ui = createIntegratedUi(ctx, {
+          position: 'inline',
+          anchor: '#parent > b',
+          append: 'after',
+          onMount: appendTestApp,
+        });
+        ui.mount();
+
+        expect(ui.wrapper.previousSibling).toBe(parent.querySelector('b'));
+      });
+
+      it('should not count comments, or text after the next element', () => {
+        const parent = document.querySelector('#parent')!;
+        parent.innerHTML = 'Costs <b>$10</b><!-- marker --><i></i> per month';
+
+        const ui = createIntegratedUi(ctx, {
+          position: 'inline',
+          anchor: '#parent > b',
+          append: 'after',
+          onMount: appendTestApp,
+        });
+        ui.mount();
+
+        expect(ui.wrapper.nextSibling).toBe(parent.querySelector('i'));
+        expect(ui.wrapper.previousSibling?.nodeType).toBe(Node.COMMENT_NODE);
+      });
+
+      it('should keep whitespace between the anchor and the UI when no text follows', () => {
+        const one = document.querySelector('#one')!;
+        const whitespace = one.nextSibling;
+
+        const ui = createIntegratedUi(ctx, {
+          position: 'inline',
+          anchor: one,
+          append: 'after',
+          onMount: appendTestApp,
+        });
+        ui.mount();
+
+        expect(ui.wrapper.previousSibling).toBe(whitespace);
+        expect(ui.wrapper.nextSibling).toBe(document.querySelector('#two'));
+      });
+    });
+
+    describe.each(['before', 'after'] as const)('%s', (append) => {
+      it('should append the UI when the anchor is directly inside a shadow root', () => {
+        const shadow = document
+          .querySelector('#parent')!
+          .attachShadow({ mode: 'open' });
+        shadow.innerHTML = '<b></b>';
+
+        const ui = createIntegratedUi(ctx, {
+          position: 'inline',
+          anchor: () => shadow.querySelector('b'),
+          append,
+          onMount: appendTestApp,
+        });
+        ui.mount();
+
+        expect([...shadow.children].indexOf(ui.wrapper)).toBe(
+          append === 'before' ? 0 : 1,
+        );
+      });
+
+      it('should do nothing when the anchor is the <html> element', () => {
+        const ui = createIntegratedUi(ctx, {
+          position: 'inline',
+          anchor: 'html',
+          append,
+          onMount: appendTestApp,
+        });
+
+        expect(ui.mount).not.toThrow();
+        expect(ui.wrapper.isConnected).toBe(false);
+      });
     });
 
     describe('function', () => {
@@ -740,6 +820,31 @@ describe('Content Script UIs', () => {
             ui.remove();
             expect(onStop).toHaveBeenCalledTimes(1);
             expect(onRemove).toHaveBeenCalledTimes(1);
+          });
+
+          it('should call internal StopAutoMount when the context is invalidated', async () => {
+            const onRemove = vi.fn();
+            const onStop = vi.fn();
+            ui = await createUiFunction(ctx, {
+              position: 'inline',
+              onMount,
+              onRemove,
+              anchor: `#parent > #${DYNAMIC_CHILD_ID}`,
+              page: name === 'iframe' ? '/page.html' : undefined,
+              name: 'test-component',
+            });
+            ui.autoMount({ onStop });
+            ctx.notifyInvalidated();
+            expect(onStop).toHaveBeenCalledTimes(1);
+            expect(onRemove).toHaveBeenCalledTimes(1);
+
+            // Auto-mount must not react to anchors reappearing after invalidation.
+            const dynamicEl = appendTestElement({ id: DYNAMIC_CHILD_ID });
+            await runMicrotasks();
+            await expect
+              .poll(() => document.querySelector(uiSelector))
+              .toBeNull();
+            dynamicEl.remove();
           });
 
           it('should allow calling automount again after internal StopAutoMount is called', async () => {

@@ -1,15 +1,16 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
 
-const props = defineProps<{
+const { name, icon } = defineProps<{
   name: string;
   icon?: string;
 }>();
 
-const src = computed(() => {
-  if (props.icon) return props.icon;
-  return `https://raw.githubusercontent.com/PKief/vscode-material-icon-theme/main/icons/${props.name.toLowerCase()}.svg`;
-});
+const src = computed(
+  () =>
+    icon ||
+    `https://raw.githubusercontent.com/PKief/vscode-material-icon-theme/main/icons/${name.toLowerCase()}.svg`,
+);
 </script>
 
 <template>

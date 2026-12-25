@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import _extensionEntries from '../../assets/extension-showcase.yml';
 import useListExtensionDetails from '../composables/useListExtensionDetails';
+import type { Extension } from '../composables/useListExtensionDetails';
 
 interface StoreLink {
   label: string;
@@ -24,6 +25,12 @@ const extensionEntries = _extensionEntries as Array<{
   firefoxSlug?: string;
   edgeId?: string;
 }>;
+
+const STORE_DEFINITIONS = [
+  { label: 'Chrome', resultKey: 'chrome', entryKey: 'chromeId' },
+  { label: 'Firefox', resultKey: 'firefox', entryKey: 'firefoxSlug' },
+  { label: 'Edge', resultKey: 'edge', entryKey: 'edgeId' },
+] as const;
 
 const chromeIds = extensionEntries.flatMap((e) =>
   e.chromeId ? [e.chromeId] : [],
@@ -48,54 +55,56 @@ function addUtmSource(storeUrl: string): string {
 }
 
 const sortedExtensions = computed((): ListedExtension[] => {
-  if (!data.value) return [];
-
-  const chromeById = new Map(
-    (data.value.chrome ?? []).filter(Boolean).map((e) => [e.id, e]),
-  );
-  const firefoxBySlug = new Map(
-    (data.value.firefox ?? []).filter(Boolean).map((e) => [e.id, e]),
-  );
-  const edgeById = new Map(
-    (data.value.edge ?? []).filter(Boolean).map((e) => [e.id, e]),
-  );
-
   const results: ListedExtension[] = [];
+  const storesById = STORE_DEFINITIONS.map(
+    ({ label, resultKey, entryKey }) => ({
+      label,
+      entryKey,
+      extensions: new Map(
+        (data.value[resultKey] ?? []).filter(Boolean).map((e) => [e.id, e]),
+      ),
+    }),
+  );
 
   for (const entry of extensionEntries) {
-    const chrome = entry.chromeId ? chromeById.get(entry.chromeId) : undefined;
-    const firefox = entry.firefoxSlug
-      ? firefoxBySlug.get(entry.firefoxSlug)
-      : undefined;
-    const edge = entry.edgeId ? edgeById.get(entry.edgeId) : undefined;
-
-    if (!chrome && !firefox && !edge) continue;
-
-    const primary = chrome ?? firefox ?? edge!;
-    const users =
-      (chrome?.users ?? 0) + (firefox?.users ?? 0) + (edge?.users ?? 0);
-    const rating = chrome?.rating ?? firefox?.rating ?? edge?.rating;
-
+    let firstExtension: Extension | undefined;
+    let users = 0;
+    let rating: number | undefined;
     const stores: StoreLink[] = [];
-    if (chrome) {
-      stores.push({ label: 'Chrome', url: addUtmSource(chrome.storeUrl) });
+
+    for (const { label, entryKey, extensions } of storesById) {
+      const storeId = entry[entryKey];
+      if (!storeId) continue;
+
+      const extension = extensions.get(storeId);
+      if (!extension) continue;
+
+      firstExtension ??= extension;
+      users += extension.users;
+
+      if (rating == null && extension.rating != null) {
+        rating = extension.rating;
+      }
+
+      stores.push({
+        label,
+        url: addUtmSource(extension.storeUrl),
+      });
     }
-    if (firefox) {
-      stores.push({ label: 'Firefox', url: addUtmSource(firefox.storeUrl) });
-    }
-    if (edge) {
-      stores.push({ label: 'Edge', url: addUtmSource(edge.storeUrl) });
-    }
+
+    if (!firstExtension) continue;
+
+    const id =
+      entry.chromeId ??
+      (entry.firefoxSlug
+        ? `firefox:${entry.firefoxSlug}`
+        : `edge:${entry.edgeId}`);
 
     results.push({
-      id:
-        entry.chromeId ??
-        (entry.firefoxSlug
-          ? `firefox:${entry.firefoxSlug}`
-          : `edge:${entry.edgeId}`),
-      name: primary.name,
-      iconUrl: primary.iconUrl,
-      shortDescription: primary.shortDescription,
+      id,
+      name: firstExtension.name,
+      iconUrl: firstExtension.iconUrl,
+      shortDescription: firstExtension.shortDescription,
       users,
       rating,
       stores,
@@ -112,14 +121,14 @@ function formatUsers(n: number): string {
 
 function formatStars(r: number): string {
   const rounded = Math.round(r * 10) / 10;
-  return `${rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)} stars`;
+  return `${rounded} stars`;
 }
 </script>
 
 <template>
   <p v-if="isLoading" style="text-align: center; opacity: 50%">Loading...</p>
   <p
-    v-else-if="sortedExtensions.length === 0"
+    v-else-if="!sortedExtensions.length"
     style="text-align: center; opacity: 50%"
   >
     Failed to load extension details.
@@ -142,11 +151,11 @@ function formatStars(r: number): string {
         <p class="description" :title="extension.shortDescription">
           {{ extension.shortDescription }}
         </p>
-        <div v-if="extension.stores.length > 0" class="store-stats">
+        <div v-if="extension.stores.length" class="store-stats">
           <p class="store-stats-info">
             <span>{{ formatUsers(extension.users) }}</span>
             <template v-if="extension.rating">
-              <span class="store-stats-sep" aria-hidden="true">,</span>
+              <span class="store-stats-sep" aria-hidden="true">,&nbsp;</span>
               <span>{{ formatStars(extension.rating) }}</span>
             </template>
           </p>
@@ -282,6 +291,7 @@ function formatStars(r: number): string {
 .extension-grid > li .extension-name {
   display: -webkit-box;
   -webkit-line-clamp: 1;
+  line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
   cursor: pointer;
@@ -299,6 +309,7 @@ function formatStars(r: number): string {
   opacity: 90%;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin-bottom: 0 !important;

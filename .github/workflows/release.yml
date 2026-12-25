@@ -11,6 +11,7 @@ on:
           - auto-icons
           - i18n
           - is-background
+          - module-angular
           - module-react
           - module-solid
           - module-svelte
