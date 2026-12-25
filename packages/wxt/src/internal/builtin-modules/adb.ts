@@ -5,6 +5,7 @@ import { defineWxtModule } from '../../modules';
 import type { Wxt } from '../../types';
 
 const execFileAsync = promisify(execFile);
+const WHITESPACE_RE = /\s+/;
 
 /**
  * Fills in `webExt.adbDevice` when a single device is connected and reverses
@@ -71,7 +72,7 @@ export function parseAdbDevices(stdout: string): string[] {
   return stdout
     .split('\n')
     .slice(1)
-    .map((line) => line.trim().split(/\s+/))
+    .map((line) => line.trim().split(WHITESPACE_RE))
     .filter((parts) => parts.length === 2 && parts[1] === 'device')
     .map((parts) => parts[0]);
 }

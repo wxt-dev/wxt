@@ -7,6 +7,8 @@ import { MarkdownPageEvent } from 'typedoc-plugin-markdown';
 const rControl = /[\u0000-\u001f]/g;
 const rSpecial = /[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'“”‘’<>,.?/]+/g;
 const rCombining = /[\u0300-\u036f]/g;
+const rLeadingDigit = /^(\d)/;
+const rContentsHeading = /(?:^|\n)## Contents\n/;
 
 /** @param {string} str */
 function slugifyAnchor(str) {
@@ -17,7 +19,7 @@ function slugifyAnchor(str) {
     .replace(rSpecial, '-')
     .replace(/-{2,}/g, '-')
     .replace(/^-+|-+$/g, '')
-    .replace(/^(\d)/, '_$1')
+    .replace(rLeadingDigit, '_$1')
     .toLowerCase();
 }
 
@@ -38,7 +40,7 @@ function plainHeadingText(heading) {
 export function load(app) {
   app.renderer.on(MarkdownPageEvent.END, (page) => {
     if (!page.contents) return;
-    if (/(?:^|\n)## Contents\n/.test(page.contents)) return;
+    if (rContentsHeading.test(page.contents)) return;
     if (!page.isReflectionEvent()) return;
 
     const reflection = page.model;

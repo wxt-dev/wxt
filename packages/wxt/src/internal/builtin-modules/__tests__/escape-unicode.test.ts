@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { escapeNonCharacterUnicode } from '../escape-unicode';
 
+const ASCII_ONLY_RE = /^[\x00-\x7F]*$/;
+
 describe('escapeNonCharacterUnicode', () => {
   it('should escape non-characters in the BMP', () => {
     expect(escapeNonCharacterUnicode('\uFDD0\uFFFE\uFFFF')).toBe(
@@ -20,7 +22,7 @@ describe('escapeNonCharacterUnicode', () => {
     const original = 'a\uFFFF\u{1FFFE}\u{10FFFF}b';
     const escaped = escapeNonCharacterUnicode(JSON.stringify(original));
 
-    expect(escaped).toMatch(/^[\x00-\x7F]*$/);
+    expect(escaped).toMatch(ASCII_ONLY_RE);
     expect(JSON.parse(escaped)).toBe(original);
   });
 

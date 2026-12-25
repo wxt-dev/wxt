@@ -34,6 +34,9 @@ import type {
 } from '../types';
 import { builtinModules } from './builtin-modules';
 
+const HTTP_SCHEME_PREFIX_RE = /^https?:\/\//;
+const PORT_SUFFIX_RE = /:[0-9]+$/;
+
 /**
  * Given an inline config, discover the config file if necessary, merge the
  * results, resolve any relative paths, and apply any defaults.
@@ -177,9 +180,9 @@ export async function resolveConfig(
       });
     }
     const originWithProtocolAndPort = [
-      origin.match(/^https?:\/\//) ? '' : 'http://',
+      HTTP_SCHEME_PREFIX_RE.test(origin) ? '' : 'http://',
       origin,
-      origin.match(/:[0-9]+$/) ? '' : `:${port}`,
+      PORT_SUFFIX_RE.test(origin) ? '' : `:${port}`,
     ].join('');
     devServerConfig = {
       host,

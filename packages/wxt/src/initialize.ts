@@ -12,6 +12,8 @@ import { normalizePath } from './internal-utils/path-utils';
 import type { TextStyle } from './internal-utils/type-utils';
 import { createSpinner } from './internal/spinner';
 
+const TEMPLATE_PACKAGE_PATH_RE = /templates\/(.+)\/package\.json/;
+
 export async function initialize(options: {
   directory?: string;
   template?: string;
@@ -135,7 +137,7 @@ async function listTemplatesUngh(): Promise<Template[]> {
     }>;
   };
   return data.files
-    .map((item) => item.path.match(/templates\/(.+)\/package\.json/)?.[1])
+    .map((item) => item.path.match(TEMPLATE_PACKAGE_PATH_RE)?.[1])
     .filter((name) => name != null)
     .map((name) => ({ name: name!, path: `templates/${name}` }));
 }

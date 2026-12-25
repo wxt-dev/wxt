@@ -37,6 +37,8 @@ const IGNORED_PACKAGES = [
   '@types/node',
 ];
 
+const VERSION_RANGE_RE = /^(.?)(\d+\.\d+\.\d+)/;
+
 await main();
 
 async function main(): Promise<never> {
@@ -270,7 +272,7 @@ async function detectUpgrades(
     const lastRange = parts[parts.length - 1];
     const isUnion = parts.length > 1;
 
-    const rangePrefix = lastRange.match(/^(.?)(\d+\.\d+\.\d+)/)?.[1] ?? '';
+    const rangePrefix = lastRange.match(VERSION_RANGE_RE)?.[1] ?? '';
 
     const currentVersion = normalize(findMinimumForRange(lastRange)!);
     if (currentVersion == null)
