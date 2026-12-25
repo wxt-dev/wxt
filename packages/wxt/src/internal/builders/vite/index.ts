@@ -198,6 +198,8 @@ export class ViteBuilder implements WxtBuilder {
       if (config.esbuild) config.esbuild.charset = 'ascii';
     }
 
+    this.externalizeImportsDuringDepScan(config);
+
     const server = this.getWxtDevServer?.();
 
     config.plugins ??= [];
@@ -220,6 +222,47 @@ export class ViteBuilder implements WxtBuilder {
     }
 
     return config;
+  }
+
+  /**
+   * `#imports` is resolved by Unimport's Vite plugin, but Vite's dependency
+   * scan doesn't run Vite plugins. Without this, the scan falls back to the
+   * `imports` field of the nearest `package.json` and fails with `Missing
+   * "#imports" specifier`, skipping dependency pre-bundling.
+   *
+   * Mark it external for the scan, keeping any plugins the user configured.
+   */
+  private externalizeImportsDuringDepScan(config: vite.InlineConfig): void {
+    const filter = /^#imports$/;
+    config.optimizeDeps ??= {};
+
+    if (isRolldownVersion(this.vite.version)) {
+      const rolldownOptions = (config.optimizeDeps.rolldownOptions ??= {});
+      rolldownOptions.plugins = [
+        ...(rolldownOptions.plugins ? toArray(rolldownOptions.plugins) : []),
+        {
+          name: 'wxt:dep-scan-external-imports',
+          resolveId: {
+            filter: { id: filter },
+            handler: (id) => ({ id, external: true }),
+          },
+        },
+      ];
+    } else {
+      const esbuildOptions = (config.optimizeDeps.esbuildOptions ??= {});
+      esbuildOptions.plugins = [
+        ...(esbuildOptions.plugins ?? []),
+        {
+          name: 'wxt:dep-scan-external-imports',
+          setup: (build) => {
+            build.onResolve({ filter }, (args) => ({
+              path: args.path,
+              external: true,
+            }));
+          },
+        },
+      ];
+    }
   }
 
   /**
