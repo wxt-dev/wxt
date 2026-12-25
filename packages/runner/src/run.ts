@@ -34,14 +34,9 @@ async function runFirefox(options: ResolvedRunOptions): Promise<Runner> {
 
   // Firefox notifies the user if an instance is already running, so we don't add any logs for it.
 
-  const browserProcess = spawn(
-    `"${options.browserBinary}"`,
-    options.firefoxArgs,
-    {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      shell: true,
-    },
-  );
+  const browserProcess = spawn(options.browserBinary, options.firefoxArgs, {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   const debugFirefoxStderr = debugFirefox.extend('stderr');
   browserProcess.stderr.on('data', (data: string) => {
     const message = data.toString().trim();
@@ -57,9 +52,19 @@ async function runFirefox(options: ResolvedRunOptions): Promise<Runner> {
     const message = data.toString().trim();
     debugFirefoxStdout(message);
   });
+  // Without a shell, a failed spawn (ex: binary not found) is reported here
+  browserProcess.on('error', (error) => {
+    clearTimeout(urlTimeout);
+    urlRes.reject(error);
+  });
 
-  const baseUrl = await urlRes.promise;
-  await installFirefox(baseUrl, options.extensionDir);
+  try {
+    const baseUrl = await urlRes.promise;
+    await installFirefox(baseUrl, options.extensionDir);
+  } catch (error) {
+    browserProcess.kill('SIGINT');
+    throw error;
+  }
 
   return {
     stop() {
@@ -69,19 +74,20 @@ async function runFirefox(options: ResolvedRunOptions): Promise<Runner> {
 }
 
 async function runChromium(options: ResolvedRunOptions): Promise<Runner> {
-  const browserProcess = spawn(
-    `"${options.browserBinary}"`,
-    options.chromiumArgs,
-    {
-      stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe'],
-      shell: true,
-    },
-  );
+  const browserProcess = spawn(options.browserBinary, options.chromiumArgs, {
+    stdio: ['ignore', 'pipe', 'pipe', 'pipe', 'pipe'],
+  });
 
   const opened = promiseWithResolvers<void>();
   const openedTimeout = setTimeout(() => {
     opened.reject(Error('Timed out after 10s waiting for browser to open.'));
   }, 10e3);
+
+  // Without a shell, a failed spawn (ex: binary not found) is reported here
+  browserProcess.on('error', (error) => {
+    clearTimeout(openedTimeout);
+    opened.reject(error);
+  });
 
   const debugChromeStderr = debugChrome.extend('stderr');
   browserProcess.stderr!.on('data', (data: string) => {
@@ -111,9 +117,13 @@ async function runChromium(options: ResolvedRunOptions): Promise<Runner> {
   });
 
   // Wait for the browser to open before proceeding.
-  await opened.promise;
-
-  await installChromium(browserProcess, options.extensionDir);
+  try {
+    await opened.promise;
+    await installChromium(browserProcess, options.extensionDir);
+  } catch (error) {
+    browserProcess.kill('SIGINT');
+    throw error;
+  }
 
   return {
     stop() {
