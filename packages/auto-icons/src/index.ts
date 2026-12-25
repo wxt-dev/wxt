@@ -53,6 +53,7 @@ export default defineWxtModule<AutoIconsOptions>({
       if (sizes.length === 0) return;
 
       const outputFolder = wxt.config.outDir;
+
       // Sharp cannot create the folder itself, so it must exist before the first write.
       await mkdir(resolve(outputFolder, 'icons'), { recursive: true });
 
@@ -99,7 +100,7 @@ export default defineWxtModule<AutoIconsOptions>({
       }
     });
 
-    wxt.hooks.hook('prepare:publicPaths', (wxt, paths) => {
+    wxt.hooks.hook('prepare:publicPaths', (_, paths) => {
       for (const size of sizes) {
         paths.push(`icons/${size}.png`);
       }

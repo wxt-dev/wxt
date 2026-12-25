@@ -8,6 +8,8 @@ import type { ContentScriptUi, ContentScriptUiOptions } from './types';
 /**
  * Create a content script UI using an iframe.
  *
+ * @param ctx - The content script context. See {@link ContentScriptContext} for
+ *   details.
  * @param options - Iframe options. See {@link ContentScriptUiOptions} for
  *   shared positioning, anchoring, `append`, and removal options.
  * @see https://wxt.dev/guide/essentials/content-scripts.html#iframe
