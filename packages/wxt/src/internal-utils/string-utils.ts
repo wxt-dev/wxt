@@ -1,4 +1,15 @@
-import { camelCase } from 'scule';
+const CAMEL_CASE_REGEX =
+  /\p{Lu}+(?![\p{Ll}\p{Lo}])|\p{Lu}?[\p{Ll}\p{Lt}\p{Lm}\p{Lo}\p{N}]+/gu;
+
+export function camelCase(str: string): string {
+  const words = str.match(CAMEL_CASE_REGEX) ?? [];
+  return words
+    .map((word, i) => {
+      const lower = word.toLowerCase();
+      return i === 0 ? lower : lower.replace(/^./u, (c) => c.toUpperCase());
+    })
+    .join('');
+}
 
 export function kebabCaseAlphanumeric(str: string): string {
   return str
