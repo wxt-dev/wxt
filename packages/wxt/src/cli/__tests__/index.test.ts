@@ -10,6 +10,7 @@ import {
   clean,
   generate,
   initialize,
+  removeEntrypoints,
 } from '../../';
 
 vi.mock('../../build');
@@ -29,6 +30,7 @@ const cleanMock = vi.mocked(clean);
 
 vi.mock('../../generate');
 const generateMock = vi.mocked(generate);
+const removeEntrypointsMock = vi.mocked(removeEntrypoints);
 
 vi.mock('../../initialize');
 const initializeMock = vi.mocked(initialize);
@@ -562,6 +564,27 @@ describe('CLI', () => {
       expect(generateMock).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'options' }),
         { configFile: './path/to/config.ts' },
+      );
+    });
+
+    it('should delete each entrypoint passed with -d', async () => {
+      mockArgv('generate', '-d', 'popup', '-d', 'github');
+      await importCli();
+
+      expect(removeEntrypointsMock).toHaveBeenCalledWith(
+        expect.objectContaining({ names: ['popup', 'github'] }),
+        {},
+      );
+      expect(generateMock).not.toHaveBeenCalled();
+    });
+
+    it('should split comma-separated names passed to --delete', async () => {
+      mockArgv('generate', '--delete', 'popup,options');
+      await importCli();
+
+      expect(removeEntrypointsMock).toHaveBeenCalledWith(
+        expect.objectContaining({ names: ['popup', 'options'] }),
+        {},
       );
     });
   });

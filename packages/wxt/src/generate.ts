@@ -1,7 +1,7 @@
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { select } from '@topcli/prompts';
+import { confirm, select } from '@topcli/prompts';
 
 import { getEntrypointName } from './internal-utils/entrypoint-utils';
 import { pathExists, readJson } from './internal-utils/fs-utils';
@@ -288,16 +288,16 @@ export default defineContentScript({
 }
 
 /**
- * Find a file or folder in the entrypoints directory that WXT already treats as
- * the entrypoint `name`, whatever form it takes: `popup.html` and
+ * Find the files and folders in the entrypoints directory that WXT treats as
+ * the entrypoint `name`, whatever form they take: `popup.html` and
  * `popup/index.tsx` are the same entrypoint.
  */
 async function findExistingEntrypoint(
   entrypointsDir: string,
   name: string,
-): Promise<string | undefined> {
+): Promise<string[]> {
   const entries = await readdir(entrypointsDir).catch(() => [] as string[]);
-  return entries.find(
+  return entries.filter(
     (entry) =>
       getEntrypointName(entrypointsDir, path.join(entrypointsDir, entry)) ===
       name,
@@ -378,7 +378,10 @@ export async function generate(
     entrypointsDir,
     path.join(entrypointsDir, files[0].path),
   );
-  const existing = await findExistingEntrypoint(entrypointsDir, entrypointName);
+  const [existing] = await findExistingEntrypoint(
+    entrypointsDir,
+    entrypointName,
+  );
   if (existing) {
     throw Error(
       `The "${entrypointName}" entrypoint already exists: ${path.relative(root, path.join(entrypointsDir, existing))}. Nothing was written.`,
@@ -401,4 +404,55 @@ export async function generate(
     created.push(relative);
   }
   return created;
+}
+
+export interface RemoveEntrypointsOptions {
+  /** Entrypoint names, like `popup` or `github` for `github.content.ts`. */
+  names: string[];
+  /** Ask before deleting. The CLI sets this when it runs in a terminal. */
+  interactive?: boolean;
+}
+
+/**
+ * Delete entrypoints from your project's entrypoints directory, in whatever
+ * form they exist. Nothing is deleted when one of the names is not found.
+ *
+ * @example
+ *   await removeEntrypoints({ names: ['popup', 'github'] });
+ *
+ * @param options What to delete.
+ * @param config Optional config that will override your `<root>/wxt.config.ts`.
+ * @returns The paths of the files and folders that were deleted.
+ */
+export async function removeEntrypoints(
+  options: RemoveEntrypointsOptions,
+  config?: InlineConfig,
+): Promise<string[]> {
+  await registerWxt('build', config);
+  const { root, entrypointsDir } = wxt.config;
+
+  const paths: string[] = [];
+  for (const name of options.names) {
+    const entries = await findExistingEntrypoint(entrypointsDir, name);
+    if (entries.length === 0) {
+      throw Error(
+        `No "${name}" entrypoint in ${path.relative(root, entrypointsDir) || '.'}. Nothing was deleted.`,
+      );
+    }
+    paths.push(...entries.map((entry) => path.join(entrypointsDir, entry)));
+  }
+
+  const relative = paths.map((file) => path.relative(root, file));
+  if (
+    options.interactive &&
+    !(await confirm(`Delete ${relative.join(', ')}?`, { initial: false }))
+  ) {
+    return [];
+  }
+
+  for (let i = 0; i < paths.length; i++) {
+    await rm(paths[i], { recursive: true, force: true });
+    wxt.logger.success(`Deleted ${relative[i]}`);
+  }
+  return relative;
 }

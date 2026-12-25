@@ -1,4 +1,11 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdtemp,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -8,6 +15,7 @@ import {
   generate,
   GENERATE_ENTRYPOINT_TYPES,
   getGenerateFormats,
+  removeEntrypoints,
 } from '../generate';
 
 describe('generate', () => {
@@ -26,6 +34,10 @@ describe('generate', () => {
   const entrypoint = (...file: string[]) =>
     path.join(root, 'entrypoints', ...file);
   const read = (...file: string[]) => readFile(entrypoint(...file), 'utf-8');
+  const exists = (...file: string[]) =>
+    readdir(path.dirname(entrypoint(...file))).then((entries) =>
+      entries.includes(path.basename(entrypoint(...file))),
+    );
 
   describe('scripts', () => {
     it('should create a background entrypoint', async () => {
@@ -230,5 +242,35 @@ describe('generate', () => {
         ).rejects.toThrow('Invalid name');
       },
     );
+  });
+
+  describe('removeEntrypoints', () => {
+    it('should delete entrypoints in any form', async () => {
+      await generate({ type: 'popup', format: 'tsx' }, { root });
+      await generate({ type: 'content-script', name: 'github' }, { root });
+      await generate({ type: 'background' }, { root });
+
+      const deleted = await removeEntrypoints(
+        { names: ['popup', 'github'] },
+        { root },
+      );
+
+      expect(deleted).toEqual([
+        path.join('entrypoints', 'popup'),
+        path.join('entrypoints', 'github.content.ts'),
+      ]);
+      expect(await exists('popup')).toBe(false);
+      expect(await exists('github.content.ts')).toBe(false);
+      expect(await exists('background.ts')).toBe(true);
+    });
+
+    it('should delete nothing when a name is not found', async () => {
+      await generate({ type: 'popup' }, { root });
+
+      await expect(
+        removeEntrypoints({ names: ['popup', 'options'] }, { root }),
+      ).rejects.toThrow('No "options" entrypoint');
+      expect(await exists('popup.html')).toBe(true);
+    });
   });
 });

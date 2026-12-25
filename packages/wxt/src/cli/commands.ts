@@ -9,6 +9,7 @@ import {
   GENERATE_FORMATS,
   initialize,
   prepare,
+  removeEntrypoints,
   zip,
 } from '../index';
 import {
@@ -180,8 +181,12 @@ cli
 // GENERATE
 cli
   .command(
-    'generate <type> [name]',
+    'generate [type] [name]',
     `create a new entrypoint (${GENERATE_ENTRYPOINT_TYPES.join(', ')})`,
+  )
+  .option(
+    '-d, --delete <entrypoint>',
+    'delete entrypoints by name instead (comma-separated or repeated)',
   )
   .option(
     '-f, --format <format>',
@@ -191,20 +196,23 @@ cli
   .option('--root <root>', 'project root directory')
   .action(
     wrapAction(async (type, name, flags) => {
-      await generate(
-        {
-          type,
-          name,
-          format: flags.format,
-          // Ask for the format in a terminal, never in scripts or CI.
-          interactive: !!process.stdin.isTTY && !process.env.CI,
-        },
-        {
-          root: flags.root,
-          configFile: flags.config,
-          debug: flags.debug,
-        },
-      );
+      // Prompt in a terminal, never in scripts or CI.
+      const interactive = !!process.stdin.isTTY && !process.env.CI;
+      const config = {
+        root: flags.root,
+        configFile: flags.config,
+        debug: flags.debug,
+      };
+      const toDelete = getArrayFromFlags<string>(flags, 'delete')
+        ?.flatMap((value) => String(value).split(','))
+        .filter(Boolean);
+      if (toDelete) {
+        if (type) throw Error('Pass either an entrypoint type or --delete.');
+        await removeEntrypoints({ names: toDelete, interactive }, config);
+        return;
+      }
+      if (!type) throw Error('Missing entrypoint type: wxt generate <type>');
+      await generate({ type, name, format: flags.format, interactive }, config);
     }),
   );
 
