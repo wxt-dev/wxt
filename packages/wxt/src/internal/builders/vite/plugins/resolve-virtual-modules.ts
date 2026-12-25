@@ -1,3 +1,6 @@
+import { isAbsolute } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import type { Plugin } from 'vite';
 
 import { getEntrypointName } from '../../../../internal-utils/entrypoint-utils';
@@ -14,6 +17,7 @@ import { virtualModuleNames } from '../../../virtual-modules';
 export function resolveVirtualModules(config: ResolvedConfig): Plugin[] {
   return virtualModuleNames.map((name) => {
     const virtualId: `${VirtualModuleId}?` = `virtual:wxt-${name}?`;
+    const userVirtualId = `virtual:user-${name}`;
     const resolvedVirtualId = '\0' + virtualId;
 
     return {
@@ -36,16 +40,26 @@ export function resolveVirtualModules(config: ResolvedConfig): Plugin[] {
         handler(id) {
           const inputPath = id.replace(resolvedVirtualId, '');
           const template = virtualModules[name];
+          // Dev mode can supply a virtual ID when there is no background file.
+          const escapedPath = isAbsolute(inputPath)
+            ? pathToFileURL(inputPath).href
+            : inputPath;
+          const code = template
+            .replace(`'${userVirtualId}'`, () => `"${escapedPath}"`)
+            .replace(`"${userVirtualId}"`, () => `"${escapedPath}"`);
+          if (code === template && name.endsWith('-entrypoint')) {
+            throw Error(
+              `Failed to resolve virtual module "${name}": expected template import "${userVirtualId}"`,
+            );
+          }
           const entrypointName = getEntrypointName(
             config.entrypointsDir,
             inputPath,
           );
-          return template
-            .replace(`virtual:user-${name}`, inputPath)
-            .replace(
-              'virtual:wxt-plugins',
-              `virtual:wxt-plugins?entrypoint=${encodeURIComponent(entrypointName)}`,
-            );
+          return code.replace(
+            'virtual:wxt-plugins',
+            `virtual:wxt-plugins?entrypoint=${encodeURIComponent(entrypointName)}`,
+          );
         },
       },
     };
