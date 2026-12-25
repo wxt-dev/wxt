@@ -14,6 +14,8 @@ import type {
   EslintConfigVersion,
 } from '../../types';
 
+const removeAfterEach = new WeakMap<object, () => void>();
+
 export default defineWxtModule({
   name: 'wxt:built-in:unimport',
   setup(wxt) {
@@ -35,11 +37,14 @@ export default defineWxtModule({
 
     // Create unimport instance AFTER "config:resolved" so any modifications to the
     // config inside "config:resolved" are applied.
-    wxt.hooks.afterEach((event) => {
+    // Interceptors aren't removed by `removeAllHooks`, so unregister the old one.
+    removeAfterEach.get(wxt.hooks)?.();
+    const remove = wxt.hooks.afterEach((event) => {
       if (event.name === 'config:resolved') {
         unimport = createUnimport(wxt.config.imports);
       }
     });
+    removeAfterEach.set(wxt.hooks, remove);
 
     // Generate types
     wxt.hooks.hook('prepare:types', async (_, entries) => {
