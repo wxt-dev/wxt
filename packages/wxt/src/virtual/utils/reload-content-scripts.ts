@@ -134,6 +134,12 @@ async function reloadTabsForContentScript(contentScript: ContentScript) {
   await Promise.all(
     matchingTabs.map(async (tab) => {
       try {
+        if (contentScript.allFrames) {
+          // Direct injection with allFrames would bypass per-frame URL checks.
+          // Let the browser apply the updated registration in each frame.
+          await browser.tabs.reload(tab.id!);
+          return;
+        }
         const target = { tabId: tab.id! };
         if (contentScript.css?.length) {
           await browser.scripting

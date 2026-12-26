@@ -137,6 +137,24 @@ describe('reloadManifestContentScriptMv3', () => {
     expect(fake.executedTabs).toEqual([1]);
   });
 
+  it('reloads matching tabs so the browser applies allFrames rules to each frame', async () => {
+    const reload = vi.fn();
+    mockBrowser.tabs.reload = reload;
+
+    await reloadManifestContentScriptMv3(
+      contentScript(['https://c.example/*'], {
+        allFrames: true,
+        excludeMatches: ['https://c.example/admin*'],
+        css: ['content-scripts/content.css'],
+      }),
+    );
+
+    expect(reload).toHaveBeenCalledExactlyOnceWith(4);
+    expect(fake.executedTabs).toEqual([]);
+    expect(fake.removedCss).toEqual([]);
+    expect(fake.insertedCss).toEqual([]);
+  });
+
   it('applies the later payload when two reloads of one script overlap', async () => {
     await Promise.all([
       reloadManifestContentScriptMv3(contentScript(['https://a.example/*'])),

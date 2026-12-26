@@ -76,6 +76,7 @@ export interface ReloadContentScriptPayload {
   registration?: 'manifest' | 'runtime';
   contentScript: {
     matches: string[];
+    allFrames?: boolean;
     excludeMatches?: string[];
     js?: string[];
     css?: string[];
