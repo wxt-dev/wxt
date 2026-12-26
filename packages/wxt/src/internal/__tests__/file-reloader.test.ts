@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fakeBackgroundEntrypoint,
   fakeBuildOutput,
+  fakeContentScriptEntrypoint,
   fakeDevServer,
   fakeOutputChunk,
   fakePopupEntrypoint,
@@ -155,121 +156,65 @@ describe('createFileReloader', () => {
     expect(server.reloadContentScript).not.toHaveBeenCalled();
   });
 
-  it('should reload the extension exactly once under Manifest V2, even though reloadContentScripts() already reloads it internally', async () => {
-    const backgroundFile = '/root/src/entrypoints/background.ts';
-    const newEntrypointFile = '/root/src/entrypoints/popup.html';
-    const backgroundEntrypoint = fakeBackgroundEntrypoint({
-      inputPath: backgroundFile,
-      skipped: false,
-    });
-    const popupEntrypoint = fakePopupEntrypoint({
-      inputPath: newEntrypointFile,
-      skipped: false,
-    });
-    const currentOutput = fakeBuildOutput({
-      steps: [
-        {
-          entrypoints: backgroundEntrypoint,
-          chunks: [fakeOutputChunk({ moduleIds: [backgroundFile] })],
+  it.each([
+    [2, 'popup.html', 1, 0],
+    [2, 'background.ts', 1, 0],
+    [2, 'content.ts', 1, 0],
+    [3, 'popup.html', 1, 0],
+    [3, 'background.ts', 1, 0],
+    [3, 'content.ts', 0, 1],
+  ] as const)(
+    'MV%i should send one reload event when %s changes',
+    async (manifestVersion, file, extensionReloads, scriptReloads) => {
+      const entrypointsDir = '/root/src/entrypoints';
+      setFakeWxt({
+        config: {
+          root: '/root',
+          entrypointsDir,
+          manifestVersion,
+          dev: { server: { watchDebounce: 100 } },
         },
-      ],
-      publicAssets: [],
-    });
-    const server = fakeDevServer({
-      currentOutput,
-      reloadExtension: vi.fn(),
-      reloadContentScript: vi.fn(),
-    });
+      });
+      const entries = [
+        fakeBackgroundEntrypoint({
+          inputPath: `${entrypointsDir}/background.ts`,
+          skipped: false,
+        }),
+        fakeContentScriptEntrypoint({
+          inputPath: `${entrypointsDir}/content.ts`,
+          skipped: false,
+        }),
+      ];
+      const currentOutput = fakeBuildOutput({
+        steps: entries.map((entry) => ({
+          entrypoints: entry,
+          chunks: [fakeOutputChunk({ moduleIds: [entry.inputPath] })],
+        })),
+        publicAssets: [],
+      });
+      const inputPath = `${entrypointsDir}/${file}`;
+      const added = file === 'popup.html';
+      const server = fakeDevServer({ currentOutput });
+      vi.mocked(findEntrypoints).mockResolvedValue(
+        added
+          ? [...entries, fakePopupEntrypoint({ inputPath, skipped: false })]
+          : entries,
+      );
+      vi.mocked(rebuild).mockResolvedValue({
+        output: currentOutput,
+        manifest: currentOutput.manifest,
+        warnings: [],
+      });
 
-    setFakeWxt({
-      config: {
-        root: '/root',
-        entrypointsDir: '/root/src/entrypoints',
-        manifestVersion: 2,
-        dev: {
-          server: {
-            watchDebounce: 100,
-          },
-        },
-      },
-    });
-    vi.mocked(findEntrypoints).mockResolvedValue([
-      backgroundEntrypoint,
-      popupEntrypoint,
-    ]);
-    vi.mocked(rebuild).mockResolvedValue({
-      output: currentOutput,
-      manifest: currentOutput.manifest,
-      warnings: [],
-    });
+      const reloadOnChange = createFileReloader(server);
+      const trigger = reloadOnChange(added ? 'add' : 'change', inputPath);
+      await vi.advanceTimersByTimeAsync(500);
+      await trigger;
 
-    const reloadOnChange = createFileReloader(server);
-    const trigger = reloadOnChange('add', newEntrypointFile);
-    await vi.advanceTimersByTimeAsync(500);
-    await trigger;
-
-    // `reloadContentScripts()` already calls `server.reloadExtension()` once
-    // for Manifest V2. The caller must not reload it again.
-    expect(server.reloadExtension).toHaveBeenCalledTimes(1);
-    expect(server.reloadContentScript).not.toHaveBeenCalled();
-  });
-
-  it('should reload the extension exactly once under Manifest V3', async () => {
-    const backgroundFile = '/root/src/entrypoints/background.ts';
-    const newEntrypointFile = '/root/src/entrypoints/popup.html';
-    const backgroundEntrypoint = fakeBackgroundEntrypoint({
-      inputPath: backgroundFile,
-      skipped: false,
-    });
-    const popupEntrypoint = fakePopupEntrypoint({
-      inputPath: newEntrypointFile,
-      skipped: false,
-    });
-    const currentOutput = fakeBuildOutput({
-      steps: [
-        {
-          entrypoints: backgroundEntrypoint,
-          chunks: [fakeOutputChunk({ moduleIds: [backgroundFile] })],
-        },
-      ],
-      publicAssets: [],
-    });
-    const server = fakeDevServer({
-      currentOutput,
-      reloadExtension: vi.fn(),
-      reloadContentScript: vi.fn(),
-    });
-
-    setFakeWxt({
-      config: {
-        root: '/root',
-        entrypointsDir: '/root/src/entrypoints',
-        manifestVersion: 3,
-        dev: {
-          server: {
-            watchDebounce: 100,
-          },
-        },
-      },
-    });
-    vi.mocked(findEntrypoints).mockResolvedValue([
-      backgroundEntrypoint,
-      popupEntrypoint,
-    ]);
-    vi.mocked(rebuild).mockResolvedValue({
-      output: currentOutput,
-      manifest: currentOutput.manifest,
-      warnings: [],
-    });
-
-    const reloadOnChange = createFileReloader(server);
-    const trigger = reloadOnChange('add', newEntrypointFile);
-    await vi.advanceTimersByTimeAsync(500);
-    await trigger;
-
-    expect(server.reloadExtension).toHaveBeenCalledTimes(1);
-    expect(server.reloadContentScript).not.toHaveBeenCalled();
-  });
+      expect(server.reloadExtension).toHaveBeenCalledTimes(extensionReloads);
+      expect(server.reloadContentScript).toHaveBeenCalledTimes(scriptReloads);
+    },
+  );
 
   it('should ignore entrypoint directory changes when no new entrypoints are found', async () => {
     const backgroundFile = '/root/src/entrypoints/background.ts';

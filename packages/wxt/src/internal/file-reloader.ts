@@ -130,14 +130,9 @@ export function createFileReloader(server: WxtDevServer) {
 
         // Perform reloads
         if (hasNewEntrypoints || changes.type === 'extension-reload') {
-          // `reloadContentScripts()` already calls `server.reloadExtension()`
-          // internally for Manifest V2 (there's no content-script hot-reload
-          // path there). Only call it again for MV3, where it just reloads
-          // content scripts into tabs that are already open.
-          reloadContentScripts(newOutput.steps, server);
-          if (wxt.config.manifestVersion === 3) {
-            server.reloadExtension();
-          }
+          // MV3 reinjects content scripts when the new background sends
+          // `wxt:background-initialized`. Sending them here would run them twice.
+          server.reloadExtension();
           wxt.logger.success(`Reloaded extension`);
         } else if (changes.type === 'html-reload') {
           const { reloadedNames } = reloadHtmlPages(rebuildGroups, server);
