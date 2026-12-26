@@ -233,6 +233,31 @@ describe('reloadManifestContentScriptMv3', () => {
     ]);
     expect(fake.executedTabs).toEqual([1]);
   });
+
+  it('removes the previous CSS when a stylesheet is renamed or dropped', async () => {
+    const matches = ['https://a.example/*'];
+    const original = ['content-scripts/original.css'];
+    const renamed = ['content-scripts/renamed.css'];
+
+    await reloadManifestContentScriptMv3(
+      contentScript(matches, { css: original }),
+    );
+    await reloadManifestContentScriptMv3(
+      contentScript(matches, { css: renamed }),
+    );
+    await reloadManifestContentScriptMv3(contentScript(matches));
+
+    expect(fake.removedCss).toEqual([
+      { tabId: 1, files: original },
+      { tabId: 1, files: original },
+      { tabId: 1, files: renamed },
+    ]);
+    expect(fake.insertedCss).toEqual([
+      { tabId: 1, files: original },
+      { tabId: 1, files: renamed },
+    ]);
+    expect(fake.executedTabs).toEqual([1, 1, 1]);
+  });
 });
 
 describe('reloadContentScript', () => {

@@ -88,7 +88,7 @@ async function reloadManifestContentScriptNow(
     ]);
   }
 
-  await reloadTabsForContentScript(contentScript);
+  await reloadTabsForContentScript(contentScript, existing?.css);
 }
 
 export async function reloadRuntimeContentScriptMv3(
@@ -116,7 +116,10 @@ export async function reloadRuntimeContentScriptMv3(
   await reloadTabsForContentScript(contentScript);
 }
 
-async function reloadTabsForContentScript(contentScript: ContentScript) {
+async function reloadTabsForContentScript(
+  contentScript: ContentScript,
+  previousCss = contentScript.css,
+) {
   const allTabs = await browser.tabs.query({});
   const matchPatterns = contentScript.matches.map(
     (match) => new MatchPattern(match),
@@ -141,10 +144,12 @@ async function reloadTabsForContentScript(contentScript: ContentScript) {
           return;
         }
         const target = { tabId: tab.id! };
-        if (contentScript.css?.length) {
+        if (previousCss?.length) {
           await browser.scripting
-            .removeCSS({ target, files: contentScript.css })
+            .removeCSS({ target, files: previousCss })
             .catch(() => {});
+        }
+        if (contentScript.css?.length) {
           await browser.scripting.insertCSS({
             target,
             files: contentScript.css,
