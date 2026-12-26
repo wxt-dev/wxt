@@ -16,6 +16,7 @@ vi.mock('wxt/browser', () => ({ browser: mockBrowser }));
 const {
   reloadContentScript,
   reloadManifestContentScriptMv3,
+  reloadRuntimeContentScriptMv3,
   waitForPendingContentScriptReloads,
 } = await import('../reload-content-scripts');
 
@@ -257,6 +258,57 @@ describe('reloadManifestContentScriptMv3', () => {
       { tabId: 1, files: renamed },
     ]);
     expect(fake.executedTabs).toEqual([1, 1, 1]);
+  });
+});
+
+describe('reloadRuntimeContentScriptMv3', () => {
+  it('uses each registration’s matches, exclusions and world for the changed script', async () => {
+    const { registered } = installFakeBrowser();
+    const executeScript = vi.fn(async () => []);
+    mockBrowser.scripting.executeScript = executeScript;
+    const js = ['content-scripts/content.js'];
+    registered.set('first', {
+      id: 'first',
+      matches: ['https://a.example/*'],
+      js: ['unrelated.js', ...js],
+      world: 'MAIN',
+    });
+    registered.set('second', {
+      id: 'second',
+      matches: ['https://c.example/*'],
+      excludeMatches: ['https://c.example/admin*'],
+      js,
+      world: 'ISOLATED',
+    });
+
+    await reloadRuntimeContentScriptMv3(contentScript(['https://*.example/*']));
+
+    expect(executeScript).toHaveBeenCalledTimes(2);
+    expect(executeScript).toHaveBeenCalledWith({
+      target: { tabId: 1 },
+      files: js,
+      world: 'MAIN',
+    });
+    expect(executeScript).toHaveBeenCalledWith({
+      target: { tabId: 4 },
+      files: js,
+      world: 'ISOLATED',
+    });
+  });
+
+  it('does not inject JavaScript into a tab registered only for the stylesheet', async () => {
+    const { registered, insertedCss, executedTabs } = installFakeBrowser();
+    const css = ['content-scripts/content.css'];
+    registered.set('styles', {
+      id: 'styles',
+      matches: ['https://b.example/*'],
+      css: [...css, 'unrelated.css'],
+    });
+
+    await reloadRuntimeContentScriptMv3(contentScript([], { css }));
+
+    expect(insertedCss).toEqual([{ tabId: 2, files: css }]);
+    expect(executedTabs).toEqual([]);
   });
 });
 

@@ -113,7 +113,18 @@ export async function reloadRuntimeContentScriptMv3(
   }
 
   await browser.scripting.updateContentScripts(matches);
-  await reloadTabsForContentScript(contentScript);
+  // Runtime registrations can narrow the URLs, change the world, or group
+  // several entrypoints. Only reinject the changed files in each registration.
+  await Promise.all(
+    matches.map((script) =>
+      reloadTabsForContentScript({
+        ...script,
+        matches: script.matches ?? [],
+        js: script.js?.filter((file) => contentScript.js?.includes(file)),
+        css: script.css?.filter((file) => contentScript.css?.includes(file)),
+      }),
+    ),
+  );
 }
 
 async function reloadTabsForContentScript(
@@ -155,12 +166,13 @@ async function reloadTabsForContentScript(
             files: contentScript.css,
           });
         }
+        if (!contentScript.js?.length) return;
         // Awaiting executeScript would block the queue if main() waits for
         // the next reload to invalidate its context.
         void browser.scripting
           .executeScript({
             target,
-            files: contentScript.js!,
+            files: contentScript.js,
             world: contentScript.world,
           })
           .catch((err) => logger.warn('Failed to reload tab:', err));
