@@ -14,7 +14,8 @@ import {
   extensionApiMock,
   resolveAppConfig,
 } from '../internal/builders/vite/plugins';
-import { registerWxt, wxt } from '../internal/wxt';
+import { registerWxt } from '../internal/register-wxt';
+import { wxt } from '../internal/wxt';
 import type { InlineConfig } from '../types';
 
 /**

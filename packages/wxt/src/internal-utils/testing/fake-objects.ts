@@ -5,7 +5,7 @@ import type { Browser } from '@wxt-dev/browser';
 import { vi } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
-import { setWxtForTesting } from '../../internal/wxt';
+import { setWxt } from '../../internal/wxt';
 import type {
   FsCache,
   ResolvedConfig,
@@ -387,7 +387,7 @@ export const fakeWxtDevServer = fakeObjectCreator<WxtDevServer>(() => ({
 
 export function setFakeWxt(overrides?: DeepPartial<Wxt>) {
   const wxt = fakeWxt(overrides);
-  setWxtForTesting(wxt);
+  setWxt(wxt);
   return wxt;
 }
 

@@ -6,8 +6,8 @@ import { x as spawn } from 'tinyexec';
 import { filterTruthy, toArray } from '../internal-utils/array-utils';
 import { printHeader } from '../internal-utils/log';
 import { formatDuration } from '../internal-utils/time-utils';
+import { registerWxt } from '../internal/register-wxt';
 import { ValidationError } from '../internal/validation';
-import { registerWxt } from '../internal/wxt';
 
 /**
  * Wrap an action handler to add a timer, error handling, and maybe enable debug
