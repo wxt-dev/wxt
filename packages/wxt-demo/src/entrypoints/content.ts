@@ -3,10 +3,10 @@ export default defineContentScript({
 
   async main() {
     console.log(getAppConfig());
-    console.log('Injecting...');
+    console.log('[WXT]: Injecting...');
     await injectScript('/unlisted.js', {
       keepInDom: true,
     });
-    console.log('After injection');
+    console.log('[WXT]: After injection');
   },
 });

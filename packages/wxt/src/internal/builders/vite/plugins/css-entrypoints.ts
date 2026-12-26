@@ -10,7 +10,7 @@ import type { Entrypoint, ResolvedConfig } from '../../../../types';
  * It:
  *
  * 1. Renames CSS files to their final paths
- * 2. Removes the JS file that get's output by lib mode
+ * 2. Removes the JS file that gets output by lib mode
  *
  * THIS PLUGIN SHOULD ONLY BE APPLIED TO CSS LIB MODE BUILDS. It should not be
  * added to every build.

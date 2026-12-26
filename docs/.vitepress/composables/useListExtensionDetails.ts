@@ -46,18 +46,14 @@ export default function (
   firefoxSlugs: string[],
   edgeIds: string[],
 ) {
-  const data = ref<ExtensionResults>();
+  const data = ref<ExtensionResults>({ chrome: [], firefox: [], edge: [] });
   const err = ref<unknown>();
   const isLoading = ref(true);
+  const result = { data, err, isLoading };
 
-  if (
-    chromeIds.length === 0 &&
-    firefoxSlugs.length === 0 &&
-    edgeIds.length === 0
-  ) {
-    data.value = { chrome: [], firefox: [], edge: [] };
+  if (!chromeIds.length && !firefoxSlugs.length && !edgeIds.length) {
     isLoading.value = false;
-    return { data, err, isLoading };
+    return result;
   }
 
   fetch('https://queue.wxt.dev/api', {
@@ -72,21 +68,20 @@ export default function (
     },
   })
     .then(async (res) => {
-      isLoading.value = false;
       const { data: responseData } = await res.json();
       data.value = {
         chrome: responseData.chromeExtensions ?? [],
         firefox: responseData.firefoxAddons ?? [],
         edge: responseData.edgeAddons ?? [],
       };
-      err.value = undefined;
     })
     .catch((error) => {
-      isLoading.value = false;
       console.error(error);
-      data.value = undefined;
       err.value = error;
+    })
+    .finally(() => {
+      isLoading.value = false;
     });
 
-  return { data, err, isLoading };
+  return result;
 }

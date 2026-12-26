@@ -19,7 +19,7 @@ export default defineContentScript({
         return { container, app };
       },
       onRemove() {
-        console.log('dynamicUI removed');
+        console.log('[WXT]: dynamicUI removed');
       },
     });
 
@@ -41,13 +41,13 @@ export default defineContentScript({
         container.append(app);
       },
       onRemove() {
-        console.log('autoMountUi removed');
+        console.log('[WXT]: autoMountUi removed');
       },
     });
 
     autoMountUi.autoMount({
       onStop: () => {
-        console.log('Auto mount stopped.');
+        console.log('[WXT]: Auto mount stopped.');
       },
     });
 
