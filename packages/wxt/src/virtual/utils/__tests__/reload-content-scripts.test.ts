@@ -222,6 +222,38 @@ describe('reloadContentScript', () => {
     installFakeBrowser();
   });
 
+  it('lets queued reloads finish while the previous script waits for invalidation', async () => {
+    const executeScript = vi.fn(() => new Promise(() => {}));
+    mockBrowser.scripting.executeScript = executeScript;
+
+    for (const match of ['https://a.example/*', 'https://b.example/*']) {
+      reloadContentScript({
+        registration: 'manifest',
+        contentScript: contentScript([match]),
+      });
+    }
+
+    await waitForPendingContentScriptReloads();
+    expect(executeScript).toHaveBeenCalledTimes(2);
+    expect(executeScript).toHaveBeenLastCalledWith(
+      expect.objectContaining({ target: { tabId: 2 } }),
+    );
+  }, 2000);
+
+  it('warns when an injected script rejects', async () => {
+    const error = new Error('Injection failed');
+    mockBrowser.scripting.executeScript = vi.fn().mockRejectedValue(error);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    reloadContentScript({
+      registration: 'manifest',
+      contentScript: contentScript(['https://a.example/*']),
+    });
+
+    await waitForPendingContentScriptReloads();
+    expect(warn).toHaveBeenCalledWith(expect.any(String), error);
+  });
+
   it('does not leave an unhandled rejection when the underlying reload fails, and still lets pending reloads settle', async () => {
     mockBrowser.scripting.getRegisteredContentScripts = async () => {
       throw new Error('boom');

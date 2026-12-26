@@ -144,11 +144,15 @@ async function reloadTabsForContentScript(contentScript: ContentScript) {
             files: contentScript.css,
           });
         }
-        await browser.scripting.executeScript({
-          target,
-          files: contentScript.js!,
-          world: contentScript.world,
-        });
+        // Awaiting executeScript would block the queue if main() waits for
+        // the next reload to invalidate its context.
+        void browser.scripting
+          .executeScript({
+            target,
+            files: contentScript.js!,
+            world: contentScript.world,
+          })
+          .catch((err) => logger.warn('Failed to reload tab:', err));
       } catch (err) {
         logger.warn('Failed to reload tab:', err);
       }
