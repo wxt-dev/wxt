@@ -1,23 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isCI, loadEnv } from '../env-utils';
 
-const cwd = process.cwd();
-
 describe('Env Utils', () => {
-  beforeEach(() => {
-    if (process.cwd() !== cwd) process.chdir(cwd);
-    delete process.env.TEST_VAR;
-    delete process.env.EXPANDED;
-    delete process.env.LOCAL_VAR;
-    delete process.env.EXPANDED_FROM_LOCAL;
-    delete process.env.OVERRIDDEN;
-    delete process.env.EXPANDED_OVERRIDE;
-    delete process.env.UNRESOLVED;
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe('isCI', () => {
     beforeEach(() => {
-      vi.unstubAllEnvs();
       vi.stubEnv('CI', '');
     });
 
@@ -38,7 +28,22 @@ describe('Env Utils', () => {
 
   describe('loadEnv', () => {
     beforeEach(() => {
+      for (const key of [
+        'TEST_VAR',
+        'EXPANDED',
+        'LOCAL_VAR',
+        'EXPANDED_FROM_LOCAL',
+        'OVERRIDDEN',
+        'EXPANDED_OVERRIDE',
+        'UNRESOLVED',
+        'MISSING',
+      ]) {
+        vi.stubEnv(key, undefined);
+      }
+
+      const cwd = process.cwd();
       process.chdir(`${import.meta.dirname}/fixtures`);
+      return () => process.chdir(cwd);
     });
 
     it('should load env vars into the real `process.env`', () => {
