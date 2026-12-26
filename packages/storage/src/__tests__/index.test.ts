@@ -1082,6 +1082,50 @@ describe('Storage Utils', () => {
 
           expect(migrateToV2).not.toHaveBeenCalled();
         });
+
+        it.each<[string, (item: WxtStorageItem<any, any>) => Promise<void>]>([
+          ['storage.clear', () => storage.clear('local')],
+          [
+            'removeValue({ removeMeta: true })',
+            (item) => item.removeValue({ removeMeta: true }),
+          ],
+          [
+            'another JS context',
+            () => fakeBrowser.storage.local.remove(['count', 'count$']),
+          ],
+        ])(
+          'should restore the version metadata after it was removed by %s',
+          async (_, remove) => {
+            await fakeBrowser.storage.local.set({ count: 1, count$: { v: 2 } });
+            const item = defineTestItem();
+            await item.getValue();
+
+            await remove(item);
+            await item.setValue(2);
+
+            expect(await item.getMeta()).toEqual({ v: 2 });
+
+            // Re-define the item to mimic the next startup, the value is
+            // already v2 and must not be migrated again.
+            defineTestItem();
+            await waitForMigrations();
+
+            expect(migrateToV2).not.toHaveBeenCalled();
+          },
+        );
+
+        it('should not set the version metadata when migrations failed, so they are retried', async () => {
+          vi.spyOn(console, 'error').mockImplementation(() => {});
+          await fakeBrowser.storage.local.set({ count: 1, count$: { v: 1 } });
+          migrateToV2.mockImplementationOnce(() => {
+            throw Error('test');
+          });
+
+          const item = defineTestItem();
+          await item.setValue(2);
+
+          expect(await item.getMeta()).toEqual({ v: 1 });
+        });
       });
     });
 
