@@ -11,7 +11,7 @@ import { pathExists, readJson } from '../src/internal-utils/fs-utils';
 import { normalizePath } from '../src/internal-utils/path-utils';
 import type { ExecResult } from '../src/internal-utils/testing/exec';
 import { exec } from '../src/internal-utils/testing/exec';
-import { registerWxt } from '../src/internal/wxt';
+import { registerWxt } from '../src/internal/register-wxt';
 
 // Run "bun wxt" to use the "wxt" dev script, not the "wxt" binary from the
 // wxt package. This uses the TS files instead of the compiled JS package

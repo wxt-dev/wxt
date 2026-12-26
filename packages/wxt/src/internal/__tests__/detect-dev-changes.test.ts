@@ -10,17 +10,15 @@ import {
   fakePopupEntrypoint,
   fakeOutputAsset,
   fakeOutputChunk,
-  fakeWxt,
   setFakeWxt,
 } from '../../internal-utils/testing/fake-objects';
 import type { BuildOutput, BuildStepOutput } from '../../types';
 import type { DevModeChange } from '../detect-dev-changes';
 import { detectDevChanges } from '../detect-dev-changes';
-import { setWxtForTesting } from '../wxt';
 
 describe('Detect Dev Changes', () => {
   beforeEach(() => {
-    setWxtForTesting(fakeWxt());
+    setFakeWxt();
   });
 
   describe('No changes', () => {
