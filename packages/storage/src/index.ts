@@ -428,17 +428,12 @@ function createStorage(): WxtStorage {
         );
       }
 
-      let needsVersionSet = false;
-
       const migrate: WxtStorageItem<any, any>['migrate'] = async () => {
         const driverMetaKey = getMetaKey(driverKey);
         const [{ value }, { value: meta }] = await driver.getItems([
           driverKey,
           driverMetaKey,
         ]);
-
-        // Used in setValue to also set the version when needed
-        needsVersionSet = value == null && meta?.v == null && !!targetVersion;
 
         if (value == null) return;
 
@@ -494,15 +489,23 @@ function createStorage(): WxtStorage {
         onMigrationComplete?.(migratedValue, targetVersion);
       };
 
-      const migrationsDone =
+      /**
+       * Resolves to `true` when migrations are defined and finished
+       * successfully.
+       */
+      const migrationsDone: Promise<boolean> =
         opts?.migrations == null
-          ? Promise.resolve()
-          : migrate().catch((err) => {
-              console.error(
-                `[@wxt-dev/storage] Migration failed for ${key}`,
-                err,
-              );
-            });
+          ? Promise.resolve(false)
+          : migrate().then(
+              () => true,
+              (err) => {
+                console.error(
+                  `[@wxt-dev/storage] Migration failed for ${key}`,
+                  err,
+                );
+                return false;
+              },
+            );
 
       const initLock = withLock();
 
@@ -552,10 +555,19 @@ function createStorage(): WxtStorage {
         },
 
         setValue: async (value) => {
-          await migrationsDone;
+          const isMigrated = await migrationsDone;
+
+          // The version can be removed at any time (`storage.clear`,
+          // `removeMeta`, another JS context, etc), so check what's in storage
+          // instead of remembering it. Without the version, the next startup
+          // would migrate a value that's already in the latest format.
+          //
+          // If migrations failed, leave the version alone so they're retried.
+          const needsVersionSet =
+            isMigrated &&
+            (await getMeta(driver, driverKey)).v !== targetVersion;
 
           if (needsVersionSet) {
-            needsVersionSet = false;
             await Promise.all([
               // Note: These calls cannot be done in a single `setItems` call;
               // metadata needs to be merged together with existing data and
