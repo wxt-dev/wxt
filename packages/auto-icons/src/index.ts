@@ -1,9 +1,10 @@
 import 'wxt';
-import { defineWxtModule } from 'wxt/modules';
+import { access, mkdir } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
+
 import defu from 'defu';
 import sharp from 'sharp';
-import { access, mkdir } from 'node:fs/promises';
+import { defineWxtModule } from 'wxt/modules';
 
 export default defineWxtModule<AutoIconsOptions>({
   name: '@wxt-dev/auto-icons',
@@ -49,7 +50,11 @@ export default defineWxtModule<AutoIconsOptions>({
     });
 
     wxt.hooks.hook('build:done', async (wxt, output) => {
+      if (sizes.length === 0) return;
+
       const outputFolder = wxt.config.outDir;
+      // Sharp cannot create the folder itself, so it must exist before the first write.
+      await mkdir(resolve(outputFolder, 'icons'), { recursive: true });
 
       for (const size of sizes) {
         const resizedImage = sharp(resolvedPath).resize(size).png();
@@ -85,7 +90,6 @@ export default defineWxtModule<AutoIconsOptions>({
           }
         }
 
-        mkdir(resolve(outputFolder, 'icons'), { recursive: true });
         await resizedImage.toFile(resolve(outputFolder, `icons/${size}.png`));
 
         output.publicAssets.push({

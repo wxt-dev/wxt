@@ -1,5 +1,9 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { hashContentScriptOptions } from '../content-script-utils';
+
+import {
+  hashContentScriptOptions,
+  mapWxtOptionsToRegisteredContentScript,
+} from '../content-script-utils';
 import { setFakeWxt } from '../testing/fake-objects';
 
 describe('Content Script Utils', () => {
@@ -8,6 +12,19 @@ describe('Content Script Utils', () => {
   });
 
   describe('hashContentScriptOptions', () => {
+    it('should preserve the original order of match patterns', () => {
+      const matches = ['*://z.example/*', '*://a.example/*'];
+      const original = [...matches];
+      const hash = hashContentScriptOptions({ matches });
+
+      expect(matches).toEqual(original);
+      Object.freeze(matches);
+      expect(hashContentScriptOptions({ matches })).toBe(hash);
+      expect(hashContentScriptOptions({ matches: original.reverse() })).toBe(
+        hash,
+      );
+    });
+
     it('should return a string containing all the options with defaults applied', () => {
       const hash = hashContentScriptOptions({ matches: [] });
 
@@ -28,6 +45,34 @@ describe('Content Script Utils', () => {
       });
 
       expect(hash1).toBe(hash2);
+    });
+  });
+
+  describe('mapWxtOptionsToRegisteredContentScript', () => {
+    it('should map every option the scripting API supports', () => {
+      const contentScript = mapWxtOptionsToRegisteredContentScript(
+        {
+          matches: ['*://example.com/*'],
+          excludeMatches: ['*://example.com/private/*'],
+          allFrames: true,
+          matchOriginAsFallback: true,
+          runAt: 'document_start',
+          world: 'MAIN',
+        },
+        ['content-scripts/content.js'],
+        ['content-scripts/content.css'],
+      );
+
+      expect(contentScript).toEqual({
+        matches: ['*://example.com/*'],
+        excludeMatches: ['*://example.com/private/*'],
+        allFrames: true,
+        matchOriginAsFallback: true,
+        runAt: 'document_start',
+        world: 'MAIN',
+        js: ['content-scripts/content.js'],
+        css: ['content-scripts/content.css'],
+      });
     });
   });
 });

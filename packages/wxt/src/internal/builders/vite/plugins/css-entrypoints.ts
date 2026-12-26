@@ -1,6 +1,7 @@
 import type * as vite from 'vite';
-import { Entrypoint, ResolvedConfig } from '../../../../types';
+
 import { getEntrypointBundlePath } from '../../../../internal-utils/entrypoint-utils';
+import type { Entrypoint, ResolvedConfig } from '../../../../types';
 
 /**
  * Rename CSS entrypoint outputs to ensure a JS file is not generated, and that
@@ -9,7 +10,7 @@ import { getEntrypointBundlePath } from '../../../../internal-utils/entrypoint-u
  * It:
  *
  * 1. Renames CSS files to their final paths
- * 2. Removes the JS file that get's output by lib mode
+ * 2. Removes the JS file that gets output by lib mode
  *
  * THIS PLUGIN SHOULD ONLY BE APPLIED TO CSS LIB MODE BUILDS. It should not be
  * added to every build.

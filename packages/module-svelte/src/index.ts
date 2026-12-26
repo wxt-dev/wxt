@@ -1,10 +1,7 @@
 import 'wxt';
+import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import type { Options as PluginOptions } from '@sveltejs/vite-plugin-svelte';
 import { addImportPreset, addViteConfig, defineWxtModule } from 'wxt/modules';
-import {
-  svelte,
-  vitePreprocess,
-  Options as PluginOptions,
-} from '@sveltejs/vite-plugin-svelte';
 
 export default defineWxtModule<SvelteModuleOptions>({
   name: '@wxt-dev/module-svelte',

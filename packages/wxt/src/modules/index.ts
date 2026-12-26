@@ -1,3 +1,9 @@
+import { resolve } from 'node:path';
+
+import { glob } from 'tinyglobby';
+import type { UnimportOptions } from 'unimport';
+import type * as vite from 'vite';
+
 /**
  * Utilities for creating [WXT
  * Modules](https://wxt.dev/guide/essentials/wxt-modules.html).
@@ -11,13 +17,9 @@ import type {
   WxtModuleOptions,
   WxtModuleSetup,
 } from '../types';
-import type * as vite from 'vite';
-import { glob } from 'tinyglobby';
-import { resolve } from 'node:path';
-import type { UnimportOptions } from 'unimport';
 
 // Re-export to prevent TS2742 type errors
-export { WxtModule };
+export type { WxtModule };
 
 export function defineWxtModule<TOptions extends WxtModuleOptions>(
   module: WxtModule<TOptions> | WxtModuleSetup<TOptions>,
@@ -129,16 +131,26 @@ export function addViteConfig(
  *
  * @example
  *   export default defineWxtModule((wxt) => {
- *     addWxtPlugin(wxt, 'wxt-module-analytics/client-plugin');
+ *     addWxtPlugin(
+ *       wxt,
+ *       'wxt-module-analytics/background-plugin',
+ *       (entrypoint) => entrypoint.type === 'background',
+ *     );
  *   });
  *
  * @param wxt The wxt instance provided by the module's setup function.
  * @param plugin An import from an NPM module, or an absolute file path to the
  *   file to load at runtime.
+ * @param apply Optional. Return `true` to load the plugin in the given
+ *   entrypoint. Defaults to loading the plugin in every entrypoint.
  */
-export function addWxtPlugin(wxt: Wxt, plugin: string): void {
+export function addWxtPlugin(
+  wxt: Wxt,
+  plugin: string,
+  apply?: (entrypoint: Entrypoint) => boolean,
+): void {
   wxt.hooks.hook('config:resolved', (wxt) => {
-    wxt.config.plugins.push(plugin);
+    wxt.config.plugins.push({ module: plugin, apply });
   });
 }
 

@@ -1,1 +1,1 @@
-console.log('iframe 2');
+console.log('[WXT]: iframe 2');

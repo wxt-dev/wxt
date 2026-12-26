@@ -1,4 +1,4 @@
-import { DefaultTheme } from 'vitepress';
+import type { DefaultTheme } from 'vitepress';
 
 type SidebarItem = DefaultTheme.SidebarItem;
 type NavItemWithChildren = DefaultTheme.NavItemWithChildren;
@@ -41,10 +41,14 @@ export function menuGroup(
   c?: boolean,
 ): SidebarItem {
   if (typeof a === 'string' && Array.isArray(b)) {
+    const resolve = (item: SidebarItem): SidebarItem => ({
+      ...item,
+      link: item.link && !item.link.startsWith('/') ? a + item.link : item.link,
+      items: item.items?.map(resolve),
+    });
     return {
       text,
-      base: a,
-      items: b,
+      items: b.map(resolve),
       collapsed: c,
     };
   }
@@ -63,10 +67,7 @@ export function menuItem(
   link: string,
   items?: SidebarItem[],
 ): SidebarItem {
-  if (items) {
-    return { text, link, items };
-  }
-  return { text, link };
+  return items ? { text, link, items } : { text, link };
 }
 
 /** Clean up and add badges to typedoc leaf sections */

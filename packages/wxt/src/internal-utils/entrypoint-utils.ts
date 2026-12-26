@@ -1,10 +1,11 @@
-import {
+import path, { relative, resolve, extname } from 'node:path';
+
+import type {
   Entrypoint,
   PerBrowserOption,
   ResolvedPerBrowserOptions,
   TargetBrowser,
 } from '../types';
-import path, { relative, resolve, extname } from 'node:path';
 import { normalizePath } from './path-utils';
 
 export function getEntrypointName(
@@ -27,7 +28,7 @@ export function getEntrypointOutputFile(
 }
 
 /**
- * Return's the entrypoint's output path relative to the output directory. Used
+ * Returns the entrypoint's output path relative to the output directory. Used
  * for paths in the manifest and rollup's bundle.
  */
 export function getEntrypointBundlePath(

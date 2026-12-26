@@ -1,8 +1,9 @@
 /** @vitest-environment happy-dom */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ContentScriptContext } from '../content-script-context';
 import { fakeBrowser } from '@webext-core/fake-browser';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+import { ContentScriptContext } from '../content-script-context';
 
 /**
  * When dispatching events on document/window/etc, they are fired on the next
@@ -28,7 +29,7 @@ describe('Content Script Context', () => {
     delete fakeBrowser.runtime.id;
     const isValid = ctx.isValid;
 
-    expect(onInvalidated).toBeCalled();
+    expect(onInvalidated).toHaveBeenCalled();
     expect(isValid).toBe(false);
   });
 
@@ -45,7 +46,7 @@ describe('Content Script Context', () => {
     // Should not throw, and should mark as invalid
     expect(() => ctx.isInvalid).not.toThrow();
     expect(ctx.isInvalid).toBe(true);
-    expect(onInvalidated).toBeCalled();
+    expect(onInvalidated).toHaveBeenCalled();
 
     // Restore for other tests
     fakeBrowser.runtime = originalRuntime;
@@ -64,7 +65,7 @@ describe('Content Script Context', () => {
     new ContentScriptContext(name);
     await waitForEventsToFire();
 
-    expect(onInvalidated).toBeCalled();
+    expect(onInvalidated).toHaveBeenCalled();
     expect(ctx.isValid).toBe(false);
   });
 
@@ -80,8 +81,44 @@ describe('Content Script Context', () => {
     new ContentScriptContext('test2');
     await waitForEventsToFire();
 
-    expect(onInvalidated).not.toBeCalled();
+    expect(onInvalidated).not.toHaveBeenCalled();
     expect(ctx.isValid).toBe(true);
+  });
+
+  describe('requestIdleCallback', () => {
+    let ctx: ContentScriptContext | undefined;
+
+    afterEach(() => {
+      // Invalidate while cancelIdleCallback is still stubbed so a failing test doesn't leak its idle callback
+      void ctx?.isValid;
+      ctx = undefined;
+      vi.unstubAllGlobals();
+    });
+
+    it('should not call the callback when the context is invalidated', () => {
+      ctx = new ContentScriptContext('test');
+      const callback = vi.fn();
+      let idleCallback: IdleRequestCallback | undefined;
+      const requestIdleCallbackMock = vi.fn((cb: IdleRequestCallback) => {
+        idleCallback = cb;
+        return 1;
+      });
+      const cancelIdleCallbackMock = vi.fn();
+      vi.stubGlobal('requestIdleCallback', requestIdleCallbackMock);
+      vi.stubGlobal('cancelIdleCallback', cancelIdleCallbackMock);
+
+      // @ts-expect-error Deleting `runtime.id` to simulate disconnection
+      delete fakeBrowser.runtime.id;
+      // Invalidation is only detected lazily, so the signal is not aborted yet
+      expect(ctx.signal.aborted).toBe(false);
+
+      const id = ctx.requestIdleCallback(callback);
+      expect(requestIdleCallbackMock).toHaveBeenCalledOnce();
+      idleCallback?.({ didTimeout: false, timeRemaining: () => 0 });
+
+      expect(callback).not.toHaveBeenCalled();
+      expect(cancelIdleCallbackMock).toHaveBeenCalledExactlyOnceWith(id);
+    });
   });
 
   describe('noScriptStartedPostMessage', () => {
@@ -106,7 +143,6 @@ describe('Content Script Context', () => {
       context.addEventListener(window, 'DOMContentLoaded', (_) => {});
       context.addEventListener(window, 'orientationchange', (_) => {});
       context.addEventListener(window, 'wxt:locationchange', (_) => {});
-      // @ts-expect-error
       context.addEventListener(window, 'visibilitychange', (_) => {});
     });
 

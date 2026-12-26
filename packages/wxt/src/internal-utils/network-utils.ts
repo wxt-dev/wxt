@@ -1,7 +1,9 @@
 import dns from 'node:dns';
-import { ResolvedConfig } from '../types';
-import { withTimeout } from './time-utils';
+
 import consola from 'consola';
+
+import type { ResolvedConfig } from '../types';
+import { withTimeout } from './time-utils';
 
 async function isOffline(): Promise<boolean> {
   try {

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { isCI, loadEnv } from '../env-utils';
 
 describe('Env Utils', () => {

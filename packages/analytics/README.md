@@ -8,6 +8,7 @@ Report analytics events from your web extension extension.
 - [Moderok](#moderok)
 - [PostHog](#posthog)
 - [Umami](#umami)
+- [extport](#extport)
 
 ## Install With WXT
 
@@ -229,12 +230,35 @@ export default defineAppConfig({
 });
 ```
 
+### extport
+
+[extport](https://extport.dev) is an open-source, self-hostable platform for extension publishing, licensing, and analytics. Its analytics protocol sends one anonymous ping per install per day. Installs, actives, and churn are computed on the server. It does not support custom events - pair another provider (such as PostHog or Umami) if you need event tracking.
+
+Create an extension at [dash.extport.dev](https://dash.extport.dev) to get its `ext_…` id, then add the provider to your `<srcDir>/app.config.ts`:
+
+```ts
+// <srcDir>/app.config.ts
+import { extport } from '@wxt-dev/analytics/providers/extport';
+
+export default defineAppConfig({
+  analytics: {
+    providers: [
+      extport({
+        extensionId: 'ext_...',
+      }),
+    ],
+  },
+});
+```
+
+The provider automatically respects Firefox's built-in data-collection consent (`technicalAndInteraction`) — no extra wiring needed. Self-hosted instances can point elsewhere with the `apiBase` option.
+
 ### Custom Provider
 
 If your analytics platform is not supported, you can provide an implementation of the `AnalyticsProvider` type in your `app.config.ts` instead:
 
 ```ts
-import { defineAnalyticsProvider } from '@wxt-dev/analytics/client';
+import { defineAnalyticsProvider } from '@wxt-dev/analytics';
 
 interface CustomAnalyticsOptions {
   // ...
@@ -265,7 +289,7 @@ User ID and properties are stored in `browser.storage.local`. To change this or 
 
 ```ts
 // app.config.ts
-import { storage } from 'wxt/storage';
+import { storage } from 'wxt/utils/storage';
 
 export default defineAppConfig({
   analytics: {
@@ -285,7 +309,7 @@ Alternatively, a common pattern is to use a random string as the user ID. This k
 
 ```ts
 // app.config.ts
-import { storage } from 'wxt/storage';
+import { storage } from 'wxt/utils/storage';
 
 export default defineAppConfig({
   analytics: {
@@ -337,7 +361,7 @@ By default, **analytics is disabled**. You can configure how the value is stored
 
 ```ts
 // app.config.ts
-import { storage } from 'wxt/storage';
+import { storage } from 'wxt/utils/storage';
 
 export default defineAppConfig({
   analytics: {

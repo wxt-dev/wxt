@@ -9,10 +9,11 @@ Use the `-b` CLI flag to create a separate build of your extension for a specifi
 ```sh
 wxt            # same as: wxt -b chrome
 wxt -b firefox
+wxt -b firefox-android
 wxt -b custom
 ```
 
-During development, if you target Firefox, Firefox will open. All other strings open Chrome by default. To customize which browsers open, see [Set Browser Binaries](/guide/essentials/config/browser-startup#set-browser-binaries).
+During development, if you target Firefox, Firefox will open. `-b firefox-android` builds for Firefox and launches on a connected Android device or emulator - see [Firefox for Android](/guide/essentials/config/browser-startup#firefox-for-android). All other strings open Chrome by default. To customize which browsers open, see [Set Browser Binaries](/guide/essentials/config/browser-startup#set-browser-binaries).
 
 Additionally, WXT defines several constants you can use at runtime to detect which browser is in use:
 
@@ -32,7 +33,7 @@ Read about [Built-in Environment Variables](/guide/essentials/config/environment
 To target specific manifest versions, use the `--mv2` or `--mv3` CLI flags.
 
 :::tip Default Manifest Version
-By default, WXT will target MV2 for Safari and Firefox and MV3 for all other browsers.
+By default, WXT will target MV2 for Safari and Firefox and MV3 for all other browsers. `-b firefox-android` always uses MV3.
 :::
 
 Similar to the browser, you can get the target manifest version at runtime using the [built-in environment variable](/guide/essentials/config/environment-variables.html#built-in-environment-variables):

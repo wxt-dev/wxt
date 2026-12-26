@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-import { Ref } from 'vue';
-import useBlogDate from '../composables/useBlogDate';
 import { Content, useData } from 'vitepress';
-import { PostFrontmatter } from '../utils/types';
+import type { Ref } from 'vue';
+
+import useBlogDate from '../composables/useBlogDate';
+import type { PostFrontmatter } from '../utils/types';
 
 const { frontmatter } = useData() as unknown as {
   frontmatter: Ref<PostFrontmatter>;

@@ -1,7 +1,9 @@
-import { pathExists } from '../../../../internal-utils/fs-utils';
 import { resolve } from 'node:path';
+
 import type * as vite from 'vite';
-import { ResolvedConfig } from '../../../../types';
+
+import { pathExists } from '../../../../internal-utils/fs-utils';
+import type { ResolvedConfig } from '../../../../types';
 
 /**
  * When importing `virtual:app-config`, resolve it to the `app.config.ts` file

@@ -1,24 +1,25 @@
-import { findEntrypoints } from './find-entrypoints';
-import type { BuildOutput, Entrypoint } from '../types';
 import { mkdir, rm } from 'node:fs/promises';
-import { groupEntrypoints } from './group-entrypoints';
-import { formatDuration } from '../internal-utils/time-utils';
-import { printBuildSummary } from '../internal-utils/log';
-import { glob } from 'tinyglobby';
-import { unnormalizePath } from '../internal-utils/path-utils';
-import { rebuild } from './rebuild';
 import { relative } from 'node:path';
-import {
-  ValidationError,
+import { styleText } from 'node:util';
+
+import { mergeJsonOutputs } from '@aklinker1/rollup-plugin-visualizer';
+import open from 'tiny-open';
+import { glob } from 'tinyglobby';
+
+import { isCI } from '../internal-utils/env-utils';
+import { printBuildSummary } from '../internal-utils/log';
+import { unnormalizePath } from '../internal-utils/path-utils';
+import { formatDuration } from '../internal-utils/time-utils';
+import type {
   ValidationResult,
   ValidationResults,
-  validateEntrypoints,
 } from '../internal/validation';
+import { validateEntrypoints, ValidationError } from '../internal/validation';
 import { wxt } from '../internal/wxt';
-import { mergeJsonOutputs } from '@aklinker1/rollup-plugin-visualizer';
-import { isCI } from '../internal-utils/env-utils';
-import { styleText } from 'node:util';
-import open from 'tiny-open';
+import type { BuildOutput, Entrypoint } from '../types';
+import { findEntrypoints } from './find-entrypoints';
+import { groupEntrypoints } from './group-entrypoints';
+import { rebuild } from './rebuild';
 
 /**
  * Builds the extension based on an internal config. No more config discovery is
@@ -30,8 +31,15 @@ import open from 'tiny-open';
  * 2. Executes the rebuild function with a blank previous output so everything is
  *    built (see `rebuild` for more details)
  * 3. Prints the summary
+ *
+ * The returned `entrypoints` include skipped ones, unlike `output.steps`, which
+ * only lists built entrypoints. `zip()` relies on this to exclude the source
+ * files of skipped entrypoints from the sources zip.
  */
-export async function internalBuild(): Promise<BuildOutput> {
+export async function internalBuild(): Promise<{
+  output: BuildOutput;
+  entrypoints: Entrypoint[];
+}> {
   await wxt.hooks.callHook('build:before', wxt);
 
   const verb = wxt.config.command === 'serve' ? 'Pre-rendering' : 'Building';
@@ -98,7 +106,7 @@ export async function internalBuild(): Promise<BuildOutput> {
     }
   }
 
-  return output;
+  return { output, entrypoints };
 }
 
 async function combineAnalysisStats(): Promise<void> {

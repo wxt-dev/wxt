@@ -1,3 +1,10 @@
+import { waitElement } from '@1natsu/wait-element';
+import {
+  isExist as mountDetector,
+  isNotExist as removeDetector,
+} from '@1natsu/wait-element/detectors';
+
+import { logger } from '../internal/logger';
 import type {
   ContentScriptAnchoredOptions,
   ContentScriptPositioningOptions,
@@ -7,12 +14,6 @@ import type {
   ContentScriptUiOptions,
   MountFunctions,
 } from './types';
-import { waitElement } from '@1natsu/wait-element';
-import {
-  isExist as mountDetector,
-  isNotExist as removeDetector,
-} from '@1natsu/wait-element/detectors';
-import { logger } from '../internal/logger';
 
 export function applyPosition(
   root: HTMLElement,
@@ -89,6 +90,11 @@ export function mountUi(
       'Failed to mount content script UI: could not find anchor element',
     );
 
+  // Not `parentElement`, it's null when the anchor is directly inside a shadow
+  // root. The document is excluded, it can't have an element next to `<html>`.
+  const parent =
+    anchor.parentNode === anchor.ownerDocument ? null : anchor.parentNode;
+
   switch (options.append) {
     case undefined:
     case 'last':
@@ -101,14 +107,35 @@ export function mountUi(
       anchor.replaceWith(root);
       break;
     case 'after':
-      anchor.parentElement?.insertBefore(root, anchor.nextElementSibling);
+      parent?.insertBefore(
+        root,
+        isFollowedByText(anchor)
+          ? anchor.nextSibling
+          : anchor.nextElementSibling,
+      );
       break;
     case 'before':
-      anchor.parentElement?.insertBefore(root, anchor);
+      parent?.insertBefore(root, anchor);
       break;
     default:
       options.append(anchor, root);
   }
+}
+
+/**
+ * Whether there is text between an element and the next one. Whitespace doesn't
+ * count: adding the UI in front of it would shift the spacing on the page, and
+ * put the UI inside blocks that frameworks replace when they re-render.
+ */
+function isFollowedByText(element: Element): boolean {
+  const end = element.nextElementSibling;
+  let node = element.nextSibling;
+  while (node && node !== end) {
+    if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim())
+      return true;
+    node = node.nextSibling;
+  }
+  return false;
 }
 
 export function createMountFunctions<TMounted>(
