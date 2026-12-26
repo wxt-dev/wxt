@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fakeBackgroundEntrypoint,
   fakeBuildOutput,
+  fakeContentScriptEntrypoint,
   fakeDevServer,
   fakeOutputChunk,
   fakePopupEntrypoint,
@@ -154,6 +155,66 @@ describe('createFileReloader', () => {
     expect(server.reloadExtension).toHaveBeenCalledTimes(1);
     expect(server.reloadContentScript).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [2, 'popup.html', 1, 0],
+    [2, 'background.ts', 1, 0],
+    [2, 'content.ts', 1, 0],
+    [3, 'popup.html', 1, 0],
+    [3, 'background.ts', 1, 0],
+    [3, 'content.ts', 0, 1],
+  ] as const)(
+    'MV%i should send one reload event when %s changes',
+    async (manifestVersion, file, extensionReloads, scriptReloads) => {
+      const entrypointsDir = '/root/src/entrypoints';
+      setFakeWxt({
+        config: {
+          root: '/root',
+          entrypointsDir,
+          manifestVersion,
+          dev: { server: { watchDebounce: 100 } },
+        },
+      });
+      const entries = [
+        fakeBackgroundEntrypoint({
+          inputPath: `${entrypointsDir}/background.ts`,
+          skipped: false,
+        }),
+        fakeContentScriptEntrypoint({
+          inputPath: `${entrypointsDir}/content.ts`,
+          skipped: false,
+        }),
+      ];
+      const currentOutput = fakeBuildOutput({
+        steps: entries.map((entry) => ({
+          entrypoints: entry,
+          chunks: [fakeOutputChunk({ moduleIds: [entry.inputPath] })],
+        })),
+        publicAssets: [],
+      });
+      const inputPath = `${entrypointsDir}/${file}`;
+      const added = file === 'popup.html';
+      const server = fakeDevServer({ currentOutput });
+      vi.mocked(findEntrypoints).mockResolvedValue(
+        added
+          ? [...entries, fakePopupEntrypoint({ inputPath, skipped: false })]
+          : entries,
+      );
+      vi.mocked(rebuild).mockResolvedValue({
+        output: currentOutput,
+        manifest: currentOutput.manifest,
+        warnings: [],
+      });
+
+      const reloadOnChange = createFileReloader(server);
+      const trigger = reloadOnChange(added ? 'add' : 'change', inputPath);
+      await vi.advanceTimersByTimeAsync(500);
+      await trigger;
+
+      expect(server.reloadExtension).toHaveBeenCalledTimes(extensionReloads);
+      expect(server.reloadContentScript).toHaveBeenCalledTimes(scriptReloads);
+    },
+  );
 
   it('should ignore entrypoint directory changes when no new entrypoints are found', async () => {
     const backgroundFile = '/root/src/entrypoints/background.ts';

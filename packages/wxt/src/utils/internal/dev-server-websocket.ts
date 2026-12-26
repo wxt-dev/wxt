@@ -1,3 +1,5 @@
+import type { Browser } from '@wxt-dev/browser';
+
 import { logger } from './logger';
 
 interface WebSocketMessage {
@@ -74,7 +76,10 @@ export interface ReloadContentScriptPayload {
   registration?: 'manifest' | 'runtime';
   contentScript: {
     matches: string[];
+    allFrames?: boolean;
+    excludeMatches?: string[];
     js?: string[];
     css?: string[];
+    world?: Browser.scripting.RegisteredContentScript['world'];
   };
 }
