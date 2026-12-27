@@ -127,6 +127,11 @@ const ALLOWED_CHROME_MESSAGE_KEYS: Set<string> = new Set<keyof ChromeMessage>([
   'placeholders',
 ]);
 
+// Chrome message names: https://developer.chrome.com/docs/extensions/how-to/ui/localization-message-formats#name
+const CHROME_MESSAGE_NAME = /^[A-Za-z0-9_@]+$/;
+// The runtime picks plural forms by position: "n", "1 | n", or "0 | 1 | n".
+const PLURAL_KEY_SETS = [['n'], ['0', '1', 'n'], ['1', 'n']];
+
 //
 // PARSING
 //
@@ -247,11 +252,44 @@ function isChromeMessage(object: Message): object is ChromeMessage {
   );
 }
 
+function validateMessages(messages: ParsedMessage[]): void {
+  const names = new Map<string, string>(); // Chrome message name -> source key
+  for (const message of messages) {
+    const key = message.key.join('.');
+
+    if (message.type === 'plural') {
+      const pluralKeys = Object.keys(message.plurals).sort();
+      if (
+        !PLURAL_KEY_SETS.some((allowed) => allowed.join() === pluralKeys.join())
+      ) {
+        throw new Error(
+          `Invalid plural keys at "${key}": use "n", "1" and "n", or "0", "1" and "n" (found ${pluralKeys.map((k) => `"${k}"`).join(', ') || 'none'})`,
+        );
+      }
+    }
+
+    const name = message.key.join('_');
+    if (!CHROME_MESSAGE_NAME.test(name)) {
+      throw new Error(
+        `Invalid Chrome message name "${name}" (key "${key}"): names may only contain ASCII letters, digits, "_" and "@"`,
+      );
+    }
+    const previous = names.get(name);
+    if (previous != null) {
+      throw new Error(
+        `Duplicate Chrome message name "${name}": keys "${previous}" and "${key}" both use it`,
+      );
+    }
+    names.set(name, key);
+  }
+}
+
 //
 // OUTPUT
 //
 
 export function generateTypeText(messages: ParsedMessage[]): string {
+  validateMessages(messages);
   const renderMessageEntry = (message: ParsedMessage): string => {
     // Use '.' for deep keys at runtime and types
     const key = message.key.join('.');
@@ -286,6 +324,7 @@ export async function generateTypeFile(
 export function generateChromeMessages(
   messages: ParsedMessage[],
 ): Record<string, ChromeMessage> {
+  validateMessages(messages);
   return messages.reduce<Record<string, ChromeMessage>>((acc, message) => {
     // Use _ for deep keys in _locales/.../messages.json
     const key = message.key.join('_');

@@ -152,6 +152,8 @@ i18n.t('welcome.title'); // "Welcome to XYZ"
 i18n.t('dialogs.confirmation.title'); // "Are you sure?"
 ```
 
+Nested keys are joined with `_` in `messages.json`, and message names may only contain ASCII letters, digits, `_`, and `@`. The build fails on invalid names and on keys that collide (`a.b` and `a_b`).
+
 ### Substitutions
 
 Because `@wxt-dev/i18n` is based on `browser.i18n`, you define substitutions the same way, with `$1`-`$9`:
@@ -240,6 +242,8 @@ i18n.t('items', 0, ['Zero']); // "No items"
 i18n.t('items', 1, ['One']); // "One item"
 i18n.t('items', 2, ['Multiple']); // "Multiple items"
 ```
+
+Only the key sets `n`, `1` and `n`, or `0`, `1` and `n` are supported. Any other combination fails the build instead of picking the wrong form at runtime.
 
 ### Verbose Keys
 
