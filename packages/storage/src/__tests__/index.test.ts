@@ -30,6 +30,71 @@ describe('Storage Utils', () => {
     fakeBrowser.storage.local.set = vi.spyOn(fakeBrowser.storage.local, 'set');
   });
 
+  describe('setItems deletion semantics', () => {
+    it('removes nullish values and batches ordinary writes separately by area', async () => {
+      await fakeBrowser.storage.local.set({
+        removeNull: 1,
+        removeUndefined: 2,
+      });
+      await fakeBrowser.storage.sync.set({ removeNull: 3 });
+      const localRemove = vi.spyOn(fakeBrowser.storage.local, 'remove');
+      const syncRemove = vi.spyOn(fakeBrowser.storage.sync, 'remove');
+      const localSet = vi.spyOn(fakeBrowser.storage.local, 'set');
+      const syncSet = vi.spyOn(fakeBrowser.storage.sync, 'set');
+      localSet.mockClear();
+      syncSet.mockClear();
+
+      await storage.setItems([
+        { key: 'local:removeNull', value: null },
+        { key: 'local:removeUndefined', value: undefined },
+        { key: 'local:keepFalse', value: false },
+        { key: 'local:keepZero', value: 0 },
+        { key: 'sync:removeNull', value: null },
+        { key: 'sync:keepEmpty', value: '' },
+      ]);
+
+      expect(localRemove).toHaveBeenCalledTimes(1);
+      expect(localRemove).toHaveBeenCalledWith([
+        'removeNull',
+        'removeUndefined',
+      ]);
+      expect(syncRemove).toHaveBeenCalledExactlyOnceWith(['removeNull']);
+      expect(localSet).toHaveBeenCalledExactlyOnceWith({
+        keepFalse: false,
+        keepZero: 0,
+      });
+      expect(syncSet).toHaveBeenCalledExactlyOnceWith({ keepEmpty: '' });
+    });
+
+    it('keeps the final operation for duplicate keys without removing final writes', async () => {
+      const remove = vi.spyOn(fakeBrowser.storage.local, 'remove');
+      const set = vi.spyOn(fakeBrowser.storage.local, 'set');
+
+      await storage.setItems([
+        { key: 'local:keep', value: null },
+        { key: 'local:delete', value: 5 },
+        { key: 'local:keep', value: 7 },
+        { key: 'local:delete', value: null },
+      ]);
+
+      expect(set).toHaveBeenCalledExactlyOnceWith({ keep: 7 });
+      expect(remove).toHaveBeenCalledExactlyOnceWith(['delete']);
+    });
+
+    it('does not issue writes for deletion-only batches or remove metadata', async () => {
+      await fakeBrowser.storage.local.set({ count: 5, count$: { v: 2 } });
+      const set = vi.spyOn(fakeBrowser.storage.local, 'set');
+      set.mockClear();
+      const remove = vi.spyOn(fakeBrowser.storage.local, 'remove');
+
+      await storage.setItems([{ key: 'local:count', value: null }]);
+
+      expect(set).not.toHaveBeenCalled();
+      expect(remove).toHaveBeenCalledExactlyOnceWith(['count']);
+      expect(await storage.getMeta('local:count')).toEqual({ v: 2 });
+    });
+  });
+
   describe.each(['local', 'sync', 'managed', 'session'] as const)(
     'storage - %s',
     (storageArea) => {
