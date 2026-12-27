@@ -12,6 +12,19 @@ describe('Content Script Utils', () => {
   });
 
   describe('hashContentScriptOptions', () => {
+    it('should preserve the original order of match patterns', () => {
+      const matches = ['*://z.example/*', '*://a.example/*'];
+      const original = [...matches];
+      const hash = hashContentScriptOptions({ matches });
+
+      expect(matches).toEqual(original);
+      Object.freeze(matches);
+      expect(hashContentScriptOptions({ matches })).toBe(hash);
+      expect(hashContentScriptOptions({ matches: original.reverse() })).toBe(
+        hash,
+      );
+    });
+
     it('should return a string containing all the options with defaults applied', () => {
       const hash = hashContentScriptOptions({ matches: [] });
 
