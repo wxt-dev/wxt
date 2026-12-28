@@ -1,0 +1,7 @@
+{
+  // Used by vite-plugin-ngp for the playground. Only includes the playground's
+  // files, so ngp doesn't compile and type-check the module's own source.
+  "extends": "./tsconfig.json",
+  "include": ["entrypoints", "components", ".wxt/wxt.d.ts"],
+  "exclude": ["node_modules/**", ".output/**"]
+}

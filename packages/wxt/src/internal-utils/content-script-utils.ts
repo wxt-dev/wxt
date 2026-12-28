@@ -40,7 +40,7 @@ export function hashContentScriptOptions(
     Object.entries(withDefaults)
       // Sort any arrays so their values are consistent
       .map<[string, unknown]>(([key, value]) => {
-        if (Array.isArray(value)) return [key, value.sort()];
+        if (Array.isArray(value)) return [key, value.toSorted()];
         else return [key, value];
       })
       // Sort all the fields alphabetically
