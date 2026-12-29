@@ -2,10 +2,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { styleText } from 'node:util';
 
-import consola from 'consola';
 import { defineConfig, Rolldown } from 'tsdown';
 
 import pkgJson from './package.json' with { type: 'json' };
+import { zlog } from './src/internal-utils/log/zlog';
 import {
   virtualEntrypointModuleNames,
   virtualModuleNames,
@@ -29,7 +29,7 @@ const inlineDeps = [
 ];
 
 console.log();
-consola.info('Transforming inline dependencies...');
+zlog.info('Transforming inline dependencies...');
 const res = await Rolldown.build(
   inlineDeps.map((id): Rolldown.BuildOptions => ({
     input: id,
@@ -43,17 +43,15 @@ const res = await Rolldown.build(
   })),
 );
 for (const output of res) {
-  consola.info(
-    `${styleText('dim', 'inline/')}\`${output.output[0].fileName}\``,
-  );
+  zlog.info(`${styleText('dim', 'inline/')}\`${output.output[0].fileName}\``);
 }
-consola.success('Done!');
+zlog.success('Done!');
 console.log();
 
 // Bundle each virtual module template into a string and write them to a
 // generated TS module, so the templates ship as strings instead of files.
 
-consola.info('Bundling virtual modules...');
+zlog.info('Bundling virtual modules...');
 const virtualModuleSources: Record<string, string> = {};
 for (const moduleName of virtualModuleNames) {
   const virtualBuild = await Rolldown.build({
@@ -81,7 +79,7 @@ await writeFile(
     `export const virtualModules: Record<string, string> = ${JSON.stringify(virtualModuleSources, null, 2)};\n`,
   'utf8',
 );
-consola.success('Done!');
+zlog.success('Done!');
 console.log();
 
 const resolveInlinePlugin: Rolldown.Plugin = {

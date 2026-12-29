@@ -1,8 +1,7 @@
 import dns from 'node:dns';
 
-import consola from 'consola';
-
 import type { ResolvedConfig } from '../types';
+import { zlog } from './log/zlog';
 import { withTimeout } from './time-utils';
 
 async function isOffline(): Promise<boolean> {
@@ -12,7 +11,7 @@ async function isOffline(): Promise<boolean> {
     });
     return await withTimeout(isOffline, 1e3);
   } catch (error) {
-    consola.error('Error checking offline status:', error);
+    zlog.error('Error checking offline status:', error);
     return true;
   }
 }

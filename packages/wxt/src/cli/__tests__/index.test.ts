@@ -1,4 +1,4 @@
-import consola, { LogLevels } from 'consola';
+import { levels } from '@suveshmoza/zlog/cli';
 import { describe, it, vi, beforeEach, expect } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -22,8 +22,6 @@ const cleanMock = vi.mocked(clean);
 vi.mock('../../initialize');
 const initializeMock = vi.mocked(initialize);
 
-consola.wrapConsole();
-
 const ogArgv = process.argv;
 
 function mockArgv(...args: string[]) {
@@ -31,7 +29,11 @@ function mockArgv(...args: string[]) {
 }
 
 async function importCli() {
+  // Load the same logger as the CLI after vi.resetModules().
+  const { zlog } = await import('../../internal-utils/log/zlog');
+  zlog.level = levels.error;
   await import('..');
+  return zlog.level;
 }
 
 describe('CLI', () => {
@@ -128,26 +130,35 @@ describe('CLI', () => {
 
     it('should respect passing --debug', async () => {
       mockArgv('--debug');
-      await importCli();
+      const level = await importCli();
 
       expect(createServerMock).toHaveBeenCalledWith({
         debug: true,
       });
-      expect(consola.level).toBe(LogLevels.debug);
+      expect(level).toBe(levels.debug);
     });
 
-    it('should set log --level', async () => {
-      mockArgv('--level', 'warn');
-      await importCli();
+    it.each(Object.entries(levels))(
+      'should handle --level %s',
+      async (name, expected) => {
+        mockArgv('--level', name);
+        expect(await importCli()).toBe(expected);
+      },
+    );
 
-      expect(consola.level).toBe(LogLevels.warn);
-    });
+    it.each(['box', 'unknown'])(
+      'should ignore unsupported --level %s',
+      async (name) => {
+        mockArgv('--level', name);
+        expect(await importCli()).toBe(levels.error);
+      },
+    );
 
     it('--debug should override --level', async () => {
       mockArgv('--debug', '--level', 'silent');
-      await importCli();
+      const level = await importCli();
 
-      expect(consola.level).toBe(LogLevels.debug);
+      expect(level).toBe(levels.debug);
     });
   });
 
@@ -235,26 +246,26 @@ describe('CLI', () => {
 
     it('should respect passing --debug', async () => {
       mockArgv('build', '--debug');
-      await importCli();
+      const level = await importCli();
 
       expect(buildMock).toHaveBeenCalledWith({
         debug: true,
       });
-      expect(consola.level).toBe(LogLevels.debug);
+      expect(level).toBe(levels.debug);
     });
 
     it('should set log --level', async () => {
       mockArgv('build', '--level', 'warn');
-      await importCli();
+      const level = await importCli();
 
-      expect(consola.level).toBe(LogLevels.warn);
+      expect(level).toBe(levels.warn);
     });
 
     it('--debug should override --level', async () => {
       mockArgv('build', '--debug', '--level', 'silent');
-      await importCli();
+      const level = await importCli();
 
-      expect(consola.level).toBe(LogLevels.debug);
+      expect(level).toBe(levels.debug);
     });
   });
 
@@ -330,27 +341,27 @@ describe('CLI', () => {
 
     it('should respect passing --debug', async () => {
       mockArgv('zip', '--debug');
-      await importCli();
+      const level = await importCli();
 
       expect(zipMock).toHaveBeenCalledWith({
         debug: true,
         zip: {},
       });
-      expect(consola.level).toBe(LogLevels.debug);
+      expect(level).toBe(levels.debug);
     });
 
     it('should set log --level', async () => {
       mockArgv('zip', '--level', 'warn');
-      await importCli();
+      const level = await importCli();
 
-      expect(consola.level).toBe(LogLevels.warn);
+      expect(level).toBe(levels.warn);
     });
 
     it('--debug should override --level', async () => {
       mockArgv('zip', '--debug', '--level', 'silent');
-      await importCli();
+      const level = await importCli();
 
-      expect(consola.level).toBe(LogLevels.debug);
+      expect(level).toBe(levels.debug);
     });
 
     it('should pass undefined for zipSources when --sources is not passed', async () => {
@@ -415,26 +426,26 @@ describe('CLI', () => {
 
     it('should respect passing --debug', async () => {
       mockArgv('prepare', '--debug');
-      await importCli();
+      const level = await importCli();
 
       expect(prepareMock).toHaveBeenCalledWith({
         debug: true,
       });
-      expect(consola.level).toBe(LogLevels.debug);
+      expect(level).toBe(levels.debug);
     });
 
     it('should set log --level', async () => {
       mockArgv('prepare', '--level', 'warn');
-      await importCli();
+      const level = await importCli();
 
-      expect(consola.level).toBe(LogLevels.warn);
+      expect(level).toBe(levels.warn);
     });
 
     it('--debug should override --level', async () => {
       mockArgv('prepare', '--debug', '--level', 'silent');
-      await importCli();
+      const level = await importCli();
 
-      expect(consola.level).toBe(LogLevels.debug);
+      expect(level).toBe(levels.debug);
     });
   });
 
@@ -464,26 +475,26 @@ describe('CLI', () => {
 
     it('should respect passing --debug', async () => {
       mockArgv('clean', '--debug');
-      await importCli();
+      const level = await importCli();
 
       expect(cleanMock).toHaveBeenCalledWith({
         debug: true,
       });
-      expect(consola.level).toBe(LogLevels.debug);
+      expect(level).toBe(levels.debug);
     });
 
     it('should set log --level', async () => {
       mockArgv('clean', '--level', 'warn');
-      await importCli();
+      const level = await importCli();
 
-      expect(consola.level).toBe(LogLevels.warn);
+      expect(level).toBe(levels.warn);
     });
 
     it('--debug should override --level', async () => {
       mockArgv('clean', '--debug', '--level', 'silent');
-      await importCli();
+      const level = await importCli();
 
-      expect(consola.level).toBe(LogLevels.debug);
+      expect(level).toBe(levels.debug);
     });
   });
 

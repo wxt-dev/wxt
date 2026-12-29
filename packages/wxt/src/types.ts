@@ -1,7 +1,6 @@
 import type { PluginVisualizerOptions } from '@aklinker1/rollup-plugin-visualizer';
 import type { Browser } from '@wxt-dev/browser';
 import type { ResolvedConfig as C12ResolvedConfig } from 'c12';
-import type { LogLevel } from 'consola';
 import type { Hookable, NestedHooks } from 'hookable';
 import type * as Nypm from 'nypm';
 import type { Import, UnimportOptions } from 'unimport';
@@ -148,8 +147,7 @@ export interface InlineConfig {
   /**
    * Override the logger used.
    *
-   * @default
-   * consola
+   * @default A shared logger from `@suveshmoza/zlog/cli`
    */
   logger?: Logger;
   /**
@@ -640,7 +638,7 @@ export interface Logger {
   error(...args: any[]): void;
   fatal(...args: any[]): void;
   success(...args: any[]): void;
-  level: LogLevel;
+  level: number;
 }
 
 /**

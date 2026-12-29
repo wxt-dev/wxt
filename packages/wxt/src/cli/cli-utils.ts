@@ -1,10 +1,10 @@
+import { levels } from '@suveshmoza/zlog/cli';
 import type { CAC, Command } from 'cac';
-import type { LogType } from 'consola';
-import consola, { LogLevels } from 'consola';
 import { x as spawn } from 'tinyexec';
 
 import { filterTruthy, toArray } from '../internal-utils/array-utils';
 import { printHeader } from '../internal-utils/log';
+import { zlog } from '../internal-utils/log/zlog';
 import { formatDuration } from '../internal-utils/time-utils';
 import { ValidationError } from '../internal/validation';
 import { registerWxt } from '../internal/wxt';
@@ -22,16 +22,13 @@ export function wrapAction(
   },
 ) {
   return async (...args: any[]) => {
-    const level: LogType | undefined = args.find((arg) => arg?.level)?.level;
-    if (level && Object.keys(LogLevels).includes(level)) {
-      consola.level = LogLevels[level];
-    }
-
-    // Enable consola's debug mode globally at the start of all commands when
-    // the `--debug` flag is passed
-    const isDebug = !!args.find((arg) => arg?.debug);
-    if (isDebug) {
-      consola.level = LogLevels.debug;
+    const level: keyof typeof levels | undefined = args.find(
+      (arg) => arg?.level,
+    )?.level;
+    if (args.some((arg) => arg?.debug)) {
+      zlog.level = levels.debug;
+    } else if (level && Object.hasOwn(levels, level)) {
+      zlog.level = levels[level];
     }
 
     const startTime = Date.now();
@@ -41,15 +38,13 @@ export function wrapAction(
       const status = await cb(...args);
 
       if (!status?.isOngoing && !options?.disableFinishedLog)
-        consola.success(
-          `Finished in ${formatDuration(Date.now() - startTime)}`,
-        );
+        zlog.success(`Finished in ${formatDuration(Date.now() - startTime)}`);
     } catch (err) {
-      consola.fail(
+      zlog.fail(
         `Command failed after ${formatDuration(Date.now() - startTime)}`,
       );
       if (!(err instanceof ValidationError)) {
-        consola.error(err);
+        zlog.error(err);
       }
       process.exit(1);
     }

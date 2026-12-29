@@ -1,11 +1,10 @@
 import { styleText } from 'node:util';
 
-import { consola } from 'consola';
-
 import { version } from '../../version';
+import { zlog } from './zlog';
 
 export function printHeader() {
-  consola.log(
+  zlog.log(
     `\n${styleText('gray', 'WXT')} ${styleText(['bold', 'gray'], version)}`,
   );
 }

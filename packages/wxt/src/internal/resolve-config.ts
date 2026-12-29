@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { levels } from '@suveshmoza/zlog/cli';
 import { loadConfig } from 'c12';
-import consola, { LogLevels } from 'consola';
 import defu from 'defu';
 import { resolveModuleURL } from 'exsolve';
 import { getPort } from 'get-port-please';
@@ -13,6 +13,7 @@ import { loadEnv } from '../internal-utils/env-utils';
 import { getEslintVersion } from '../internal-utils/eslint-utils';
 import { pathExists } from '../internal-utils/fs-utils';
 import { createWxtLogger } from '../internal-utils/log/wxt-logger';
+import { zlog } from '../internal-utils/log/zlog';
 import { safeStringToNumber } from '../internal-utils/number-utils';
 import { normalizePath } from '../internal-utils/path-utils';
 import type { NullishRequired } from '../internal-utils/type-utils';
@@ -67,8 +68,8 @@ export async function resolveConfig(
   // Apply defaults to make internal config.
 
   const debug = mergedConfig.debug ?? false;
-  const logger = createWxtLogger(mergedConfig.logger ?? consola);
-  if (debug) logger.level = LogLevels.debug;
+  const logger = createWxtLogger(mergedConfig.logger ?? zlog);
+  if (debug) logger.level = levels.debug;
 
   // "firefox-android" is an alias for the firefox build targeting an Android device
   const requestedBrowser = mergedConfig.browser ?? 'chrome';
@@ -290,7 +291,7 @@ async function mergeInlineConfig(
 
   // Builders
   const builderConfig = await mergeBuilderConfig(
-    merged.logger ?? consola,
+    merged.logger ?? zlog,
     inlineConfig,
     userConfig,
   );

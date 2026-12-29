@@ -3,11 +3,11 @@ import path from 'node:path';
 import { styleText } from 'node:util';
 
 import { question, select, confirm } from '@topcli/prompts';
-import { consola } from 'consola';
 import { downloadTemplate } from 'giget';
 import { x as spawn } from 'tinyexec';
 
 import { pathExists } from './internal-utils/fs-utils';
+import { zlog } from './internal-utils/log/zlog';
 import { normalizePath } from './internal-utils/path-utils';
 import type { TextStyle } from './internal-utils/type-utils';
 import { createSpinner } from './internal/spinner';
@@ -18,7 +18,7 @@ export async function initialize(options: {
   packageManager?: string;
   requireGit?: boolean;
 }) {
-  consola.info('Initializing new project');
+  zlog.info('Initializing new project');
 
   const templates = await listTemplates();
   const inputTemplateName = options.template
@@ -37,7 +37,7 @@ export async function initialize(options: {
     const isEmpty =
       (await readdir(directory)).filter((dir) => dir !== '.git').length === 0;
     if (!isEmpty) {
-      consola.error(
+      zlog.error(
         `The directory ${path.resolve(directory)} is not empty. Aborted.`,
       );
       process.exit(1);
@@ -77,7 +77,7 @@ export async function initialize(options: {
 
   const cdPath = path.relative(process.cwd(), path.resolve(directory));
   console.log();
-  consola.log(
+  zlog.log(
     `✨ WXT project created with the ${
       TEMPLATE_COLORS[template.name]
         ? styleText(TEMPLATE_COLORS[template.name], template.name)
@@ -85,12 +85,12 @@ export async function initialize(options: {
     } template.`,
   );
   console.log();
-  consola.log('Next steps:');
+  zlog.log('Next steps:');
 
   let step = 0;
   if (cdPath !== '')
-    consola.log(`  ${++step}.`, styleText('cyan', `cd ${cdPath}`));
-  consola.log(`  ${++step}.`, styleText('cyan', `${packageManager} install`));
+    zlog.log(`  ${++step}.`, styleText('cyan', `cd ${cdPath}`));
+  zlog.log(`  ${++step}.`, styleText('cyan', `${packageManager} install`));
 
   console.log();
 }
@@ -104,7 +104,7 @@ interface Template {
 
 async function listTemplates(): Promise<Template[]> {
   const templates = await listTemplatesUngh().catch((err) => {
-    consola.debug('Failed to load templates via ungh:', err);
+    zlog.debug('Failed to load templates via ungh:', err);
     return listTemplatesGithub();
   });
   return templates.sort((l, r) => {
@@ -183,7 +183,7 @@ async function cloneProject({
       path.join(directory, '_gitignore'),
       path.join(directory, '.gitignore'),
     ).catch((err) =>
-      consola.warn('Failed to move _gitignore to .gitignore:', err),
+      zlog.warn('Failed to move _gitignore to .gitignore:', err),
     );
 
     // 3. Initializing Git

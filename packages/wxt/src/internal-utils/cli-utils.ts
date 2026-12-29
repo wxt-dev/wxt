@@ -1,6 +1,7 @@
-import { LogLevels, consola } from 'consola';
+import { levels } from '@suveshmoza/zlog/cli';
 
 import { printHeader } from './log';
+import { zlog } from './log/zlog';
 import { formatDuration } from './time-utils';
 
 export function defineCommand<TArgs extends any[]>(
@@ -10,11 +11,8 @@ export function defineCommand<TArgs extends any[]>(
   },
 ) {
   return async (...args: TArgs) => {
-    // Enable consola's debug mode globally at the start of all commands when
-    // the `--debug` flag is passed
-    const isDebug = !!args.find((arg) => arg?.debug);
-    if (isDebug) {
-      consola.level = LogLevels.debug;
+    if (args.some((arg) => arg?.debug)) {
+      zlog.level = levels.debug;
     }
 
     const startTime = Date.now();
@@ -24,14 +22,12 @@ export function defineCommand<TArgs extends any[]>(
       const ongoing = await cb(...args);
 
       if (!ongoing && !options?.disableFinishedLog)
-        consola.success(
-          `Finished in ${formatDuration(Date.now() - startTime)}`,
-        );
+        zlog.success(`Finished in ${formatDuration(Date.now() - startTime)}`);
     } catch (err) {
-      consola.fail(
+      zlog.fail(
         `Command failed after ${formatDuration(Date.now() - startTime)}`,
       );
-      consola.error(err);
+      zlog.error(err);
       process.exit(1);
     }
   };
