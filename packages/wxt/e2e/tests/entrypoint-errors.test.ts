@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
+
 import { TestProject } from '../utils';
 
 describe('Entrypoint Errors', () => {
