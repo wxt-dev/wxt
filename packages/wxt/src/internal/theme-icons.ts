@@ -15,7 +15,10 @@ export function addDiscoveredThemeIcons(
   manifest: Browser.runtime.Manifest,
   buildOutput: Omit<BuildOutput, 'manifest'>,
 ): void {
-  const action = manifest.action ?? manifest.browser_action;
+  const action =
+    wxt.config.manifestVersion === 2
+      ? (manifest.browser_action ?? manifest.action)
+      : manifest.action;
   if (action == null) return;
 
   // Respect explicit user config or popup entrypoint option.

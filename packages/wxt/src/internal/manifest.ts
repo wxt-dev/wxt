@@ -327,8 +327,14 @@ function addEntrypoints(
           ? 'page_action'
           : 'action';
 
+    // `action` is removed from MV2 manifests, so its settings have to be moved to
+    // the key generated for the popup.
+    const userAction =
+      manifest[actionKey] ??
+      (wxt.config.manifestVersion === 2 ? manifest.action : undefined);
+
     manifest[actionKey] = {
-      ...manifest[actionKey],
+      ...userAction,
       ...options,
       default_popup,
     };
