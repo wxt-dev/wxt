@@ -145,7 +145,7 @@ export class ViteBuilder implements WxtBuilder {
                     const relativePath = normalizePath(
                       relative(this.config.root, path),
                     );
-                    throw Error(
+                    throw new ReferenceError(
                       `${relativePath}: ${err.message}. Entrypoints are imported in a Node.js environment. If calling a browser API, move it inside the main function. See https://wxt.dev/guide/essentials/config/entrypoint-loaders`,
                       { cause: err },
                     );

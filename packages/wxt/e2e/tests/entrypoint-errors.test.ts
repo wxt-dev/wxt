@@ -85,6 +85,7 @@ export default defineBackground(() => {});`,
     );
 
     const result = project.prepare();
+    await expect(result).rejects.toBeInstanceOf(ReferenceError);
     await expect(result).rejects.toMatchObject({
       message: expect.stringContaining('entrypoints/background.ts'),
       cause: expect.objectContaining({
