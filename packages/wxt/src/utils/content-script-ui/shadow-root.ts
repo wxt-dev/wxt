@@ -29,7 +29,8 @@ export async function createShadowRootUi<TMounted>(
     css.push(`/* WXT Shadow Root Reset */ :host{all:initial !important;}`);
   }
   if (options.css) {
-    css.push(options.css);
+    // A stylesheet imported with ?raw can still have its leading BOM.
+    css.push(options.css.replace(/^\uFEFF/, ''));
   }
   if (ctx.options?.cssInjectionMode === 'ui') {
     const entryCss = await loadCss();
@@ -171,7 +172,7 @@ export type ShadowRootContentScriptUiOptions<TMounted> =
      * imports/generates CSS and you've set `cssInjectionMode: "ui"`, the
      * imported CSS will be included automatically. You do not need to pass
      * those styles in here. This is for any additional styles not in the
-     * imported CSS.
+     * imported CSS. A single leading byte order mark is ignored.
      */
     css?: string;
     /**

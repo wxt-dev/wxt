@@ -45,9 +45,9 @@ function lastCandidate(css: string): number {
 interface Group {
   layer: string;
   names: string[];
-  documentIndex: number;
-  transparent: boolean;
-  offset: number;
+  unlayeredIndex: number;
+  layerIndex: number;
+  transparentStart?: number;
 }
 
 // Layer names are case-sensitive. Keep nested layers distinct from names
@@ -83,28 +83,50 @@ export function splitShadowRootCss(css: string): {
 }
 
 function splitRules(css: string, last: number) {
-  const documentParts: string[] = [];
+  // A condition can contain both layered and unlayered registrations.
+  // Keep it in each part of the document CSS that needs it.
+  const unlayeredParts: string[] = [];
+  const layerParts: string[] = [];
   let shadowCss = '';
 
   const groups: Group[] = [];
   const lastUse = new Map<string, number>();
   const candidates: { start: number; end: number; names: string[] }[] = [];
   let offset = 0;
+  let lastLayerRule = -1;
+  let lastSeparator = -1;
+  let isolateLayers = false;
 
   function closeGroup(end?: number) {
     const group = groups.pop();
     if (!group) return;
-    const { documentIndex: start, names } = group;
-    if (offset === group.offset) {
+    const {
+      layerIndex: start,
+      unlayeredIndex,
+      names,
+      transparentStart,
+    } = group;
+    if (lastLayerRule < start) {
       // Empty layers can still establish the order of later document rules.
-      candidates.push({ start, end: documentParts.length, names });
+      candidates.push({ start, end: layerParts.length, names });
     } else {
+      // An anonymous parent already isolates its nested layer names.
+      if (names.length && !groups.at(-1)?.layer) isolateLayers = true;
       for (const name of names)
         lastUse.set(name, Math.max(lastUse.get(name) ?? -1, start));
     }
     const closing =
       end == null ? '}' : css.slice(findWhiteSpaceStart(css, end - 2), end);
-    documentParts.push(group.transparent ? '' : closing);
+    // A stray semicolon can change which rules browsers accept. Keep its
+    // original context, including a semicolon just before the group itself.
+    const unwrap = transparentStart != null && transparentStart > lastSeparator;
+    if (unwrap) layerParts[start] = '';
+    layerParts.push(unwrap ? '' : closing);
+    if (!group.layer) {
+      if (unlayeredParts.length === unlayeredIndex + 1) unlayeredParts.pop();
+      else if (unwrap) unlayeredParts[unlayeredIndex] = '';
+      else unlayeredParts.push(closing);
+    }
   }
 
   // Only grouping rules can contain document rules. Walk other blocks
@@ -123,6 +145,7 @@ function splitRules(css: string, last: number) {
     // Browsers disagree on stray semicolons inside groups. Keep them and
     // any intervening comments with the rule they affect.
     while (groups.length && css[start] === ';') {
+      lastSeparator = start;
       start = findWhiteSpaceEnd(css, start + 1);
       while (css.startsWith('/*', start)) {
         const end = css.indexOf('*/', start + 2);
@@ -139,38 +162,43 @@ function splitRules(css: string, last: number) {
     }
     const at = css[start] === '@';
     const afterName = at ? consumeName(css, start + 1) : start;
-    const name = at ? readName(css, start, afterName) : '';
-    const boundary = nextRule(afterName, name);
+    const boundary = nextRule(
+      afterName,
+      at ? readName(css, start, afterName) : '',
+      groups.length > 0,
+    );
     if (!boundary) break;
-    const { kind, end } = boundary;
+    const { kind, end, name } = boundary;
     if (kind === 'open' || (kind === 'statement' && name === '@layer')) {
       const parent = groups.at(-1)?.layer ?? '';
       const names =
         name === '@layer'
           ? layerNames(css.slice(afterName, end - 1), parent)
           : [];
-      const index = documentParts.length;
-      // These wrappers affect style rules, but registrations are global.
-      const transparent =
-        name === '@scope' ||
-        name === '@container' ||
-        name === '@starting-style';
+      const index = layerParts.length;
+      const opening = css.slice(cursor, end);
       if (kind === 'open') {
+        // Anonymous layers introduce their own private namespace.
+        const layer =
+          name === '@layer'
+            ? (names.at(-1) ?? parent + '\0\0' + index)
+            : parent;
+        const transparent =
+          name === '@scope' ||
+          name === '@container' ||
+          name === '@starting-style';
         groups.push({
-          // Anonymous layers introduce their own private namespace.
-          layer:
-            name === '@layer'
-              ? (names.at(-1) ?? parent + '\0\0' + index)
-              : parent,
+          layer,
           names,
-          documentIndex: index,
-          transparent,
-          offset,
+          unlayeredIndex: unlayeredParts.length,
+          layerIndex: index,
+          transparentStart: transparent ? cursor : undefined,
         });
+        if (!layer) unlayeredParts.push(opening);
       } else {
         candidates.push({ start: index, end: index, names });
       }
-      documentParts.push(transparent ? '' : css.slice(cursor, end));
+      layerParts.push(opening);
     } else if (kind === 'close') {
       closeGroup(end);
     } else if (
@@ -178,7 +206,13 @@ function splitRules(css: string, last: number) {
       (name === '@font-face' || name === '@property')
     ) {
       if (cursor > offset) shadowCss += css.slice(offset, cursor);
-      documentParts.push(css.slice(cursor, end));
+      const rule = css.slice(cursor, end);
+      if (groups.at(-1)?.layer) {
+        lastLayerRule = layerParts.length;
+        layerParts.push(rule);
+      } else {
+        unlayeredParts.push(rule);
+      }
       offset = end;
     }
     cursor = end;
@@ -198,16 +232,17 @@ function splitRules(css: string, last: number) {
     ) {
       lastKept = end;
     } else {
-      documentParts[start] = documentParts[end] = '';
+      layerParts[start] = layerParts[end] = '';
     }
   }
 
   shadowCss += css.slice(offset);
-  const documentCss = trimCss(documentParts.join(''));
-  // One anonymous layer preserves the order between named layers without
-  // establishing an order for identically named layers on the host page.
+  // Isolate layer names from the page without lowering the priority of
+  // unrelated, unlayered registrations.
+  let layers = layerParts.join('');
+  if (isolateLayers) layers = `@layer{${trimCss(layers)}}`;
   return {
-    documentCss: lastUse.size ? `@layer{${documentCss}}` : documentCss,
+    documentCss: trimCss(layers + unlayeredParts.join('')),
     shadowCss: trimCss(shadowCss),
   };
 }
@@ -221,6 +256,7 @@ function readName(css: string, start: number, end: number): string {
 
 interface RuleBoundary {
   kind: 'open' | 'close' | 'statement' | 'block';
+  name: string;
   end: number;
 }
 
@@ -244,6 +280,7 @@ function createRuleScanner(css: string) {
   return function nextRule(
     start: number,
     name: string,
+    inGroup: boolean,
   ): RuleBoundary | undefined {
     let marker = name ? atRuleMarker : blockMarker;
     marker.lastIndex = start;
@@ -300,8 +337,9 @@ function createRuleScanner(css: string) {
           closers.push(41);
           break;
         case 123: // {
-          if (name && !closers.length) {
-            if (GROUP_RULES.has(name)) return { kind: 'open', end: i + 1 };
+          if (marker === atRuleMarker && !closers.length) {
+            if (GROUP_RULES.has(name))
+              return { kind: 'open', name, end: i + 1 };
             marker = blockMarker;
             marker.lastIndex = i + 1;
           }
@@ -313,15 +351,20 @@ function createRuleScanner(css: string) {
         case 41: // )
         case 93: // ]
         case 125: // }
-          if (!closers.length && code === 125)
-            return { kind: 'close', end: i + 1 };
+          if (!closers.length && code === 125) {
+            if (inGroup) return { kind: 'close', name, end: i + 1 };
+            // At the top level a stray brace invalidates the current rule.
+            // Consume its block or terminating semicolon before resuming.
+            name = '';
+            break;
+          }
           if (closers[closers.length - 1] !== code) break;
           closers.pop();
           if (code === 125 && !closers.length)
-            return { kind: 'block', end: i + 1 };
+            return { kind: 'block', name, end: i + 1 };
           break;
         case 59: // ;
-          if (!closers.length) return { kind: 'statement', end: i + 1 };
+          if (!closers.length) return { kind: 'statement', name, end: i + 1 };
       }
     }
   };
