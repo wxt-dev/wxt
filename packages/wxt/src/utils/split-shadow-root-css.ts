@@ -1,14 +1,12 @@
 /** @module wxt/utils/split-shadow-root-css */
 import {
-  cmpStr,
   consumeEscaped,
   consumeName,
   findWhiteSpaceEnd,
   findWhiteSpaceStart,
-  Ident,
+  isIdentifierStart,
   isName,
   isNewline,
-  tokenize,
 } from 'css-tree/tokenizer';
 import { ident } from 'css-tree/utils';
 
@@ -50,18 +48,42 @@ interface Group {
   transparentStart?: number;
 }
 
-// Layer names are case-sensitive. Keep nested layers distinct from names
-// containing escaped dots. A NUL cannot occur in a CSS identifier.
+// Layer names only need identifiers and separators. Read them directly so
+// content scripts can omit CSS-tree's general-purpose tokenizer.
 function layerNames(prelude: string, parent: string): string[] {
   const names: string[] = [];
   let path = parent;
-  tokenize(prelude, (type, start, end) => {
-    if (prelude[start] === ',') path = parent;
-    else if (type === Ident) {
-      path += '\0' + ident.decode(prelude.slice(start, end));
+  let i = 0;
+  while (i < prelude.length) {
+    i = findWhiteSpaceEnd(prelude, i);
+    if (i === prelude.length) break;
+    if (prelude.startsWith('/*', i)) {
+      const end = prelude.indexOf('*/', i + 2);
+      if (end < 0) break;
+      i = end + 2;
+    } else if (prelude[i] === ',') {
+      path = parent;
+      i++;
+    } else if (prelude[i] === '.') {
+      i++;
+    } else if (
+      // CSS-tree expects zero for lookahead past the end of the input.
+      isIdentifierStart(
+        prelude.charCodeAt(i),
+        prelude.charCodeAt(i + 1) || 0,
+        prelude.charCodeAt(i + 2) || 0,
+      )
+    ) {
+      const end = consumeName(prelude, i);
+      // A function token cannot establish layer order.
+      if (prelude[end] === '(') break;
+      // NUL cannot occur in a CSS identifier. It keeps nested paths
+      // distinct from case-sensitive names containing escaped dots.
+      path += '\0' + ident.decode(prelude.slice(i, end));
       names.push(path);
-    }
-  });
+      i = end;
+    } else break;
+  }
   return names;
 }
 
@@ -248,8 +270,6 @@ function splitRules(css: string, last: number) {
 }
 
 function readName(css: string, start: number, end: number): string {
-  if (cmpStr(css, start, end, '@property')) return '@property';
-  if (cmpStr(css, start, end, '@font-face')) return '@font-face';
   const name = css.slice(start, end);
   return (name.includes('\\') ? ident.decode(name) : name).toLowerCase();
 }
