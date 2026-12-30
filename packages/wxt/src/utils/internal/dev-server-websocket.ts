@@ -73,7 +73,7 @@ export function getDevServerWebSocket(): WxtWebSocket {
 export interface ReloadContentScriptPayload {
   registration?: 'manifest' | 'runtime';
   contentScript: {
-    matches: string[];
+    matches?: string[];
     js?: string[];
     css?: string[];
   };

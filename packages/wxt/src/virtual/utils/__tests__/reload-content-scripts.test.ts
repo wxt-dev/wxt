@@ -12,7 +12,7 @@ const mockBrowser = vi.hoisted(() => ({
 
 vi.mock('wxt/browser', () => ({ browser: mockBrowser }));
 
-const { reloadManifestContentScriptMv3 } =
+const { reloadManifestContentScriptMv3, reloadRuntimeContentScriptMv3 } =
   await import('../reload-content-scripts');
 
 const tick = () => new Promise((resolve) => setTimeout(resolve));
@@ -153,5 +153,68 @@ describe('reloadManifestContentScriptMv3', () => {
       fake.registered.get('wxt:content-scripts/content.js')?.matches,
     ).toEqual(['https://b.example/*']);
     expect(fake.reloadedTabs).toEqual([2]);
+  });
+});
+
+describe('reloadRuntimeContentScriptMv3', () => {
+  let fake: ReturnType<typeof installFakeBrowser>;
+
+  beforeEach(() => {
+    fake = installFakeBrowser();
+  });
+
+  it('reloads tabs matching the registered script when the payload omits matches', async () => {
+    fake.registered.set('dynamic-script', {
+      id: 'dynamic-script',
+      js: ['content-scripts/content.js'],
+      matches: ['https://b.example/*'],
+    });
+
+    await reloadRuntimeContentScriptMv3({
+      js: ['content-scripts/content.js'],
+      css: [],
+    });
+
+    expect(fake.reloadedTabs).toEqual([2]);
+  });
+
+  it('reloads tabs across all matching registered scripts without duplicates', async () => {
+    fake.registered.set('dynamic-a', {
+      id: 'dynamic-a',
+      js: ['content-scripts/content.js'],
+      matches: ['https://a.example/*'],
+    });
+    fake.registered.set('dynamic-b', {
+      id: 'dynamic-b',
+      js: ['content-scripts/content.js'],
+      matches: ['https://a.example/*', 'https://b.example/*'],
+    });
+
+    await reloadRuntimeContentScriptMv3({
+      js: ['content-scripts/content.js'],
+    });
+
+    expect(fake.reloadedTabs).toEqual([1, 2]);
+  });
+
+  it('does not throw when neither the registered script nor the payload defines matches', async () => {
+    fake.registered.set('dynamic-no-matches', {
+      id: 'dynamic-no-matches',
+      js: ['content-scripts/content.js'],
+    });
+
+    await reloadRuntimeContentScriptMv3({
+      js: ['content-scripts/content.js'],
+    });
+
+    expect(fake.reloadedTabs).toEqual([]);
+  });
+
+  it('does nothing when no registered script matches', async () => {
+    await reloadRuntimeContentScriptMv3({
+      js: ['content-scripts/unregistered.js'],
+    });
+
+    expect(fake.reloadedTabs).toEqual([]);
   });
 });

@@ -103,12 +103,21 @@ export async function reloadRuntimeContentScriptMv3(
   }
 
   await browser.scripting.updateContentScripts(matches);
-  await reloadTabsForContentScript(contentScript);
+  const registeredMatches = [
+    ...new Set(matches.flatMap((cs) => cs.matches ?? [])),
+  ];
+  await reloadTabsForContentScript({
+    ...contentScript,
+    matches:
+      registeredMatches.length > 0
+        ? registeredMatches
+        : (contentScript.matches ?? []),
+  });
 }
 
 async function reloadTabsForContentScript(contentScript: ContentScript) {
   const allTabs = await browser.tabs.query({});
-  const matchPatterns = contentScript.matches.map(
+  const matchPatterns = (contentScript.matches ?? []).map(
     (match) => new MatchPattern(match),
   );
   const matchingTabs = allTabs.filter((tab) => {
