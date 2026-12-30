@@ -1,5 +1,31 @@
 // Custom TS definitions for non-TS packages
 
+// @types/css-tree only declares the root entry point. The low-level
+// tokenizer helpers below are available only through the subpath.
+declare module 'css-tree/tokenizer' {
+  import type { TokenizeHandler, tokenTypes } from 'css-tree';
+
+  export const tokenize: TokenizeHandler;
+  export const Ident: typeof tokenTypes.Ident;
+
+  export function findWhiteSpaceStart(css: string, offset: number): number;
+  export function findWhiteSpaceEnd(css: string, offset: number): number;
+  export function consumeName(css: string, offset: number): number;
+  export function consumeEscaped(css: string, offset: number): number;
+  export function isName(code: number): boolean;
+  export function isNewline(code: number): boolean;
+  export function cmpStr(
+    css: string,
+    start: number,
+    end: number,
+    value: string,
+  ): boolean;
+}
+
+declare module 'css-tree/utils' {
+  export { ident } from 'css-tree';
+}
+
 declare module 'web-ext' {
   export interface WebExtRunInstance {
     reloadAllExtensions(): Promise<void>;

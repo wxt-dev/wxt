@@ -142,6 +142,7 @@
     "cac": "^6.7.14 || ^7.0.0",
     "chokidar": "^6.0.0",
     "consola": "^3.4.2",
+    "css-tree": "^3.2.1",
     "defu": "^6.1.4",
     "exsolve": "^1.0.8",
     "giget": "^1.2.3 || ^2.0.0 || ^3.0.0",
@@ -161,6 +162,7 @@
   "devDependencies": {
     "@aklinker1/buildc": "catalog:",
     "@types/bun": "catalog:",
+    "@types/css-tree": "^3.2.0",
     "@types/node": "catalog:",
     "@types/normalize-path": "^3.0.2",
     "@types/picomatch": "^4.0.2",

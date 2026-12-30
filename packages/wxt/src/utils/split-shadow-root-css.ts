@@ -1,28 +1,328 @@
 /** @module wxt/utils/split-shadow-root-css */
+import {
+  cmpStr,
+  consumeEscaped,
+  consumeName,
+  findWhiteSpaceEnd,
+  findWhiteSpaceStart,
+  Ident,
+  isName,
+  isNewline,
+  tokenize,
+} from 'css-tree/tokenizer';
+import { ident } from 'css-tree/utils';
 
-const AT_RULE_BLOCKS = /(\s*@(property|font-face)[\s\S]*?{[\s\S]*?})/gm;
+const GROUP_RULES = new Set([
+  '@media',
+  '@supports',
+  '@layer',
+  '@container',
+  '@scope',
+  '@starting-style',
+  '@document',
+  '@-moz-document',
+]);
+
+// Stylesheet text is already decoded. String.trim() also strips valid
+// identifier characters such as U+FEFF and non-breaking spaces.
+function trimCss(css: string): string {
+  return css.slice(
+    findWhiteSpaceEnd(css, 0),
+    findWhiteSpaceStart(css, css.length - 1),
+  );
+}
+
+// Check just the first letter since any part of the name can be escaped.
+// This bounds the scan even if the last match is inside a comment or string.
+function lastCandidate(css: string): number {
+  let last = -1;
+  for (let i = css.indexOf('@'); i >= 0; i = css.indexOf('@', i + 1)) {
+    if ('pPfF\\'.includes(css[i + 1])) last = i;
+  }
+  return last;
+}
+
+interface Group {
+  layer: string;
+  names: string[];
+  documentIndex: number;
+  transparent: boolean;
+  offset: number;
+}
+
+// Layer names are case-sensitive. Keep nested layers distinct from names
+// containing escaped dots. A NUL cannot occur in a CSS identifier.
+function layerNames(prelude: string, parent: string): string[] {
+  const names: string[] = [];
+  let path = parent;
+  tokenize(prelude, (type, start, end) => {
+    if (prelude[start] === ',') path = parent;
+    else if (type === Ident) {
+      path += '\0' + ident.decode(prelude.slice(start, end));
+      names.push(path);
+    }
+  });
+  return names;
+}
 
 /**
  * Given a CSS string that will be loaded into a shadow root, split it into two
  * parts:
  *
- * - `documentCss`: CSS that needs to be applied to the document (like
- *   `@property`)
+ * - `documentCss`: `@property` and `@font-face` rules with their conditions.
+ *   Named layers share an anonymous parent to isolate them from page layers.
  * - `shadowCss`: CSS that needs to be applied to the shadow root
- *
- * @param css
  */
 export function splitShadowRootCss(css: string): {
   documentCss: string;
   shadowCss: string;
 } {
-  const documentCss = Array.from(css.matchAll(AT_RULE_BLOCKS), (m) => m[0])
-    .join('')
-    .trim();
-  const shadowCss = css.replace(AT_RULE_BLOCKS, '').trim();
+  const last = lastCandidate(css);
+  if (last === -1) return { documentCss: '', shadowCss: trimCss(css) };
+  return splitRules(css, last);
+}
 
+function splitRules(css: string, last: number) {
+  const documentParts: string[] = [];
+  let shadowCss = '';
+
+  const groups: Group[] = [];
+  const lastUse = new Map<string, number>();
+  const candidates: { start: number; end: number; names: string[] }[] = [];
+  let offset = 0;
+
+  function closeGroup(end?: number) {
+    const group = groups.pop();
+    if (!group) return;
+    const { documentIndex: start, names } = group;
+    if (offset === group.offset) {
+      // Empty layers can still establish the order of later document rules.
+      candidates.push({ start, end: documentParts.length, names });
+    } else {
+      for (const name of names)
+        lastUse.set(name, Math.max(lastUse.get(name) ?? -1, start));
+    }
+    const closing =
+      end == null ? '}' : css.slice(findWhiteSpaceStart(css, end - 2), end);
+    documentParts.push(group.transparent ? '' : closing);
+  }
+
+  // Only grouping rules can contain document rules. Walk other blocks
+  // without tokenizing every value or selector.
+  const nextRule = createRuleScanner(css);
+  let cursor = 0;
+  // Finish open groups to preserve trailing whitespace and closing braces.
+  while (cursor < css.length && (cursor <= last || groups.length > 0)) {
+    let start = findWhiteSpaceEnd(css, cursor);
+    if (css.startsWith('/*', start)) {
+      const end = css.indexOf('*/', start + 2);
+      if (end < 0) break;
+      cursor = end + 2;
+      continue;
+    }
+    // Browsers disagree on stray semicolons inside groups. Keep them and
+    // any intervening comments with the rule they affect.
+    while (groups.length && css[start] === ';') {
+      start = findWhiteSpaceEnd(css, start + 1);
+      while (css.startsWith('/*', start)) {
+        const end = css.indexOf('*/', start + 2);
+        start = end < 0 ? css.length : findWhiteSpaceEnd(css, end + 2);
+      }
+    }
+    if (start >= css.length) break;
+    if (
+      !groups.length &&
+      (css.startsWith('<!--', start) || css.startsWith('-->', start))
+    ) {
+      cursor = start + (css[start] === '<' ? 4 : 3);
+      continue;
+    }
+    const at = css[start] === '@';
+    const afterName = at ? consumeName(css, start + 1) : start;
+    const name = at ? readName(css, start, afterName) : '';
+    const boundary = nextRule(afterName, name);
+    if (!boundary) break;
+    const { kind, end } = boundary;
+    if (kind === 'open' || (kind === 'statement' && name === '@layer')) {
+      const parent = groups.at(-1)?.layer ?? '';
+      const names =
+        name === '@layer'
+          ? layerNames(css.slice(afterName, end - 1), parent)
+          : [];
+      const index = documentParts.length;
+      // These wrappers affect style rules, but registrations are global.
+      const transparent =
+        name === '@scope' ||
+        name === '@container' ||
+        name === '@starting-style';
+      if (kind === 'open') {
+        groups.push({
+          // Anonymous layers introduce their own private namespace.
+          layer:
+            name === '@layer'
+              ? (names.at(-1) ?? parent + '\0\0' + index)
+              : parent,
+          names,
+          documentIndex: index,
+          transparent,
+          offset,
+        });
+      } else {
+        candidates.push({ start: index, end: index, names });
+      }
+      documentParts.push(transparent ? '' : css.slice(cursor, end));
+    } else if (kind === 'close') {
+      closeGroup(end);
+    } else if (
+      kind === 'block' &&
+      (name === '@font-face' || name === '@property')
+    ) {
+      if (cursor > offset) shadowCss += css.slice(offset, cursor);
+      documentParts.push(css.slice(cursor, end));
+      offset = end;
+    }
+    cursor = end;
+  }
+
+  // At EOF only close the groups around complete registrations. An unfinished
+  // registration itself stays in the untouched remainder of the shadow CSS.
+  while (groups.length) closeGroup();
+
+  // Children close before their parents. Keep a group if it establishes
+  // the order of a later layer or wraps a retained order declaration.
+  let lastKept = -1;
+  for (const { start, end, names } of candidates) {
+    if (
+      start <= lastKept ||
+      names.some((name) => (lastUse.get(name) ?? -1) > start)
+    ) {
+      lastKept = end;
+    } else {
+      documentParts[start] = documentParts[end] = '';
+    }
+  }
+
+  shadowCss += css.slice(offset);
+  const documentCss = trimCss(documentParts.join(''));
+  // One anonymous layer preserves the order between named layers without
+  // establishing an order for identically named layers on the host page.
   return {
-    documentCss: documentCss,
-    shadowCss: shadowCss,
+    documentCss: lastUse.size ? `@layer{${documentCss}}` : documentCss,
+    shadowCss: trimCss(shadowCss),
+  };
+}
+
+function readName(css: string, start: number, end: number): string {
+  if (cmpStr(css, start, end, '@property')) return '@property';
+  if (cmpStr(css, start, end, '@font-face')) return '@font-face';
+  const name = css.slice(start, end);
+  return (name.includes('\\') ? ident.decode(name) : name).toLowerCase();
+}
+
+interface RuleBoundary {
+  kind: 'open' | 'close' | 'statement' | 'block';
+  end: number;
+}
+
+function createRuleScanner(css: string) {
+  // In an unquoted URL only an unescaped ")" ends the token. A literal
+  // brace or "/*" inside it must not change the surrounding block.
+  function urlEnd(open: number) {
+    let i = findWhiteSpaceEnd(css, open + 1);
+    if (css[i] === '"' || css[i] === "'") return;
+    while (i < css.length && css[i] !== ')') {
+      i = css[i] === '\\' ? consumeEscaped(css, i) : i + 1;
+    }
+    return i;
+  }
+
+  // Jump to the next character that can affect a boundary. Only an at-rule
+  // prelude needs to stop at semicolons. U, u and escapes can start a URL.
+  const atRuleMarker = /[{}()[\]"'\\;/uU]/g;
+  const blockMarker = /[{}()[\]"'\\/uU]/g;
+  const closers: number[] = [];
+  return function nextRule(
+    start: number,
+    name: string,
+  ): RuleBoundary | undefined {
+    let marker = name ? atRuleMarker : blockMarker;
+    marker.lastIndex = start;
+    while (marker.test(css)) {
+      let i = marker.lastIndex - 1;
+      const code = css.charCodeAt(i);
+      switch (code) {
+        case 47: // /
+          if (css.charCodeAt(i + 1) === 42) {
+            i = css.indexOf('*/', i + 2);
+            if (i < 0) return;
+            marker.lastIndex = i + 2;
+          }
+          break;
+        case 85: // U
+        case 117: // u
+        case 92: {
+          // Backslash
+          // Consume the whole name so that escaped spellings such as
+          // u\72l(...) work, but custom-url(...) stays a normal function.
+          const prev = css[i - 1];
+          if (isName(css.charCodeAt(i - 1)) || prev === '#' || prev === '@') {
+            if (code === 92) marker.lastIndex = consumeEscaped(css, i);
+            break;
+          }
+          const end = consumeName(css, i);
+          if (end === i) break;
+          if (css[end] === '(' && readName(css, i, end) === 'url') {
+            const close = urlEnd(end);
+            if (close != null) {
+              marker.lastIndex = close + 1;
+              break;
+            }
+          }
+          marker.lastIndex = end;
+          break;
+        }
+        case 34: // double or single quote
+        case 39: {
+          while (css.charCodeAt(++i) !== code) {
+            if (i >= css.length) return;
+            if (css.charCodeAt(i) === 92) {
+              if (css[i + 1] === '\r' && css[i + 2] === '\n') i += 2;
+              else i = consumeEscaped(css, i) - 1;
+            } else if (isNewline(css.charCodeAt(i))) {
+              // An unescaped newline terminates a bad string.
+              break;
+            }
+          }
+          marker.lastIndex = i + 1;
+          break;
+        }
+        case 40: // (
+          closers.push(41);
+          break;
+        case 123: // {
+          if (name && !closers.length) {
+            if (GROUP_RULES.has(name)) return { kind: 'open', end: i + 1 };
+            marker = blockMarker;
+            marker.lastIndex = i + 1;
+          }
+          closers.push(125);
+          break;
+        case 91: // [
+          closers.push(93);
+          break;
+        case 41: // )
+        case 93: // ]
+        case 125: // }
+          if (!closers.length && code === 125)
+            return { kind: 'close', end: i + 1 };
+          if (closers[closers.length - 1] !== code) break;
+          closers.pop();
+          if (code === 125 && !closers.length)
+            return { kind: 'block', end: i + 1 };
+          break;
+        case 59: // ;
+          if (!closers.length) return { kind: 'statement', end: i + 1 };
+      }
+    }
   };
 }

@@ -38,7 +38,7 @@ export async function createShadowRootUi<TMounted>(
   }
 
   // Some rules must be applied outside the shadow root, so split the CSS apart
-  const { shadowCss, documentCss } = splitShadowRootCss(css.join('\n').trim());
+  const { shadowCss, documentCss } = splitShadowRootCss(css.join('\n'));
 
   const {
     isolatedElement: uiContainer,
