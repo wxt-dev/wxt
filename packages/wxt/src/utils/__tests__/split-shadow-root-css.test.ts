@@ -324,6 +324,46 @@ describe('Shadow Root Utils', () => {
       });
     });
 
+    it('should keep unlayered properties at their original priority when adding a layered font', () => {
+      const layer = `@layer base{${font}}`;
+      for (const css of [property + layer, layer + property]) {
+        expect(splitShadowRootCss(css)).toEqual({
+          shadowCss: '@layer base{}',
+          documentCss: `@layer{${layer}}${property}`,
+        });
+      }
+    });
+
+    it('should preserve conditions on both layered and unlayered registrations', () => {
+      const conditional = (rules: string) =>
+        `@media print{@supports (display:grid){${rules}}}`;
+      const layer = `@layer base{${font}}`;
+      const css = conditional(property + layer + '.local{}');
+      expect(splitShadowRootCss(css)).toEqual({
+        shadowCss: conditional('@layer base{}.local{}'),
+        documentCss: `@layer{${conditional(layer)}}${conditional(property)}`,
+      });
+    });
+
+    it('should reuse an existing anonymous parent for nested layer names', () => {
+      const css = `@layer{@layer base{${font}}}${property}`;
+      expect(splitShadowRootCss(css)).toEqual({
+        shadowCss: '@layer{@layer base{}}',
+        documentCss: css,
+      });
+    });
+
+    it('should isolate reopened layers together across unlayered registrations', () => {
+      const order = '@layer base,theme;';
+      const theme = `@layer theme{${property}}`;
+      const base = `@layer base{${font}}`;
+      const css = order + theme + property + base + font + theme;
+      expect(splitShadowRootCss(css)).toEqual({
+        shadowCss: order + '@layer theme{}@layer base{}@layer theme{}',
+        documentCss: `@layer{${order}${theme}${base}${theme}}${property}${font}`,
+      });
+    });
+
     // The red registration wins when z is declared before a. Keep both
     // registrations in one anonymous layer so the page's own a/z order is safe.
     it.each([
@@ -383,6 +423,53 @@ describe('Shadow Root Utils', () => {
         documentCss: property,
       });
     });
+
+    it.each(['.a{color:red}}', '}}/* comment */', '@unknown }'])(
+      'should keep the ignored block after %s with the unmatched brace',
+      (prefix) => {
+        const css = prefix + font + '.b{color:green}';
+        expect(splitShadowRootCss(css + property)).toEqual({
+          shadowCss: css,
+          documentCss: property,
+        });
+      },
+    );
+
+    it('should resume after an invalid at-rule ending in a semicolon', () => {
+      expect(splitShadowRootCss(`@unknown };${font}`)).toEqual({
+        shadowCss: '@unknown };',
+        documentCss: font,
+      });
+    });
+
+    it('should ignore a group with an unmatched brace in its prelude', () => {
+      const invalid = `@layer base }@media all{${font}}`;
+      expect(splitShadowRootCss(invalid + property)).toEqual({
+        shadowCss: invalid,
+        documentCss: property,
+      });
+    });
+
+    it.each(['@scope (.a)', '@container (width>1px)', '@starting-style'])(
+      'should preserve the context of a stray semicolon inside %s',
+      (group) => {
+        const css = `${group}{.a{};${font}.b{color:green}}`;
+        expect(splitShadowRootCss(css)).toEqual({
+          shadowCss: `${group}{.a{}.b{color:green}}`,
+          documentCss: `${group}{;${font}}`,
+        });
+      },
+    );
+
+    it.each([
+      `@scope (.a){@media all{; /* separator */ ${font}}}`,
+      `@media all{;@scope (.a){${font}}}`,
+    ])(
+      'should retain nested wrappers around a stray semicolon in %s',
+      (css) => {
+        expect(splitShadowRootCss(css).documentCss).toBe(css);
+      },
+    );
 
     it.each([';', '; /* separator */ '])(
       'should keep %s with its rule inside a media query',

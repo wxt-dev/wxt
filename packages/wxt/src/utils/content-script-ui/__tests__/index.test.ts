@@ -126,6 +126,33 @@ describe('Content Script UIs', () => {
         expect(ui.shadow.querySelector('app')).not.toBeNull();
       });
 
+      it.each([true, false])(
+        'should strip a leading BOM from raw CSS before splitting it (inheritStyles: %s)',
+        async (inheritStyles) => {
+          const font = '@font-face{font-family:Example;src:local(Example)}';
+          const local = '.a{}\uFEFF.b{}';
+          const ui = await createShadowRootUi(ctx, {
+            position: 'inline',
+            name: 'test-component',
+            css: '\uFEFF' + font + local,
+            inheritStyles,
+            onMount: appendTestApp,
+          });
+          ui.mount();
+          try {
+            const style = document.head.querySelector(
+              'style[wxt-shadow-root-document-styles]',
+            );
+            expect(style?.textContent).toBe(font);
+            const shadowCss = ui.shadow.querySelector('style')?.textContent;
+            expect(shadowCss).toContain(local);
+            expect(shadowCss).not.toContain(font);
+          } finally {
+            ui.remove();
+          }
+        },
+      );
+
       it.each([
         ['open', 'open'],
         [undefined, 'open'],
