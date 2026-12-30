@@ -2,13 +2,13 @@
 import {
   consumeEscaped,
   consumeName,
+  decodeIdentifier,
   findWhiteSpaceEnd,
   findWhiteSpaceStart,
   isIdentifierStart,
   isName,
   isNewline,
-} from 'css-tree/tokenizer';
-import { ident } from 'css-tree/utils';
+} from '../internal-utils/css-tree';
 
 const GROUP_RULES = new Set([
   '@media',
@@ -79,7 +79,7 @@ function layerNames(prelude: string, parent: string): string[] {
       if (prelude[end] === '(') break;
       // NUL cannot occur in a CSS identifier. It keeps nested paths
       // distinct from case-sensitive names containing escaped dots.
-      path += '\0' + ident.decode(prelude.slice(i, end));
+      path += '\0' + decodeIdentifier(prelude.slice(i, end));
       names.push(path);
       i = end;
     } else break;
@@ -271,7 +271,7 @@ function splitRules(css: string, last: number) {
 
 function readName(css: string, start: number, end: number): string {
   const name = css.slice(start, end);
-  return (name.includes('\\') ? ident.decode(name) : name).toLowerCase();
+  return (name.includes('\\') ? decodeIdentifier(name) : name).toLowerCase();
 }
 
 interface RuleBoundary {
