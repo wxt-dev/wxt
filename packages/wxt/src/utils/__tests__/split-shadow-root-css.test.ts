@@ -374,6 +374,10 @@ describe('Shadow Root Utils', () => {
       ['@media print{@layer z,a;}', '@media print{@layer z,a;}'],
       ['@layer theme,base;', ''],
       ['@layer Z,A;', ''],
+      ['@layer z(foo);', ''],
+      ['@layer theme /*, z */;', ''],
+      ['@layer theme,/**/z;', '@layer theme,/**/z;'],
+      [String.raw`@layer theme\,z;`, ''],
       [String.raw`@layer \7a ,a;`, String.raw`@layer \7a ,a;`],
     ])('should preserve relevant layer order from %s', (prefix, order) => {
       const first = `@layer a{${property}}`;
@@ -413,6 +417,21 @@ describe('Shadow Root Utils', () => {
       expect(splitShadowRootCss(unrelated + order + target)).toEqual({
         shadowCss: unrelated + order + '@layer base{@layer a{}@layer z{}}',
         documentCss: `@layer{${order}${target}}`,
+      });
+    });
+
+    it.each([
+      [String.raw`one\,two`, String.raw`one\2c two`],
+      [String.raw`one\.two`, String.raw`one\2e two`],
+      [String.raw`\31 st`, String.raw`\000031st`],
+      [String.raw`-\7a`, '-z'],
+    ])('should match equivalent layer names %s and %s', (first, second) => {
+      const order = `@layer other, /* . , */ ${first};`;
+      const layer = `@layer ${second}`;
+      const css = `@layer base{${order}${layer}{${font}}}`;
+      expect(splitShadowRootCss(css)).toEqual({
+        shadowCss: `@layer base{${order}${layer}{}}`,
+        documentCss: `@layer{${css}}`,
       });
     });
 
