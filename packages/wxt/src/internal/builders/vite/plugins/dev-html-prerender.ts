@@ -1,7 +1,7 @@
+import { hash } from 'node:crypto';
 import { dirname, relative, resolve } from 'node:path';
 
 import { parseHTML } from 'linkedom';
-import { hash } from 'ohash';
 import type * as vite from 'vite';
 
 import { getEntrypointName } from '../../../../internal-utils/entrypoint-utils';
@@ -86,7 +86,7 @@ export function devHtmlPrerender(
         inlineScripts.forEach((script) => {
           // Save the text content for later
           const textContent = script.textContent ?? '';
-          const key = hash(textContent);
+          const key = hash('sha256', textContent, 'base64url');
           inlineScriptContents[key] = textContent;
 
           // Replace unsafe inline script
