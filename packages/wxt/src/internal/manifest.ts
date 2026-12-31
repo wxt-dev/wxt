@@ -7,6 +7,7 @@ import defu from 'defu';
 import {
   hashContentScriptOptions,
   mapWxtOptionsToContentScript,
+  requiresDevManifestRegistration,
 } from '../internal-utils/content-script-utils';
 import { ContentSecurityPolicy } from '../internal-utils/csp-utils';
 import { getEntrypointBundlePath } from '../internal-utils/entrypoint-utils';
@@ -403,49 +404,38 @@ function addEntrypoints(
   if (contentScripts?.length) {
     const cssMap = getContentScriptsCssMap(buildOutput, contentScripts);
 
-    // Don't add content scripts to the manifest in dev mode for MV3 - they're managed and reloaded
-    // at runtime
-    if (wxt.config.command === 'serve' && wxt.config.manifestVersion === 3) {
-      contentScripts.forEach((script) => {
+    const isMv3Dev =
+      wxt.config.command === 'serve' && wxt.config.manifestVersion === 3;
+    const hashToEntrypointsMap = new Map<string, ContentScriptEntrypoint[]>();
+    for (const script of contentScripts) {
+      if (
+        script.options.registration === 'runtime' ||
+        (isMv3Dev && !requiresDevManifestRegistration(script))
+      ) {
         script.options.matches?.forEach((matchPattern) => {
           addHostPermission(manifest, matchPattern);
         });
-      });
-    } else {
-      // Manifest scripts
-      const hashToEntrypointsMap = contentScripts
-        .filter((cs) => cs.options.registration !== 'runtime')
-        .reduce((map, script) => {
-          const hash = hashContentScriptOptions(script.options);
-          if (map.has(hash)) map.get(hash)?.push(script);
-          else map.set(hash, [script]);
-          return map;
-        }, new Map<string, ContentScriptEntrypoint[]>());
-      const manifestContentScripts = Array.from(
-        hashToEntrypointsMap.values(),
-      ).map((scripts) =>
-        mapWxtOptionsToContentScript(
-          scripts[0].options,
-          scripts.map((entry) =>
-            getEntrypointBundlePath(entry, wxt.config.outDir, '.js'),
-          ),
-          getContentScriptCssFiles(scripts, cssMap),
-        ),
-      );
-      if (manifestContentScripts.length > 0) {
-        manifest.content_scripts ??= [];
-        manifest.content_scripts.push(...manifestContentScripts);
+      } else {
+        const hash = hashContentScriptOptions(script.options);
+        if (hashToEntrypointsMap.has(hash))
+          hashToEntrypointsMap.get(hash)?.push(script);
+        else hashToEntrypointsMap.set(hash, [script]);
       }
-
-      // Runtime content scripts
-      const runtimeContentScripts = contentScripts.filter(
-        (cs) => cs.options.registration === 'runtime',
-      );
-      runtimeContentScripts.forEach((script) => {
-        script.options.matches?.forEach((matchPattern) => {
-          addHostPermission(manifest, matchPattern);
-        });
-      });
+    }
+    const manifestContentScripts = Array.from(
+      hashToEntrypointsMap.values(),
+    ).map((scripts) =>
+      mapWxtOptionsToContentScript(
+        scripts[0].options,
+        scripts.map((entry) =>
+          getEntrypointBundlePath(entry, wxt.config.outDir, '.js'),
+        ),
+        getContentScriptCssFiles(scripts, cssMap),
+      ),
+    );
+    if (manifestContentScripts.length > 0) {
+      manifest.content_scripts ??= [];
+      manifest.content_scripts.push(...manifestContentScripts);
     }
 
     const contentScriptCssResources = getContentScriptCssWebAccessibleResources(

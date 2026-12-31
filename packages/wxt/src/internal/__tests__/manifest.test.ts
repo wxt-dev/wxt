@@ -2226,6 +2226,66 @@ describe('Manifest Utils', () => {
         });
       });
 
+      it('should declare matchAboutBlank scripts in the MV3 dev manifest unless registered at runtime', async () => {
+        setFakeWxt({
+          config: {
+            browser: 'chrome',
+            command: 'serve',
+            manifestVersion: 3,
+            outDir,
+          },
+          server: fakeWxtDevServer(),
+        });
+        const entrypoints = [
+          fakeContentScriptEntrypoint({
+            name: 'blank',
+            outputDir: contentScriptOutDir,
+            options: {
+              matches: ['*://blank.example/*'],
+              allFrames: true,
+              matchAboutBlank: true,
+            },
+            skipped: false,
+          }),
+          fakeContentScriptEntrypoint({
+            name: 'normal',
+            options: {
+              matches: ['*://normal.example/*'],
+              matchAboutBlank: false,
+            },
+            skipped: false,
+          }),
+          fakeContentScriptEntrypoint({
+            name: 'runtime',
+            options: {
+              matches: ['*://runtime.example/*'],
+              matchAboutBlank: true,
+              registration: 'runtime',
+            },
+            skipped: false,
+          }),
+        ];
+
+        const { manifest } = await generateManifest(entrypoints, {
+          publicAssets: [],
+          steps: [],
+        });
+
+        expect(manifest.content_scripts).toMatchObject([
+          {
+            matches: ['*://blank.example/*'],
+            all_frames: true,
+            match_about_blank: true,
+            js: ['content-scripts/blank.js'],
+          },
+        ]);
+        expect(manifest.host_permissions).toEqual([
+          '*://normal.example/*',
+          '*://runtime.example/*',
+          'http://localhost/*',
+        ]);
+      });
+
       it('should convert MV3 CSP object to MV2 CSP string with localhost for MV2', async () => {
         const entrypoints: Entrypoint[] = [];
         const buildOutput = fakeBuildOutput();

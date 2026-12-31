@@ -3,12 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fakeBackgroundEntrypoint,
   fakeBuildOutput,
+  fakeContentScriptEntrypoint,
   fakeDevServer,
   fakeOutputChunk,
   fakePopupEntrypoint,
   setFakeWxt,
 } from '../../internal-utils/testing/fake-objects';
-import { createFileReloader } from '../file-reloader';
+import { createFileReloader, reloadContentScripts } from '../file-reloader';
 import { findEntrypoints } from '../find-entrypoints';
 import { rebuild } from '../rebuild';
 
@@ -36,6 +37,8 @@ describe('createFileReloader', () => {
     vi.useFakeTimers();
     setFakeWxt({
       config: {
+        command: 'serve',
+        manifestVersion: 3,
         root: '/root',
         entrypointsDir: '/root/src/entrypoints',
         dev: {
@@ -155,6 +158,56 @@ describe('createFileReloader', () => {
     expect(server.reloadContentScript).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { before: true, after: true, registration: 'manifest', reload: true },
+    { before: false, after: true, registration: 'manifest', reload: true },
+    { before: true, after: false, registration: 'manifest', reload: true },
+    { before: false, after: false, registration: 'manifest', reload: false },
+    { before: true, after: true, registration: 'runtime', reload: false },
+  ] as const)(
+    'should reload the extension: $reload when a $registration script is edited (matchAboutBlank: $before to $after)',
+    async ({ before, after, registration, reload }) => {
+      const file = '/root/src/entrypoints/main.content.ts';
+      const entrypoint = fakeContentScriptEntrypoint({
+        inputPath: file,
+        name: 'main',
+        options: { matchAboutBlank: before, registration },
+        skipped: false,
+      });
+      const updatedEntrypoint = {
+        ...entrypoint,
+        options: { ...entrypoint.options, matchAboutBlank: after },
+      };
+      const previousStep = {
+        entrypoints: entrypoint,
+        chunks: [fakeOutputChunk({ moduleIds: [file] })],
+      };
+      const currentOutput = fakeBuildOutput({
+        publicAssets: [],
+        steps: [previousStep],
+      });
+      const updatedOutput = {
+        ...currentOutput,
+        steps: [{ ...previousStep, entrypoints: updatedEntrypoint }],
+      };
+      const server = fakeDevServer({ currentOutput });
+      vi.mocked(findEntrypoints).mockResolvedValue([updatedEntrypoint]);
+      vi.mocked(rebuild).mockResolvedValue({
+        output: updatedOutput,
+        manifest: updatedOutput.manifest,
+        warnings: [],
+      });
+
+      const reloadOnChange = createFileReloader(server);
+      const trigger = reloadOnChange('change', file);
+      await vi.advanceTimersByTimeAsync(500);
+      await trigger;
+
+      expect(server.reloadExtension).toHaveBeenCalledTimes(reload ? 1 : 0);
+      expect(server.reloadContentScript).toHaveBeenCalledTimes(reload ? 0 : 1);
+    },
+  );
+
   it('should ignore entrypoint directory changes when no new entrypoints are found', async () => {
     const backgroundFile = '/root/src/entrypoints/background.ts';
     const ignoredEntrypointDirFile = '/root/src/entrypoints/.DS_Store';
@@ -185,6 +238,30 @@ describe('createFileReloader', () => {
     await trigger;
 
     expect(rebuild).not.toHaveBeenCalled();
+    expect(server.reloadContentScript).not.toHaveBeenCalled();
+    expect(server.reloadExtension).not.toHaveBeenCalled();
+  });
+});
+
+describe('reloadContentScripts', () => {
+  it('should not register a matchAboutBlank manifest script again on MV3 dev startup', () => {
+    setFakeWxt({ config: { command: 'serve', manifestVersion: 3 } });
+    const currentOutput = fakeBuildOutput({
+      publicAssets: [],
+      steps: [
+        {
+          entrypoints: fakeContentScriptEntrypoint({
+            options: { matchAboutBlank: true },
+            skipped: false,
+          }),
+          chunks: [],
+        },
+      ],
+    });
+    const server = fakeDevServer({ currentOutput });
+
+    reloadContentScripts(currentOutput.steps, server);
+
     expect(server.reloadContentScript).not.toHaveBeenCalled();
     expect(server.reloadExtension).not.toHaveBeenCalled();
   });
