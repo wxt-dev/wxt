@@ -31,8 +31,8 @@ const inlineDeps = [
 console.log();
 consola.info('Transforming inline dependencies...');
 const res = await Rolldown.build(
-  inlineDeps.map((id): Rolldown.BuildOptions => ({
-    input: id,
+  [...inlineDeps, 'css-tree'].map((id): Rolldown.BuildOptions => ({
+    input: id === 'css-tree' ? 'src/internal-utils/css-tree.ts' : id,
     output: {
       dir: 'inline',
       entryFileNames: `${id}/index.mjs`,
@@ -106,6 +106,9 @@ export default defineConfig([
       'src/cli/index.ts',
     ],
     unbundle: true,
+    alias: {
+      '../internal-utils/css-tree': resolve('inline/css-tree/index.mjs'),
+    },
     deps: {
       neverBundle: ['wxt/browser', 'virtual:app-config'],
       alwaysBundle: inlineDeps,
@@ -115,6 +118,7 @@ export default defineConfig([
       // If tsdown bundles this file, it removes the triple-slash reference, so
       // we need to copy it into the out dir manually instead of building it.
       'src/vite-builder-env.d.ts',
+      { from: 'node_modules/css-tree/LICENSE', to: 'dist/inline/css-tree' },
     ],
     onSuccess: async () => {
       // Don't rely on importing the package.json file at runtime, hardcode the
