@@ -1,8 +1,48 @@
+import { readFile } from 'node:fs/promises';
+
+import { parseHTML } from 'linkedom';
 import { describe, expect, it } from 'vitest';
 
 import { TestProject, occupyPort } from '../utils';
 
 describe('Dev Mode', () => {
+  it('should serve inline scripts at URLs based on their content', async () => {
+    const project = new TestProject();
+    project.addFile(
+      'entrypoints/popup.html',
+      `<html><body>
+        <script>one()</script>
+        <script>two()</script>
+        <script>one()</script>
+      </body></html>`,
+    );
+
+    const server = await project.startServer({ webExt: { disabled: true } });
+    try {
+      const html = await readFile(
+        project.resolvePath('.output/chrome-mv3-dev/popup.html'),
+        'utf8',
+      );
+      const { document } = parseHTML(html);
+      const urls = Array.from(
+        document.querySelectorAll<HTMLScriptElement>(
+          'script[src*="virtual:wxt-inline-script"]',
+        ),
+        (script) => script.src,
+      );
+      expect(urls).toHaveLength(3);
+      expect(urls[0]).toBe(urls[2]);
+      expect(urls[0]).not.toBe(urls[1]);
+
+      const first = await fetch(urls[0]);
+      const second = await fetch(urls[1]);
+      await expect(first.text()).resolves.toContain('one()');
+      await expect(second.text()).resolves.toContain('two()');
+    } finally {
+      await server.stop();
+    }
+  });
+
   it('should not change ports when restarting the server', async () => {
     const project = new TestProject();
     project.addFile(

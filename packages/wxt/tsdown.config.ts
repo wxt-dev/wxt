@@ -24,7 +24,6 @@ const inlineDeps = [
   'is-wsl',
   'get-port-please',
   'normalize-path',
-  'ohash',
   'scule',
 ];
 
