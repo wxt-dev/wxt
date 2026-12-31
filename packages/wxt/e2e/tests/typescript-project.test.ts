@@ -85,8 +85,16 @@ describe('TypeScript Project', () => {
     await project.prepare();
 
     const output = await project.serializeFile('.wxt/types/paths.d.ts');
-    expect(output).toContain('| "/plain.css"');
+    // Unlisted CSS is built to `assets/`, so its public path is there too.
+    expect(output).toContain('| "/assets/plain.css"');
+    expect(output).not.toContain('| "/plain.css"');
     expect(output).toContain('| "/content-scripts/overlay.css"');
+
+    await project.build();
+
+    expect(
+      await project.pathExists('.output/chrome-mv3/assets/plain.css'),
+    ).toBe(true);
   });
 
   it('should support string and template-literal entries in prepare:publicPaths', async () => {

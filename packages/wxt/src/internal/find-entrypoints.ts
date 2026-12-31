@@ -85,6 +85,15 @@ export async function findEntrypoints(): Promise<Entrypoint[]> {
             outputDir: resolve(wxt.config.outDir, CONTENT_SCRIPT_OUT_DIR),
             options,
           };
+        case 'unlisted-style':
+          // The build writes unlisted CSS to `assets/`. Keep the paths in
+          // `browser.runtime.getURL` types pointing at the real file.
+          return {
+            ...info,
+            type,
+            outputDir: resolve(wxt.config.outDir, UNLISTED_STYLE_OUT_DIR),
+            options,
+          };
         default:
           return {
             ...info,
@@ -401,3 +410,4 @@ function isEntrypointSkipped(entry: Omit<Entrypoint, 'skipped'>): boolean {
 }
 
 const CONTENT_SCRIPT_OUT_DIR = 'content-scripts';
+const UNLISTED_STYLE_OUT_DIR = 'assets';

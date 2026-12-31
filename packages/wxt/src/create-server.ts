@@ -143,7 +143,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
   const buildAndOpenBrowser = async () => {
     try {
       // Build after starting the dev server so it can be used to transform HTML files
-      server.currentOutput = await internalBuild();
+      server.currentOutput = (await internalBuild()).output;
     } catch (err) {
       if (!isBabelSyntaxError(err)) {
         throw err;

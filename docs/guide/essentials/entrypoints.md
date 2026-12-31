@@ -576,8 +576,8 @@ In Chrome, side panels use the `side_panel` API, while Firefox uses the `sidebar
 
 <EntrypointPatterns
   :patterns="[
-    ['{name}.(css|scss|sass|less|styl|stylus)', '{name}.css'],
-    ['{name}/index.(css|scss|sass|less|styl|stylus)', '{name}.css'],
+    ['{name}.(css|scss|sass|less|styl|stylus)', 'assets/{name}.css'],
+    ['{name}/index.(css|scss|sass|less|styl|stylus)', 'assets/{name}.css'],
     ['content.(css|scss|sass|less|styl|stylus)', 'content-scripts/content.css'],
     ['content/index.(css|scss|sass|less|styl|stylus)', 'content-scripts/content.css'],
     ['{name}.content.(css|scss|sass|less|styl|stylus)', 'content-scripts/{name}.css'],

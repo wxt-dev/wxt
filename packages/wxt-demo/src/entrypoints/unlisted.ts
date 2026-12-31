@@ -1,3 +1,3 @@
 export default defineUnlistedScript(() => {
-  console.log('Injected');
+  console.log('[WXT]: Injected');
 });

@@ -19,5 +19,6 @@ import type { BuildOutput, InlineConfig } from './types';
 export async function build(config?: InlineConfig): Promise<BuildOutput> {
   await registerWxt('build', config);
 
-  return await internalBuild();
+  const { output } = await internalBuild();
+  return output;
 }
