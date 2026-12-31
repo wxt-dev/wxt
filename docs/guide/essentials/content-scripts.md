@@ -83,7 +83,7 @@ To create a standalone content script that only includes a CSS file:
        'build:manifestGenerated': (wxt, manifest) => {
          manifest.content_scripts ??= [];
          manifest.content_scripts.push({
-           // Build extension once to see where your CSS get's written to
+           // Build extension once to see where your CSS gets written to
            css: ['content-scripts/example.css'],
            matches: ['*://*/*'],
          });
@@ -230,7 +230,7 @@ export default defineContentScript({
 
 ```tsx [Solid]
 // entrypoints/example-ui.content/index.ts
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -247,6 +247,40 @@ export default defineContentScript({
       onRemove: (unmount) => {
         // Unmount the app when the UI is removed
         unmount();
+      },
+    });
+
+    // Call mount to add the UI to the DOM
+    ui.mount();
+  },
+});
+```
+
+```ts [Angular]
+// entrypoints/example-ui.content/index.ts
+import { createApplication } from '@angular/platform-browser';
+
+import { App } from './app';
+
+export default defineContentScript({
+  matches: ['<all_urls>'],
+
+  async main(ctx) {
+    // Create the Angular application once
+    const app = await createApplication();
+
+    const ui = createIntegratedUi(ctx, {
+      position: 'inline',
+      anchor: 'body',
+      onMount: (container) => {
+        // Bootstrap your root component inside the UI container
+        const host = document.createElement('app-root');
+        container.append(host);
+        return app.bootstrap(App, host);
+      },
+      onRemove: (componentRef) => {
+        // Destroy the component when the UI is removed
+        componentRef?.destroy();
       },
     });
 
@@ -359,12 +393,8 @@ export default defineContentScript({
       position: 'inline',
       anchor: 'body',
       onMount: (container) => {
-        // Container is a body, and React warns when creating a root on the body, so create a wrapper div
-        const app = document.createElement('div');
-        container.append(app);
-
         // Create a root on the UI container and render a component
-        const root = ReactDOM.createRoot(app);
+        const root = ReactDOM.createRoot(container);
         root.render(<App />);
         return root;
       },
@@ -417,7 +447,7 @@ export default defineContentScript({
 ```tsx [Solid]
 // 1. Import the style
 import './style.css';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -437,6 +467,45 @@ export default defineContentScript({
       onRemove: (unmount) => {
         // Unmount the app when the UI is removed
         unmount?.();
+      },
+    });
+
+    // 4. Mount the UI
+    ui.mount();
+  },
+});
+```
+
+```ts [Angular]
+// 1. Import the style
+import './style.css';
+import { createApplication } from '@angular/platform-browser';
+
+import { App } from './app';
+
+export default defineContentScript({
+  matches: ['<all_urls>'],
+  // 2. Set cssInjectionMode
+  cssInjectionMode: 'ui',
+
+  async main(ctx) {
+    // Create the Angular application once
+    const app = await createApplication();
+
+    // 3. Define your UI
+    const ui = await createShadowRootUi(ctx, {
+      name: 'example-ui',
+      position: 'inline',
+      anchor: 'body',
+      onMount: (container) => {
+        // Bootstrap your root component inside the UI container
+        const host = document.createElement('app-root');
+        container.append(host);
+        return app.bootstrap(App, host);
+      },
+      onRemove: (componentRef) => {
+        // Destroy the component when the UI is removed
+        componentRef?.destroy();
       },
     });
 

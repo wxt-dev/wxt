@@ -104,7 +104,7 @@ The module can be configured via the `i18n` config:
 
 ```ts
 export default defineConfig({
-  modules: ['@wxt-dev/i18n'],
+  modules: ['@wxt-dev/i18n/module'],
   i18n: {
     // ...
   },

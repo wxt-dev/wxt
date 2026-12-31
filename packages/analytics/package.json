@@ -57,7 +57,7 @@
     "check": "bun run build && check",
     "build": "buildc -- tsdown",
     "prepack": "bun run build",
-    "postinstall": "buildc --deps-only -- wxt prepare",
+    "prepare": "buildc --deps-only -- wxt prepare",
     "test": "echo 'noop'"
   },
   "dependencies": {

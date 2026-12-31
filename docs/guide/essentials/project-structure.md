@@ -16,7 +16,7 @@ WXT follows a strict project structure. By default, it's a flat folder structure
    📁 public/
    📁 utils/
    📄 .env
-   📄 .env.publish
+   📄 .env.submit
    📄 app.config.ts
    📄 package.json
    📄 tsconfig.json
@@ -37,7 +37,7 @@ Here's a brief summary of each of these files and directories:
 - `public/`: Contains any files you want to copy into the output folder as-is, without being processed by WXT
 - `utils/`: Auto-imported by default, contains generic utilities used throughout your project
 - `.env`: Contains [Environment Variables](/guide/essentials/config/environment-variables)
-- `.env.publish`: Contains Environment Variables for [publishing](/guide/essentials/publishing)
+- `.env.submit`: Contains Environment Variables for [publishing](/guide/essentials/publishing)
 - `app.config.ts`: Contains [Runtime Config](/guide/essentials/config/runtime)
 - `package.json`: The standard file used by your package manager
 - `tsconfig.json`: Config telling TypeScript how to behave
@@ -72,7 +72,7 @@ After enabling it, your project structure should look like this:
       📁 utils/
       📄 app.config.ts
    📄 .env
-   📄 .env.publish
+   📄 .env.submit
    📄 package.json
    📄 tsconfig.json
    📄 web-ext.config.ts

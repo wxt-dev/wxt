@@ -159,7 +159,7 @@ And finally, we need to load and initialize the `.wasm` file inside the content 
 import initWasm, { parseSync } from '@oxc-parser/wasm';
 
 export default defineContentScript({
-  matches: '*://*.github.com/*',
+  matches: ['*://*.github.com/*'],
   async main(ctx) {
     if (!location.pathname.endsWith('.ts')) return;
 

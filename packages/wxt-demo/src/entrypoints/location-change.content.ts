@@ -4,8 +4,8 @@ export default defineContentScript({
 
   main(ctx) {
     ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl, oldUrl }) => {
-      console.log('Location changed:', newUrl.href, oldUrl.href);
+      console.log('[WXT]: Location changed:', newUrl.href, oldUrl.href);
     });
-    console.log('Watching for location change...');
+    console.log('[WXT]: Watching for location change...');
   },
 });

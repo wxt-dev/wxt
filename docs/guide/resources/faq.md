@@ -53,10 +53,9 @@ This is usually caused by one of two things (or both) when using `createShadowRo
    const ui = await createShadowRootUi(ctx, {
      // ...
      onMount: (container, shadow) => {
-       const cssContainer = shadow.querySelector('head')!;
        const root = ReactDOM.createRoot(container);
        root.render(
-         <StyleProvider container={cssContainer}>
+         <StyleProvider container={shadow}>
            <App />
          </StyleProvider>,
        );
@@ -74,7 +73,7 @@ This is usually caused by one of two things (or both) when using `createShadowRo
 
    To fix this, **you need to both provide a target to your app AND pass the target to the `Teleport`/`Portal`**.
 
-   First, store the reference to the `ShadowRoot`'s `<body>` element (not the document's `<body>`):
+   First, use the `container` element inside the `ShadowRoot` (the first argument of `onMount`), not the document's `<body>`, as the target:
 
    :::code-group
 
@@ -85,10 +84,9 @@ This is usually caused by one of two things (or both) when using `createShadowRo
 
    const ui = await createShadowRootUi(ctx, {
      // ...
-     onMount: (container, shadow) => {
-       const teleportTarget = shadow.querySelector('body')!;
+     onMount: (container) => {
        const app = createApp(App)
-         .provide('TeleportTarget', teleportTarget)
+         .provide('TeleportTarget', container)
          .mount(container);
        return app;
      },
@@ -100,22 +98,21 @@ This is usually caused by one of two things (or both) when using `createShadowRo
    // hooks/PortalTargetContext.ts
    import { createContext } from 'react';
 
-   export const PortalTargetContext = createContext<HTMLElement>();
+   export const PortalTargetContext = createContext<HTMLElement | null>(null);
 
-   // entrypoints/example.content.ts
+   // entrypoints/example.content.tsx
    import ReactDOM from 'react-dom/client';
 
-   import PortalTargetContext from '~/hooks/PortalTargetContext';
+   import { PortalTargetContext } from '~/hooks/PortalTargetContext';
 
    import App from './App.tsx';
 
    const ui = await createShadowRootUi(ctx, {
      // ...
-     onMount: (container, shadow) => {
-       const portalTarget = shadow.querySelector('body')!;
+     onMount: (container) => {
        const root = ReactDOM.createRoot(container);
        root.render(
-         <PortalTargetContext.Provider value={portalTarget}>
+         <PortalTargetContext.Provider value={container}>
            <App />
          </PortalTargetContext.Provider>,
        );
@@ -151,10 +148,11 @@ This is usually caused by one of two things (or both) when using `createShadowRo
    import { useContext } from 'react';
    import { createPortal } from 'react-dom';
 
-   import PortalTargetContext from '~/hooks/PortalTargetContext';
+   import { PortalTargetContext } from '~/hooks/PortalTargetContext';
 
    const MyComponent = () => {
      const portalTarget = useContext(PortalTargetContext);
+     if (portalTarget == null) return null;
 
      return <div>{createPortal(<dialog>My dialog</dialog>, portalTarget)}</div>;
    };
