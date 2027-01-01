@@ -553,6 +553,8 @@ export type OutputFile = OutputChunk | OutputAsset;
 
 export interface OutputChunk {
   type: 'chunk';
+  /** JavaScript emitted by the builder, when available. */
+  code?: string;
   /**
    * Relative, normalized path relative to the output directory.
    *
