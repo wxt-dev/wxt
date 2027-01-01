@@ -9,8 +9,13 @@ declare module 'css-tree/tokenizer' {
   export const WhiteSpace: number;
   export const Comment: number;
   export const Colon: number;
+  export const Semicolon: number;
+  export const LeftCurlyBracket: number;
   export const LeftParenthesis: number;
+  export const LeftSquareBracket: number;
+  export const RightCurlyBracket: number;
   export const RightParenthesis: number;
+  export const RightSquareBracket: number;
   export function findWhiteSpaceStart(css: string, offset: number): number;
   export function findWhiteSpaceEnd(css: string, offset: number): number;
   export function consumeName(css: string, offset: number): number;

@@ -91,6 +91,61 @@ describe('scopeCssProperties', () => {
     );
   });
 
+  it('scopes style queries in declaration if() values without changing other values', () => {
+    const css = String.raw`
+@property --color{syntax:"*";inherits:true}
+.test {
+  color: if(style(--color:red):var(--color);else:red);
+  --result: if(style( /* before */ --\63 olor /* after */ ):yes;else:no);
+  --nested: if(style((--color) and (--other:var(--color))):yes;else:no);
+  --branches: if(style(--other:var(--color)):if(style(--color:blue):a;else:b);else:c);
+  --escaped: if(\73 tyle(--\63 olor:blue):yes;else:no);
+  --value: if(style(--other: --color):yes;else:no);
+  --grouped-value: if(style(--other: (--color)):yes;else:no);
+  --function-value: if(style(--other: fn(--color)):yes;else:no);
+  --after: if(style(--color:red):yes;else:no) style(--color:red);
+  --branch-value: if(style(--color:red):style(--color:red);else:style(--color));
+  --block-value: if(style(--color:red):{a:style(--color:red);b:style(--color:red)};else:no);
+  --list-value: if(style(--color:red):[a;style(--color:red)];else:no);
+  --unregistered: if(style(--other):yes;else:no);
+  --data: style(--color:red);
+  content: "if(style(--color:red):yes;else:no)";
+}`;
+    expect(scopeCssProperties(css, 'wxt-test').css).toBe(`
+@property --wxt-test-color{syntax:"*";inherits:true}
+.test {
+  color: if(style(--wxt-test-color:red):var(--wxt-test-color);else:red);
+  --result: if(style( /* before */ --wxt-test-color /* after */ ):yes;else:no);
+  --nested: if(style((--wxt-test-color) and (--other:var(--wxt-test-color))):yes;else:no);
+  --branches: if(style(--other:var(--wxt-test-color)):if(style(--wxt-test-color:blue):a;else:b);else:c);
+  --escaped: if(\\73 tyle(--wxt-test-color:blue):yes;else:no);
+  --value: if(style(--other: --color):yes;else:no);
+  --grouped-value: if(style(--other: (--color)):yes;else:no);
+  --function-value: if(style(--other: fn(--color)):yes;else:no);
+  --after: if(style(--wxt-test-color:red):yes;else:no) style(--color:red);
+  --branch-value: if(style(--wxt-test-color:red):style(--color:red);else:style(--color));
+  --block-value: if(style(--wxt-test-color:red):{a:style(--color:red);b:style(--color:red)};else:no);
+  --list-value: if(style(--wxt-test-color:red):[a;style(--color:red)];else:no);
+  --unregistered: if(style(--other):yes;else:no);
+  --data: style(--color:red);
+  content: "if(style(--color:red):yes;else:no)";
+}`);
+  });
+
+  it('scopes if() style queries inside supports and container rules', () => {
+    const css =
+      '@property --color{syntax:"*";inherits:true}' +
+      '@supports (--color:red){.test{color:if(style(--color:red):var(--color);else:red)}}' +
+      '@supports (color:if(style(--color:red):red;else:blue)){.test{color:red}}' +
+      '@container style(--color:red){.test{color:if(style(--color):red;else:blue)}}';
+    expect(scopeCssProperties(css, 'wxt-test').css).toBe(
+      '@property --wxt-test-color{syntax:"*";inherits:true}' +
+        '@supports (--wxt-test-color:red){.test{color:if(style(--wxt-test-color:red):var(--wxt-test-color);else:red)}}' +
+        '@supports (color:if(style(--wxt-test-color:red):red;else:blue)){.test{color:red}}' +
+        '@container style(--wxt-test-color:red){.test{color:if(style(--wxt-test-color):red;else:blue)}}',
+    );
+  });
+
   it('scopes bare style queries without rewriting values or var arguments twice', () => {
     const css = String.raw`
 @property --color{syntax:"*";inherits:true}
@@ -127,6 +182,7 @@ describe('scopeCssProperties', () => {
   color: var(--wxt-3-abc-other, var(--wxt-3-abc-fallback));
   content: "--wxt-string";
   background: url("/--wxt-image.svg");
+  --condition: if(style(--wxt-3-abc-if: red): yes; else: no);
 }
 @container style(--wxt-3-abc-query: red) { .test { color: red } }
 @container style(--wxt-3-abc-bare) { .test { color: red } }
@@ -140,6 +196,7 @@ describe('scopeCssProperties', () => {
         '--wxt-3-abc-fallback',
         '--wxt-3-abc-query',
         '--wxt-3-abc-bare',
+        '--wxt-3-abc-if',
       ]),
     );
   });

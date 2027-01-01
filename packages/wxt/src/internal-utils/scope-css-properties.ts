@@ -7,9 +7,14 @@ import {
   encodeIdentifier,
   FunctionToken,
   Ident,
+  LeftCurlyBracket,
   LeftParenthesis,
+  LeftSquareBracket,
   parse,
+  RightCurlyBracket,
   RightParenthesis,
+  RightSquareBracket,
+  Semicolon,
   tokenize,
   walk,
   WhiteSpace,
@@ -105,7 +110,14 @@ function rewriteStylesheet(
       | undefined;
     let bareQueryStart = bareStyleQuery;
     let depth = 0;
+    const contexts: {
+      isIf: boolean;
+      inIf: boolean;
+      inStyle: boolean;
+      inValue: boolean;
+    }[] = [];
     tokenize(raw, (type, start, end) => {
+      const context = contexts.at(-1);
       if (type !== WhiteSpace && type !== Comment) {
         if (queryName) {
           const isBareQueryEnd = queryName.bare && type === RightParenthesis;
@@ -117,9 +129,17 @@ function rewriteStylesheet(
               offset + queryName.end,
             );
           }
+          if (type === Colon && context?.inStyle) context.inValue = true;
+        }
+        // Only the condition of an if() branch contains style queries.
+        if (context?.isIf) {
+          if (type === Colon) context.inIf = false;
+          else if (type === Semicolon) context.inIf = true;
         }
         queryName =
-          query && type === Ident && !nextVarArgument
+          (query || (context?.inStyle && !context.inValue)) &&
+          type === Ident &&
+          !nextVarArgument
             ? { name: raw.slice(start, end), start, end, bare: bareQueryStart }
             : undefined;
         if (nextVarArgument && type === Ident) {
@@ -135,12 +155,35 @@ function rewriteStylesheet(
               'style');
       }
       if (type === FunctionToken) {
-        nextVarArgument =
-          decodeIdentifier(raw.slice(start, end - 1)).toLowerCase() === 'var';
+        const name = decodeIdentifier(raw.slice(start, end - 1)).toLowerCase();
+        nextVarArgument = name === 'var';
+        const startsStyle = name === 'style' && context?.inIf;
+        contexts.push({
+          isIf: name === 'if',
+          inIf: name === 'if' || !!context?.inIf,
+          inStyle: !!startsStyle || !!context?.inStyle,
+          inValue: startsStyle ? false : !!context?.inValue,
+        });
         depth++;
-      } else if (type === LeftParenthesis) {
+      } else if (
+        type === LeftParenthesis ||
+        type === LeftSquareBracket ||
+        type === LeftCurlyBracket
+      ) {
+        contexts.push({
+          isIf: false,
+          inIf: !!context?.inIf,
+          inStyle: !!context?.inStyle,
+          inValue: !!context?.inValue,
+        });
         depth++;
-      } else if (type === RightParenthesis && depth) {
+      } else if (
+        depth &&
+        (type === RightParenthesis ||
+          type === RightSquareBracket ||
+          type === RightCurlyBracket)
+      ) {
+        contexts.pop();
         depth--;
       }
     });
