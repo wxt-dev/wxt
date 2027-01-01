@@ -1,12 +1,38 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  camelCase,
   kebabCaseAlphanumeric,
   removeImportStatements,
   safeVarName,
 } from '../string-utils';
 
 describe('String utils', () => {
+  describe('camelCase', () => {
+    it.each([
+      ['', ''],
+      ['hello', 'hello'],
+      ['hello-world', 'helloWorld'],
+      ['hello_world', 'helloWorld'],
+      ['hello.world/foo bar', 'helloWorldFooBar'],
+      ['open_in_tab', 'openInTab'],
+      ['openInTab', 'openInTab'],
+      ['OpenInTab', 'openInTab'],
+      ['FOO_BAR', 'fooBar'],
+      ['FOO', 'foo'],
+      ['XMLHttpRequest', 'xmlHttpRequest'],
+      ['getHTMLElement', 'getHtmlElement'],
+      ['--hello__world--', 'helloWorld'],
+      ['abc-123-xyz', 'abc123Xyz'],
+      ['version2', 'version2'],
+      ['123', '123'],
+      ['_', ''],
+      ['café-au-lait', 'caféAuLait'],
+    ])('should convert "%s" to "%s"', (input, expected) => {
+      expect(camelCase(input)).toBe(expected);
+    });
+  });
+
   describe('kebabCaseAlphanumeric', () => {
     it.each([
       ['HELLO', 'hello'],

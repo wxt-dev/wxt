@@ -25,7 +25,6 @@ const inlineDeps = [
   'get-port-please',
   'normalize-path',
   'ohash',
-  'scule',
 ];
 
 console.log();
