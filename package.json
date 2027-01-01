@@ -27,7 +27,7 @@
     "oxfmt": "^0.78.0",
     "oxlint": "catalog:",
     "p-map": "^7.0.4",
-    "puppeteer-core": "^25.17.0",
+    "puppeteer-core": "^26.3.0",
     "rumdl": "^0.3.4",
     "simple-git-hooks": "^2.14.0",
     "tsdown": "catalog:",
