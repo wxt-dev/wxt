@@ -1,7 +1,7 @@
 import type { Browser } from '@wxt-dev/browser';
 
 import { normalizePath } from '../internal-utils/path-utils';
-import type { BuildOutput, ThemeIcon } from '../types';
+import type { BuildOutput, ThemeIcon, UserManifest } from '../types';
 import { wxt } from './wxt';
 
 /**
@@ -15,19 +15,19 @@ export function addDiscoveredThemeIcons(
   manifest: Browser.runtime.Manifest,
   buildOutput: Omit<BuildOutput, 'manifest'>,
 ): void {
-  const action =
-    wxt.config.manifestVersion === 2
-      ? (manifest.browser_action ?? manifest.action)
-      : manifest.action;
+  const isMv2 = wxt.config.manifestVersion === 2;
+  const action: UserManifest['action'] = isMv2
+    ? (manifest.browser_action ?? manifest.action)
+    : manifest.action;
   if (action == null) return;
 
   // Respect explicit user config or popup entrypoint option.
-  if ((action as { theme_icons?: ThemeIcon[] }).theme_icons != null) return;
+  if (action.theme_icons != null) return;
 
   const themeIcons = discoverThemeIcons(buildOutput);
   if (themeIcons == null) return;
 
-  (action as { theme_icons?: ThemeIcon[] }).theme_icons = themeIcons;
+  action.theme_icons = themeIcons;
 }
 
 /**
