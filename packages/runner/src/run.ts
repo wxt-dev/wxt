@@ -27,16 +27,16 @@ export async function run(options: RunOptions): Promise<Runner> {
 }
 
 async function runFirefox(options: ResolvedRunOptions): Promise<Runner> {
+  // Firefox notifies the user if an instance is already running, so we don't add any logs for it.
+  const browserProcess = spawn(options.browserBinary, options.firefoxArgs, {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
   const urlRes = promiseWithResolvers<string>();
   const urlTimeout = setTimeout(() => {
     urlRes.reject(Error('Timed out after 10s waiting for the browser to open'));
   }, 10e3);
 
-  // Firefox notifies the user if an instance is already running, so we don't add any logs for it.
-
-  const browserProcess = spawn(options.browserBinary, options.firefoxArgs, {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
   const debugFirefoxStderr = debugFirefox.extend('stderr');
   browserProcess.stderr.on('data', (data: string) => {
     const message = data.toString().trim();
