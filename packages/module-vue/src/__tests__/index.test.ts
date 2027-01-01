@@ -56,7 +56,6 @@ function createMockWxt() {
 
 describe('@wxt-dev/module-vue', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vueMock.mockImplementation(
       (options) => ({ name: 'vite:vue', options }) as any,
     );
