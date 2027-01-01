@@ -126,6 +126,33 @@ describe('resolveConfig', () => {
       expect(config.imports.dirs).toEqual([]);
     });
   });
+
+  describe('zip.excludeSources', () => {
+    const logger = mock<Logger>();
+    const sourcesRoot = path.resolve('monorepo');
+    const root = path.join(sourcesRoot, 'packages', 'extension');
+
+    it('should exclude the output directory relative to the project root by default', async () => {
+      const config = await resolveConfig(
+        { logger, root, outDir: 'dist' },
+        'build',
+      );
+
+      expect(config.zip.excludeSources).toContain('dist/**');
+    });
+
+    it('should exclude the output directory relative to a custom sourcesRoot', async () => {
+      const config = await resolveConfig(
+        { logger, root, outDir: 'dist', zip: { sourcesRoot } },
+        'build',
+      );
+
+      expect(config.zip.excludeSources).toContain(
+        `${path.join('packages', 'extension', 'dist')}/**`,
+      );
+      expect(config.zip.excludeSources).not.toContain('dist/**');
+    });
+  });
 });
 
 describe('resolveWxtUserModules', () => {
