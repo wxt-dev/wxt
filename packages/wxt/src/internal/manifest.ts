@@ -22,6 +22,7 @@ import type {
   OptionsEntrypoint,
   PopupEntrypoint,
   SidepanelEntrypoint,
+  UserManifest,
 } from '../types';
 import { getPackageJson } from './package';
 import { addDiscoveredThemeIcons } from './theme-icons';
@@ -323,16 +324,20 @@ function addEntrypoints(
       // @ts-expect-error: Not typed by @wxt-dev/browser, but supported by Firefox
       options.theme_icons = popup.options.themeIcons;
 
-    const actionKey =
-      wxt.config.manifestVersion === 2
-        ? (popup.options.actionType ?? 'browser_action')
-        : wxt.config.browser === 'firefox' &&
-            popup.options.actionType === 'page_action'
-          ? 'page_action'
-          : 'action';
+    const isMv2 = wxt.config.manifestVersion === 2;
+    const mv2ActionKey = popup.options.actionType ?? 'browser_action';
+    const isFirefoxPageAction =
+      wxt.config.browser === 'firefox' && mv2ActionKey === 'page_action';
+    const actionKey = isMv2 || isFirefoxPageAction ? mv2ActionKey : 'action';
+
+    // MV2 strips `action`, so inherit its settings only if the MV2 key is absent.
+    let userAction = manifest[actionKey];
+    if (isMv2 && userAction == null && manifest.action) {
+      userAction = toMv2Action(manifest.action, mv2ActionKey);
+    }
 
     manifest[actionKey] = {
-      ...manifest[actionKey],
+      ...userAction,
       ...options,
       default_popup,
     };
@@ -732,7 +737,23 @@ function convertActionToMv2(manifest: Browser.runtime.Manifest): void {
   )
     return;
 
-  manifest.browser_action = manifest.action;
+  manifest.browser_action = toMv2Action(manifest.action, 'browser_action');
+}
+
+/** Remove properties unsupported by the target MV2 action. */
+function toMv2Action(
+  action: NonNullable<UserManifest['action']>,
+  actionKey: 'browser_action' | 'page_action',
+): Browser.runtime.ManifestAction {
+  const mv2Action = { ...action };
+  delete mv2Action.default_state;
+
+  if (actionKey === 'page_action') {
+    delete mv2Action.default_area;
+    delete mv2Action.theme_icons;
+  }
+
+  return mv2Action;
 }
 
 function convertCspToMv2(manifest: Browser.runtime.Manifest): void {
