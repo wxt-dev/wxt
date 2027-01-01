@@ -295,15 +295,25 @@ describe('Manifest Utils', () => {
         expect((actual.browser_action as any).default_area).toBe('menupanel');
       });
 
-      it.each(['browser_action', 'page_action'] as const)(
-        'should keep the settings from `action` when generating the `%s` for mv2',
-        async (type) => {
+      it.each([
+        {
+          type: 'browser_action',
+          expected: {
+            default_area: 'navbar',
+            theme_icons: [{ light: 'light.png', dark: 'dark.png', size: 16 }],
+          },
+        },
+        { type: 'page_action', expected: {} },
+      ] as const)(
+        'should only keep the settings from `action` that `$type` supports for mv2',
+        async ({ type, expected }) => {
           const popup = fakePopupEntrypoint({
             options: {
               actionType: type,
               // @ts-expect-error: Force this to be undefined instead of inheriting the random value
               defaultIcon: null,
-              defaultTitle: 'Popup Title',
+              // @ts-expect-error: Same as above
+              defaultTitle: null,
             },
             outputDir: outDir,
             skipped: false,
@@ -317,6 +327,11 @@ describe('Manifest Utils', () => {
                 action: {
                   default_icon: 'toolbar-16.png',
                   default_title: 'Action Title',
+                  default_state: 'disabled',
+                  default_area: 'navbar',
+                  theme_icons: [
+                    { light: 'light.png', dark: 'dark.png', size: 16 },
+                  ],
                 },
               },
             },
@@ -330,8 +345,9 @@ describe('Manifest Utils', () => {
           expect(actual.action).toBeUndefined();
           expect(actual[type]).toEqual({
             default_icon: 'toolbar-16.png',
-            default_title: 'Popup Title',
+            default_title: 'Action Title',
             default_popup: 'popup.html',
+            ...expected,
           });
         },
       );
@@ -345,7 +361,10 @@ describe('Manifest Utils', () => {
             manifestVersion: 2,
             manifest: {
               action: { default_area: 'navbar' },
-              browser_action: { theme_icons: [] },
+              browser_action: {
+                default_title: 'Browser Action',
+                theme_icons: [],
+              },
             },
           },
         });
@@ -407,6 +426,30 @@ describe('Manifest Utils', () => {
         expect(actual.action).toBeUndefined();
         expect(actual.browser_action).toEqual(wxt.config.manifest.action);
         expect(actual.page_action).toBeUndefined();
+      });
+
+      it('should leave `default_state` out of the `browser_action` generated for MV2', async () => {
+        const buildOutput = fakeBuildOutput();
+        setFakeWxt({
+          config: {
+            outDir,
+            manifestVersion: 2,
+            manifest: {
+              action: {
+                default_title: 'Action',
+                default_state: 'disabled',
+                default_area: 'navbar',
+              },
+            },
+          },
+        });
+
+        const { manifest: actual } = await generateManifest([], buildOutput);
+
+        expect(actual.browser_action).toEqual({
+          default_title: 'Action',
+          default_area: 'navbar',
+        });
       });
 
       it('should keep the `page_action` for MV2 when both `action` and `page_action` are defined', async () => {

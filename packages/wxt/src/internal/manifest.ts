@@ -331,7 +331,9 @@ function addEntrypoints(
     // the key generated for the popup.
     const userAction =
       manifest[actionKey] ??
-      (wxt.config.manifestVersion === 2 ? manifest.action : undefined);
+      (wxt.config.manifestVersion === 2 && manifest.action
+        ? toMv2Action(manifest.action, actionKey)
+        : undefined);
 
     manifest[actionKey] = {
       ...userAction,
@@ -707,7 +709,22 @@ function convertActionToMv2(manifest: Browser.runtime.Manifest): void {
   )
     return;
 
-  manifest.browser_action = manifest.action;
+  manifest.browser_action = toMv2Action(manifest.action, 'browser_action');
+}
+
+/** Copy `action`, leaving out the properties the MV2 key doesn't support. */
+function toMv2Action(
+  action: Browser.runtime.ManifestAction,
+  actionKey: 'browser_action' | 'page_action' | 'action',
+): Browser.runtime.ManifestAction {
+  const unsupportedKeys =
+    actionKey === 'page_action'
+      ? ['default_state', 'default_area', 'theme_icons']
+      : ['default_state'];
+
+  return Object.fromEntries(
+    Object.entries(action).filter(([key]) => !unsupportedKeys.includes(key)),
+  );
 }
 
 function convertCspToMv2(manifest: Browser.runtime.Manifest): void {
