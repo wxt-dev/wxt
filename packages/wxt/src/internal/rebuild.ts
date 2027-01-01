@@ -4,6 +4,7 @@ import type { BuildOutput, Entrypoint, EntrypointGroup } from '../types';
 import { buildEntrypoints } from './build-entrypoints';
 import { generateWxtDir } from './generate-wxt-dir';
 import { generateManifest, writeManifest } from './manifest';
+import { scopeShadowCss } from './scope-shadow-css';
 import { createSpinner } from './spinner';
 import { wxt } from './wxt';
 
@@ -53,6 +54,8 @@ export async function rebuild(
     // Do not merge existing because all publicAssets copied every time
     publicAssets: newOutput.publicAssets,
   };
+
+  await scopeShadowCss(mergedOutput.steps, wxt.config.outDir);
 
   const { manifest: newManifest, warnings: manifestWarnings } =
     await generateManifest(allEntrypoints, mergedOutput);

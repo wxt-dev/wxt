@@ -72,6 +72,22 @@ export function detectDevChanges(
       findEffectedSteps(changedFile, currentOutput),
     ),
   );
+
+  const isUiStep = (step: BuildStepOutput) =>
+    [step.entrypoints]
+      .flat()
+      .some(
+        (entry) =>
+          entry.type === 'content-script' &&
+          entry.options.cssInjectionMode === 'ui',
+      );
+
+  if ([...changedSteps].some(isUiStep)) {
+    for (const step of currentOutput.steps) {
+      if (isUiStep(step)) changedSteps.add(step);
+    }
+  }
+
   if (changedSteps.size === 0) {
     const hasPublicChange = some(relevantChangedFiles, (file) =>
       file.startsWith(normalizePath(wxt.config.publicDir)),

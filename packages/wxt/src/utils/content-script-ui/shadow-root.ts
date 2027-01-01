@@ -2,6 +2,11 @@
 import { createIsolatedElement } from '@webext-core/isolated-element';
 import { browser } from 'wxt/browser';
 
+import {
+  CSS_SCOPE_HEADER,
+  cssPropertyNamespace,
+  scopedCssProperty,
+} from '../../internal-utils/css-property-namespace';
 import type { ContentScriptContext } from '../content-script-context';
 import { logger } from '../internal/logger';
 import { splitShadowRootCss } from '../split-shadow-root-css';
@@ -24,19 +29,120 @@ export async function createShadowRootUi<TMounted>(
 ): Promise<ShadowRootContentScriptUi<TMounted>> {
   const instanceId = Math.random().toString(36).substring(2, 15);
   const css: string[] = [];
+  let extraCss = options.css?.replace(/^\uFEFF/, '') ?? '';
+  let entryCss = '';
+  let registered = new Set<string>();
+  const candidates = new Set<string>();
 
   if (!options.inheritStyles) {
     css.push(`/* WXT Shadow Root Reset */ :host{all:initial !important;}`);
   }
-  if (options.css) {
-    // A stylesheet imported with ?raw can still have its leading BOM.
-    css.push(options.css.replace(/^\uFEFF/, ''));
-  }
   if (ctx.options?.cssInjectionMode === 'ui') {
-    const entryCss = await loadCss();
+    entryCss = await loadCss();
+    if (entryCss.startsWith(CSS_SCOPE_HEADER)) {
+      const end = entryCss.indexOf('*/\n', CSS_SCOPE_HEADER.length);
+      if (end < 0) throw Error('Invalid scoped shadow root CSS metadata.');
+      const header = entryCss.slice(CSS_SCOPE_HEADER.length, end);
+      const separator = header.indexOf(':');
+      if (separator < 0)
+        throw Error('Invalid scoped shadow root CSS metadata.');
+      const marker = header.slice(0, separator);
+      const data = atob(header.slice(separator + 1));
+      const bytes = Uint8Array.from(data, (char) => char.charCodeAt(0));
+      const metadata: unknown = JSON.parse(new TextDecoder().decode(bytes));
+      if (
+        !marker ||
+        !metadata ||
+        typeof metadata !== 'object' ||
+        !('registered' in metadata) ||
+        !Array.isArray(metadata.registered) ||
+        !metadata.registered.every((name) => typeof name === 'string') ||
+        !('candidates' in metadata) ||
+        !Array.isArray(metadata.candidates) ||
+        !metadata.candidates.every((name) => typeof name === 'string')
+      ) {
+        throw Error('Invalid scoped shadow root CSS metadata.');
+      }
+      registered = new Set(metadata.registered);
+      for (const name of metadata.candidates) candidates.add(name);
+      entryCss = entryCss.slice(end + 3);
+      if (registered.size) {
+        entryCss = entryCss.replaceAll(
+          marker,
+          cssPropertyNamespace(getExtensionId()),
+        );
+      }
+    }
     // Replace :root selectors with :host since we're in a shadow root
-    css.push(entryCss.replaceAll(':root', ':host'));
+    entryCss = entryCss.replaceAll(':root', ':host');
   }
+
+  if (extraCss) {
+    const { documentCss } = splitShadowRootCss(extraCss);
+    if (documentCss || registered.size) {
+      const { collectCssProperties, scopeCssStylesheets } =
+        await import('../../internal-utils/scope-css-properties');
+      const dynamicNames = documentCss
+        ? collectCssProperties(documentCss)
+        : new Set<string>();
+      const newDynamicNames = new Set(
+        [...dynamicNames].filter((name) => !registered.has(name)),
+      );
+
+      if (newDynamicNames.size && registered.size) {
+        const id = getExtensionId();
+        for (const name of registered) {
+          const scoped = scopedCssProperty(name, id);
+          if (newDynamicNames.has(scoped)) {
+            throw Error(
+              `CSS property collision: ${name} becomes ${scoped}, which is registered dynamically. Rename the dynamic property.`,
+            );
+          }
+        }
+      }
+
+      for (const name of dynamicNames) registered.add(name);
+      if (registered.size) {
+        const namespace = cssPropertyNamespace(getExtensionId());
+
+        if (newDynamicNames.size && entryCss) {
+          [entryCss] = scopeCssStylesheets(
+            [entryCss],
+            namespace,
+            newDynamicNames,
+            false,
+          ).stylesheets;
+        }
+
+        const dynamic = scopeCssStylesheets(
+          [extraCss],
+          namespace,
+          registered,
+          false,
+        );
+        [extraCss] = dynamic.stylesheets;
+
+        for (const name of dynamic.candidates[0]) candidates.add(name);
+      }
+    }
+  }
+
+  if (registered.size && candidates.size) {
+    const id = getExtensionId();
+
+    for (const name of registered) {
+      const scoped = scopedCssProperty(name, id);
+
+      if (candidates.has(scoped) && !registered.has(scoped)) {
+        throw Error(
+          `CSS property collision: ${name} becomes ${scoped}, which is already used by an unregistered property. Rename the unregistered property.`,
+        );
+      }
+    }
+  }
+
+  if (extraCss) css.push(extraCss);
+  if (entryCss) css.push(entryCss);
 
   // Some rules must be applied outside the shadow root, so split the CSS apart
   const { shadowCss, documentCss } = splitShadowRootCss(css.join('\n'));
@@ -118,6 +224,22 @@ export async function createShadowRootUi<TMounted>(
       return mounted;
     },
   };
+}
+
+function getExtensionId(): string {
+  const id = browser?.runtime?.id;
+  if (!id) throw Error('Cannot scope shadow root CSS without an extension ID.');
+  return id;
+}
+
+/**
+ * Get the scoped name of a custom property registered in a shadow UI
+ * stylesheet.
+ *
+ * Use this name when accessing that property through JavaScript.
+ */
+export function getShadowRootCssPropertyName(name: string): string {
+  return scopedCssProperty(name, getExtensionId());
 }
 
 /** Load the CSS for the current entrypoint. */

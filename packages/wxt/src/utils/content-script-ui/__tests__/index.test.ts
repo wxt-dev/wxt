@@ -1,11 +1,15 @@
-import type { DetachedWindowAPI, IFetchInterceptor } from 'happy-dom';
 /** @vitest-environment happy-dom */
+import { fakeBrowser } from '@webext-core/fake-browser';
+import type { DetachedWindowAPI, IFetchInterceptor } from 'happy-dom';
 import { describe, it, beforeEach, vi, expect, afterEach } from 'vitest';
 
 import { ContentScriptContext } from '../../content-script-context';
 import { createIframeUi } from '../iframe';
 import { createIntegratedUi } from '../integrated';
-import { createShadowRootUi } from '../shadow-root';
+import {
+  createShadowRootUi,
+  getShadowRootCssPropertyName,
+} from '../shadow-root';
 import type { ContentScriptUi } from '../types';
 
 /** Util for floating promise. */
@@ -112,6 +116,294 @@ describe('Content Script UIs', () => {
     });
 
     describe('shadow-root', () => {
+      it('scopes static and dynamic registered properties with the same extension ID', async () => {
+        const marker = 'wxt-extension-id-placeholder';
+        const metadata = btoa(
+          JSON.stringify({ registered: ['--static'], candidates: [] }),
+        );
+
+        fetch.mockResolvedValue({
+          text: () =>
+            Promise.resolve(
+              `/*wxt-css-scope:${marker}:${metadata}*/\n` +
+                `@property --${marker}-static{syntax:"*";inherits:true}` +
+                `.static{color:var(--dynamic);--${marker}-static:red}`,
+            ),
+        });
+        ctx = new ContentScriptContext('test', {
+          matches: ['*://*/*'],
+          cssInjectionMode: 'ui',
+        });
+        const ui = await createShadowRootUi(ctx, {
+          position: 'inline',
+          name: 'test-component',
+          css: `
+            @property --dynamic { syntax: "*"; inherits: true; }
+            .dynamic { --dynamic: blue; color: var(--static); width: var(--dynamic); }
+          `,
+          onMount: appendTestApp,
+        });
+        ui.mount();
+
+        try {
+          const staticName = getShadowRootCssPropertyName('--static');
+          const dynamicName = getShadowRootCssPropertyName('--dynamic');
+          const shadowCss = ui.shadow.querySelector('style')?.textContent;
+          const documentCss = document.querySelector(
+            'style[wxt-shadow-root-document-styles]',
+          )?.textContent;
+
+          expect(documentCss).toContain(`@property ${staticName}`);
+          expect(documentCss).toContain(`@property ${dynamicName}`);
+          expect(shadowCss).toContain(`color:var(${dynamicName})`);
+          expect(shadowCss).toContain(`color: var(${staticName})`);
+          ui.uiContainer.className = 'dynamic';
+          ui.uiContainer.style.setProperty(dynamicName, '42px');
+          expect(ui.uiContainer.style.getPropertyValue(dynamicName)).toBe(
+            '42px',
+          );
+          expect(getComputedStyle(ui.uiContainer).width).toBe('42px');
+        } finally {
+          ui.remove();
+        }
+      });
+
+      it('does not scope unregistered dynamic properties', async () => {
+        const ui = await createShadowRootUi(ctx, {
+          position: 'inline',
+          name: 'test-component',
+          css: '.test { --progress: 42px; width: var(--progress); }',
+          onMount: appendTestApp,
+        });
+        expect(ui.shadow.querySelector('style')?.textContent).toContain(
+          '--progress: 42px; width: var(--progress)',
+        );
+      });
+
+      it('rejects a collision within dynamically supplied CSS', async () => {
+        const collision = getShadowRootCssPropertyName('--color');
+        await expect(
+          createShadowRootUi(ctx, {
+            name: 'test-component',
+            position: 'inline',
+            css: `@property --color{syntax:"*";inherits:true}.x{${collision}:red}`,
+            onMount: appendTestApp,
+          }),
+        ).rejects.toThrow(
+          `CSS property collision: --color becomes ${collision}`,
+        );
+        expect(document.querySelector('test-component')).toBeNull();
+      });
+
+      it('recognizes escaped spellings of a colliding property', async () => {
+        const collision = getShadowRootCssPropertyName('--color');
+        const escaped = collision.replace('--wxt-', String.raw`--\77 xt-`);
+        await expect(
+          createShadowRootUi(ctx, {
+            name: 'test-component',
+            position: 'inline',
+            css: `@property --color{syntax:"*";inherits:true}.x{${escaped}:red}`,
+            onMount: appendTestApp,
+          }),
+        ).rejects.toThrow(
+          `CSS property collision: --color becomes ${collision}`,
+        );
+      });
+
+      it.each(['static registration', 'dynamic registration'])(
+        'rejects collisions between static and dynamic CSS: %s',
+        async (registration) => {
+          const collision = getShadowRootCssPropertyName('--color');
+          const marker = 'wxt-extension-id-placeholder';
+          const staticRegistration = registration === 'static registration';
+          const metadata = btoa(
+            JSON.stringify({
+              registered: staticRegistration ? ['--color'] : [],
+              candidates: staticRegistration ? [] : [collision],
+            }),
+          );
+          fetch.mockResolvedValue({
+            text: async () =>
+              `/*wxt-css-scope:${marker}:${metadata}*/\n` +
+              (staticRegistration
+                ? `@property --${marker}-color{syntax:"*";inherits:true}`
+                : `.static{${collision}:red}`),
+          });
+          ctx = new ContentScriptContext('test', {
+            matches: ['*://*/*'],
+            cssInjectionMode: 'ui',
+          });
+          await expect(
+            createShadowRootUi(ctx, {
+              name: 'test-component',
+              position: 'inline',
+              css: staticRegistration
+                ? `.dynamic{color:var(${collision})}`
+                : '@property --color{syntax:"*";inherits:true}',
+              onMount: appendTestApp,
+            }),
+          ).rejects.toThrow(
+            `CSS property collision: --color becomes ${collision}`,
+          );
+        },
+      );
+
+      it('rejects collisions recorded across static stylesheets', async () => {
+        const collision = getShadowRootCssPropertyName('--color');
+        const marker = 'wxt-extension-id-placeholder';
+        const metadata = btoa(
+          JSON.stringify({ registered: ['--color'], candidates: [collision] }),
+        );
+        fetch.mockResolvedValue({
+          text: async () =>
+            `/*wxt-css-scope:${marker}:${metadata}*/\n` +
+            `@property --${marker}-color{syntax:"*";inherits:true}`,
+        });
+        ctx = new ContentScriptContext('test', {
+          matches: ['*://*/*'],
+          cssInjectionMode: 'ui',
+        });
+        await expect(
+          createShadowRootUi(ctx, {
+            name: 'test-component',
+            position: 'inline',
+            onMount: appendTestApp,
+          }),
+        ).rejects.toThrow(
+          `CSS property collision: --color becomes ${collision}`,
+        );
+      });
+
+      it('allows a generated name that is itself registered', async () => {
+        const collision = getShadowRootCssPropertyName('--color');
+        const ui = await createShadowRootUi(ctx, {
+          name: 'test-component',
+          position: 'inline',
+          css:
+            `@property --color{syntax:"*";inherits:true}` +
+            `@property ${collision}{syntax:"*";inherits:true}` +
+            `.x{--color:red;${collision}:blue}`,
+          onMount: appendTestApp,
+        });
+        expect(ui.shadow.querySelector('style')?.textContent).toContain(
+          `${getShadowRootCssPropertyName(collision)}:blue`,
+        );
+      });
+
+      it('rejects dynamically registering an already scoped static name', async () => {
+        const collision = getShadowRootCssPropertyName('--color');
+        const marker = 'wxt-extension-id-placeholder';
+        const metadata = btoa(
+          JSON.stringify({ registered: ['--color'], candidates: [] }),
+        );
+        fetch.mockResolvedValue({
+          text: async () =>
+            `/*wxt-css-scope:${marker}:${metadata}*/\n` +
+            `@property --${marker}-color{syntax:"*";inherits:true}`,
+        });
+        ctx = new ContentScriptContext('test', {
+          matches: ['*://*/*'],
+          cssInjectionMode: 'ui',
+        });
+        await expect(
+          createShadowRootUi(ctx, {
+            name: 'test-component',
+            position: 'inline',
+            css: `@property ${collision}{syntax:"*";inherits:true}`,
+            onMount: appendTestApp,
+          }),
+        ).rejects.toThrow('which is registered dynamically');
+      });
+
+      it('does not rescope static names when dynamic CSS registers another property', async () => {
+        const collision = getShadowRootCssPropertyName('--color');
+        const marker = 'wxt-extension-id-placeholder';
+        const metadata = btoa(
+          JSON.stringify({
+            registered: ['--color', collision],
+            candidates: [collision],
+          }),
+        );
+        fetch.mockResolvedValue({
+          text: async () =>
+            `/*wxt-css-scope:${marker}:${metadata}*/\n` +
+            `@property --${marker}-color{syntax:"*";inherits:true}` +
+            `@property --${marker}-${collision.slice(2)}{syntax:"*";inherits:true}` +
+            `.x{--${marker}-color:red;--${marker}-${collision.slice(2)}:blue}`,
+        });
+        ctx = new ContentScriptContext('test', {
+          matches: ['*://*/*'],
+          cssInjectionMode: 'ui',
+        });
+        const ui = await createShadowRootUi(ctx, {
+          name: 'test-component',
+          position: 'inline',
+          css: '@property --other{syntax:"*";inherits:true}',
+          onMount: appendTestApp,
+        });
+        const css = ui.shadow.querySelector('style')?.textContent;
+        expect(css).toContain(`${collision}:red`);
+        expect(css).toContain(
+          `${getShadowRootCssPropertyName(collision)}:blue`,
+        );
+      });
+
+      it('does not reject unrelated names, selectors or strings', async () => {
+        const collision = getShadowRootCssPropertyName('--color');
+        const ui = await createShadowRootUi(ctx, {
+          name: 'test-component',
+          position: 'inline',
+          css:
+            `@property --color{syntax:"*";inherits:true}` +
+            `.${collision}{content:"${collision}";--wxt-other:red}`,
+          onMount: appendTestApp,
+        });
+        expect(ui.shadow.querySelector('style')?.textContent).toContain(
+          `content:"${collision}"`,
+        );
+      });
+
+      it('keeps registrations from different extensions separate', async () => {
+        const originalId = fakeBrowser.runtime.id;
+        const hostStyle = document.createElement('style');
+        hostStyle.textContent =
+          '@property --color{syntax:"<length>";inherits:true;initial-value:0px}';
+        document.head.append(hostStyle);
+        const property =
+          '@property --color{syntax:"<color>";inherits:false;initial-value:red}';
+        const css = `${property}.test{color:var(--color)}`;
+        const uis: Awaited<ReturnType<typeof createShadowRootUi>>[] = [];
+
+        try {
+          for (const id of ['one@example.test', 'one-example.test']) {
+            fakeBrowser.runtime.id = id;
+            const ui = await createShadowRootUi(ctx, {
+              position: 'inline',
+              name: 'test-component',
+              css,
+              onMount: appendTestApp,
+            });
+            ui.mount();
+            uis.push(ui);
+          }
+          const styles = [
+            ...document.querySelectorAll(
+              'style[wxt-shadow-root-document-styles]',
+            ),
+          ].map((style) => style.textContent);
+          expect(styles).toHaveLength(2);
+          expect(styles[0]).not.toBe(styles[1]);
+          expect(
+            styles.every((style) => !style?.includes('@property --color')),
+          ).toBe(true);
+          expect(hostStyle.textContent).toContain('@property --color');
+        } finally {
+          uis.forEach((ui) => ui.remove());
+          hostStyle.remove();
+          fakeBrowser.runtime.id = originalId;
+        }
+      });
+
       it('should load a shadow root to the page', async () => {
         const ui = await createShadowRootUi(ctx, {
           position: 'inline',
@@ -138,7 +430,9 @@ describe('Content Script UIs', () => {
             inheritStyles,
             onMount: appendTestApp,
           });
+
           ui.mount();
+
           try {
             const style = document.head.querySelector(
               'style[wxt-shadow-root-document-styles]',
