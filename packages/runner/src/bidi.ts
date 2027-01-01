@@ -21,12 +21,19 @@ export async function createBidiConnection(
   // Commands that haven't received a response yet
   const pendingCommands = new Set<(error: Error) => void>();
 
+  let closed = false;
   const rejectPendingCommands = () => {
+    if (closed) return;
+    closed = true;
+    webSocket.removeEventListener('close', rejectPendingCommands);
     for (const fail of pendingCommands) fail(Error('Connection closed'));
   };
+  webSocket.addEventListener('close', rejectPendingCommands);
 
   return {
     send(method, params, timeout = 10e3) {
+      if (closed) return Promise.reject(Error('Connection closed'));
+
       const id = ++requestId;
       const command = { id, method, params };
       debug('Sending command:', command);

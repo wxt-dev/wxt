@@ -20,12 +20,21 @@ export function createCdpConnection(
   // Commands that haven't received a response yet
   const pendingCommands = new Set<(error: Error) => void>();
 
+  let closed = false;
   const rejectPendingCommands = () => {
+    if (closed) return;
+    closed = true;
+    outputStream.off('end', rejectPendingCommands);
+    outputStream.off('close', rejectPendingCommands);
     for (const fail of pendingCommands) fail(Error('CDP connection closed'));
   };
+  outputStream.on('end', rejectPendingCommands);
+  outputStream.on('close', rejectPendingCommands);
 
   return {
     send(method, params, timeout = 10e3) {
+      if (closed) return Promise.reject(Error('CDP connection closed'));
+
       const id = ++requestId;
       const command = { id, method, params };
       debug('Sending command:', command);
