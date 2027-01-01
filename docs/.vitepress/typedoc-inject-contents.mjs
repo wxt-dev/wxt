@@ -81,9 +81,9 @@ export function load(app) {
 
     const lines = page.contents.split('\n');
     const firstHeadingIndex = lines.findIndex((line) => line.startsWith('## '));
-    if (firstHeadingIndex < 1) return;
-
-    lines.splice(firstHeadingIndex, 0, '', '## Contents', '', toc, '');
-    page.contents = lines.join('\n');
+    if (firstHeadingIndex > 0) {
+      lines.splice(firstHeadingIndex, 0, '', '## Contents', '', toc, '');
+      page.contents = lines.join('\n');
+    }
   });
 }

@@ -8,6 +8,7 @@ WXT has preconfigured modules for the most popular frontend frameworks:
 - [`@wxt-dev/module-vue`](https://github.com/wxt-dev/wxt/tree/main/packages/module-vue)
 - [`@wxt-dev/module-svelte`](https://github.com/wxt-dev/wxt/tree/main/packages/module-svelte)
 - [`@wxt-dev/module-solid`](https://github.com/wxt-dev/wxt/tree/main/packages/module-solid)
+- [`@wxt-dev/module-angular`](https://github.com/wxt-dev/wxt/tree/main/packages/module-angular)
 
 Install the module for your framework, then add it to your config:
 
@@ -42,6 +43,14 @@ import { defineConfig } from 'wxt';
 
 export default defineConfig({
   modules: ['@wxt-dev/module-solid'],
+});
+```
+
+```ts [Angular]
+import { defineConfig } from 'wxt';
+
+export default defineConfig({
+  modules: ['@wxt-dev/module-angular'],
 });
 ```
 
@@ -101,3 +110,4 @@ Refer to your router's docs for information about hash mode and how to enable it
 - [`vue-router`](https://router.vuejs.org/guide/essentials/history-mode.html#Hash-Mode)
 - [`svelte-spa-router`](https://www.npmjs.com/package/svelte-spa-router#hash-based-routing)
 - [`solid-router`](https://github.com/solidjs/solid-router?tab=readme-ov-file#hash-mode-router)
+- [`@angular/router`](https://angular.dev/api/router/withHashLocation)
