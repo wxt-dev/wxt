@@ -1,4 +1,5 @@
 {
+  "name": "API",
   "entryPoints": [
     "src/index.ts",
     "src/utils/app-config.ts",
