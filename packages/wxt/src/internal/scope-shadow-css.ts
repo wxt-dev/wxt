@@ -64,14 +64,23 @@ export async function scopeShadowCss(
 
   while (input.some((css) => css.includes(marker))) marker += 'x';
 
-  const output = registered.size
-    ? scopeCssStylesheets(input, marker, registered, false).stylesheets
-    : input;
-  const header = registered.size
-    ? `${CSS_SCOPE_HEADER}${marker}:${Buffer.from(
-        JSON.stringify([...registered]),
-      ).toString('base64')}*/\n`
-    : '';
+  const needsInspection =
+    registered.size > 0 ||
+    input.some((css) => css.includes('--wxt-') || css.includes('\\'));
+  const result = needsInspection
+    ? scopeCssStylesheets(input, marker, registered, false)
+    : undefined;
+  const candidates = new Set(result?.candidates.flatMap((names) => [...names]));
+  const output = result?.stylesheets ?? input;
+  const header =
+    registered.size || candidates.size
+      ? `${CSS_SCOPE_HEADER}${marker}:${Buffer.from(
+          JSON.stringify({
+            registered: [...registered],
+            candidates: [...candidates],
+          }),
+        ).toString('base64')}*/\n`
+      : '';
 
   await Promise.all(
     entries.map(async (asset, index) => {

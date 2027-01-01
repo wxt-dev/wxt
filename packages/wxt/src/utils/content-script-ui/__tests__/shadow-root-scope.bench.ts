@@ -29,7 +29,10 @@ const css: string = Function(`return ${literal}`)();
 const marker = 'wxt-extension-id-placeholder';
 const built = scopeCssStylesheets([css], marker);
 const header = `/*wxt-css-scope:${marker}:${Buffer.from(
-  JSON.stringify([...built.registered]),
+  JSON.stringify({
+    registered: [...built.registered],
+    candidates: [...new Set(built.candidates.flatMap((names) => [...names]))],
+  }),
 ).toString('base64')}*/\n`;
 vi.stubGlobal('fetch', async () => ({
   text: async () => header + built.stylesheets[0],

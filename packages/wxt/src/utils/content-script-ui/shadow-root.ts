@@ -88,7 +88,6 @@ export async function createShadowRootUi<TMounted>(
       const newDynamicNames = new Set(
         [...dynamicNames].filter((name) => !registered.has(name)),
       );
-
       if (newDynamicNames.size && registered.size) {
         const id = getExtensionId();
         for (const name of registered) {
@@ -100,11 +99,9 @@ export async function createShadowRootUi<TMounted>(
           }
         }
       }
-
       for (const name of dynamicNames) registered.add(name);
       if (registered.size) {
         const namespace = cssPropertyNamespace(getExtensionId());
-
         if (newDynamicNames.size && entryCss) {
           [entryCss] = scopeCssStylesheets(
             [entryCss],
@@ -113,7 +110,6 @@ export async function createShadowRootUi<TMounted>(
             false,
           ).stylesheets;
         }
-
         const dynamic = scopeCssStylesheets(
           [extraCss],
           namespace,
@@ -121,7 +117,6 @@ export async function createShadowRootUi<TMounted>(
           false,
         );
         [extraCss] = dynamic.stylesheets;
-
         for (const name of dynamic.candidates[0]) candidates.add(name);
       }
     }
@@ -129,10 +124,8 @@ export async function createShadowRootUi<TMounted>(
 
   if (registered.size && candidates.size) {
     const id = getExtensionId();
-
     for (const name of registered) {
       const scoped = scopedCssProperty(name, id);
-
       if (candidates.has(scoped) && !registered.has(scoped)) {
         throw Error(
           `CSS property collision: ${name} becomes ${scoped}, which is already used by an unregistered property. Rename the unregistered property.`,

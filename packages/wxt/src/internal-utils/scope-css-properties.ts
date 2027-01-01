@@ -49,7 +49,6 @@ export function scopeCssStylesheets(
   const output = stylesheets.map((css, index) =>
     rewriteStylesheet(css, asts[index], names, namespace, candidates[index]),
   );
-
   return { stylesheets: output, registered: names, candidates };
 }
 
@@ -57,7 +56,6 @@ export function collectCssProperties(css: string): Set<string> {
   const names = new Set<string>();
   const ast = parse(css, { positions: true, parseCustomProperty: true });
   collectFromAst(ast, names);
-
   return names;
 }
 
@@ -67,10 +65,8 @@ function collectFromAst(ast: ReturnType<typeof parse>, names: Set<string>) {
     enter(node) {
       if (decodeIdentifier(node.name).toLowerCase() !== 'property') return;
       if (!node.block || node.prelude?.type !== 'AtrulePrelude') return;
-
       const first = node.prelude.children.first;
       if (first?.type !== 'Identifier') return;
-
       const name = decodeIdentifier(first.name);
       if (name.startsWith('--')) names.add(name);
     },
@@ -87,10 +83,8 @@ function rewriteStylesheet(
   const edits: Edit[] = [];
   function rename(name: string, start: number, end: number) {
     const decoded = decodeIdentifier(name);
-
     if (decoded.startsWith('--wxt-')) candidates.add(decoded);
     if (!names.has(decoded)) return;
-
     edits.push({
       start,
       end,
@@ -107,7 +101,6 @@ function rewriteStylesheet(
     let nextVarArgument = false;
     let queryName: { name: string; start: number; end: number } | undefined;
     let depth = 0;
-
     tokenize(raw, (type, start, end) => {
       if (type !== WhiteSpace && type !== Comment) {
         if (queryName && type === Colon) {
@@ -145,7 +138,6 @@ function rewriteStylesheet(
       if (node.type === 'Atrule') {
         if (decodeIdentifier(node.name).toLowerCase() !== 'property') return;
         if (!node.block || node.prelude?.type !== 'AtrulePrelude') return;
-
         const first = node.prelude.children.first;
         if (first?.type === 'Identifier' && first.loc) {
           rename(first.name, first.loc.start.offset, first.loc.end.offset);
@@ -202,15 +194,12 @@ function rewriteStylesheet(
 
   if (!edits.length) return css;
   edits.sort((a, b) => a.start - b.start);
-
   const parts: string[] = [];
   let end = 0;
-
   for (const edit of edits) {
     parts.push(css.slice(end, edit.start), edit.text);
     end = edit.end;
   }
   parts.push(css.slice(end));
-
   return parts.join('');
 }

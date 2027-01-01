@@ -121,7 +121,6 @@ describe('Content Script UIs', () => {
         const metadata = btoa(
           JSON.stringify({ registered: ['--static'], candidates: [] }),
         );
-
         fetch.mockResolvedValue({
           text: () =>
             Promise.resolve(
@@ -144,7 +143,6 @@ describe('Content Script UIs', () => {
           onMount: appendTestApp,
         });
         ui.mount();
-
         try {
           const staticName = getShadowRootCssPropertyName('--static');
           const dynamicName = getShadowRootCssPropertyName('--dynamic');
@@ -152,7 +150,6 @@ describe('Content Script UIs', () => {
           const documentCss = document.querySelector(
             'style[wxt-shadow-root-document-styles]',
           )?.textContent;
-
           expect(documentCss).toContain(`@property ${staticName}`);
           expect(documentCss).toContain(`@property ${dynamicName}`);
           expect(shadowCss).toContain(`color:var(${dynamicName})`);
@@ -373,7 +370,6 @@ describe('Content Script UIs', () => {
           '@property --color{syntax:"<color>";inherits:false;initial-value:red}';
         const css = `${property}.test{color:var(--color)}`;
         const uis: Awaited<ReturnType<typeof createShadowRootUi>>[] = [];
-
         try {
           for (const id of ['one@example.test', 'one-example.test']) {
             fakeBrowser.runtime.id = id;
@@ -430,9 +426,7 @@ describe('Content Script UIs', () => {
             inheritStyles,
             onMount: appendTestApp,
           });
-
           ui.mount();
-
           try {
             const style = document.head.querySelector(
               'style[wxt-shadow-root-document-styles]',

@@ -26,7 +26,7 @@ export default defineContentScript({
   );
   project.addFile(
     'entrypoints/two.content/style.css',
-    '.two { color: var(--shared); content: "--shared" }',
+    '.two { color: var(--shared); --wxt-3-abc-shared: red; content: "--shared" }',
   );
   await project.build();
 
@@ -47,4 +47,16 @@ export default defineContentScript({
   expect(one).toContain('--wxt-extension-id-placeholder-shared:red');
   expect(two).toContain('var(--wxt-extension-id-placeholder-shared)');
   expect(two).toContain('"--shared"');
+
+  for (const css of [one, two]) {
+    const header = css.slice(0, css.indexOf('*/'));
+    const metadata = JSON.parse(
+      Buffer.from(
+        header.slice(header.lastIndexOf(':') + 1),
+        'base64',
+      ).toString(),
+    );
+    expect(metadata.registered).toContain('--shared');
+    expect(metadata.candidates).toContain('--wxt-3-abc-shared');
+  }
 });

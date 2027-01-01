@@ -14,15 +14,15 @@ batches, on Windows with Bun 1.4.5 and an AMD Ryzen 5 3600.
 
 | Input bytes | Current split | #2005 | #2446 | AST static runtime | AST dynamic |
 | ----------: | ------------: | ----: | ----: | -----------------: | ----------: |
-|      16,828 |         0.082 | 0.122 | 0.100 |              0.083 |       1.704 |
-|      67,312 |         0.305 | 0.431 | 0.423 |              0.355 |       7.017 |
-|     269,248 |         1.229 | 1.743 | 1.654 |              1.391 |      39.986 |
+|      16,828 |         0.118 | 0.209 | 0.125 |              0.116 |       2.560 |
+|      67,312 |         0.305 | 0.429 | 0.413 |              0.328 |       6.717 |
+|     269,248 |         1.201 | 1.689 | 1.621 |              1.346 |      28.840 |
 
 | Input bytes | AST build transform | AST parsing alone |
 | ----------: | ------------------: | ----------------: |
-|      16,828 |               1.729 |             0.715 |
-|      67,312 |               7.124 |             2.678 |
-|     269,248 |              29.739 |            13.362 |
+|      16,828 |               3.007 |             0.887 |
+|      67,312 |               6.794 |             2.556 |
+|     269,248 |              27.900 |             9.799 |
 
 | Input bytes | Current output bytes | #2005 output bytes | #2446 / AST output bytes |
 | ----------: | -------------------: | -----------------: | -----------------------: |
@@ -39,14 +39,15 @@ equivalent to the AST implementation.
 
 Runtime figures include splitting. The static AST measurement substitutes the
 extension ID in CSS transformed during build; it excludes metadata decoding and
-DOM work.
+DOM work. These microbenchmarks do not include runtime collision checks.
 The build figure measures CSS extraction, registration collection and
 transformation, not Vite or disk I/O. AST parsing is measured separately;
 serialization is combined with the edit pass. Output sizes sum shadow and
 document CSS and exclude the build metadata header.
 
-In the separate `createShadowRootUi()` benchmark, median setup was 0.172 ms for
-CSS transformed during build and 1.765 ms for runtime CSS. This uses happy-dom and a mocked
+In the separate `createShadowRootUi()` benchmark, median setup was 0.178 ms for
+CSS transformed during build and 1.723 ms for runtime CSS. This uses happy-dom and a mocked
 fetch, includes context creation but not mounting, and Vitest warned that module
 runner getters could affect results. It does not measure full UI setup on either
-historical PR. Memory usage and end-to-end Vite build duration were not measured.
+historical PR. The fixture contains no collision candidates. Memory usage and
+end-to-end Vite build duration were not measured.

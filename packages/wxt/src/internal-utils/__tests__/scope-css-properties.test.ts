@@ -97,6 +97,28 @@ describe('scopeCssProperties', () => {
     expect(scopeCssProperties(css, 'wxt-test').css).toBe(css);
   });
 
+  it('collects possible collisions from property uses without collecting selectors or strings', () => {
+    const css = String.raw`
+.--wxt-selector {
+  --\77 xt-3-abc-color: red;
+  color: var(--wxt-3-abc-other, var(--wxt-3-abc-fallback));
+  content: "--wxt-string";
+  background: url("/--wxt-image.svg");
+}
+@container style(--wxt-3-abc-query: red) { .test { color: red } }
+`;
+    const result = scopeCssStylesheets([css], 'wxt-test');
+    expect(result.stylesheets[0]).toBe(css);
+    expect(result.candidates[0]).toEqual(
+      new Set([
+        '--wxt-3-abc-color',
+        '--wxt-3-abc-other',
+        '--wxt-3-abc-fallback',
+        '--wxt-3-abc-query',
+      ]),
+    );
+  });
+
   it('scopes references across stylesheets with shared registrations', () => {
     const first = scopeCssProperties(
       '@property --x{syntax:"*";inherits:true}',

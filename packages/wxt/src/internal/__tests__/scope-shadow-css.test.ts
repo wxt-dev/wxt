@@ -92,3 +92,35 @@ it('does not alter separate CSS assets that are not loaded by the UI', async () 
   expect(files.get(uiPath)).toContain('--wxt-extension-id-placeholder-x');
   expect(files.get(assetPath)).toBe(css);
 });
+
+it('records collision candidates across UI assets even without registrations', async () => {
+  const outDir = resolve('output');
+  const path = resolve(outDir, 'content-scripts/ui.css');
+  const css = String.raw`.x{--\77 xt-3-abc-color:red;color:var(--wxt-3-abc-other)}`;
+  files.set(path, css);
+
+  await scopeShadowCss(
+    [
+      {
+        entrypoints: fakeContentScriptEntrypoint({
+          name: 'ui',
+          options: { cssInjectionMode: 'ui' },
+        }),
+        chunks: [{ type: 'asset', fileName: 'content-scripts/ui.css' }],
+      },
+    ],
+    outDir,
+  );
+
+  const output = files.get(path)!;
+  const header = output.slice(0, output.indexOf('*/'));
+  const metadata = JSON.parse(
+    Buffer.from(header.slice(header.lastIndexOf(':') + 1), 'base64').toString(),
+  );
+
+  expect(metadata).toEqual({
+    registered: [],
+    candidates: ['--wxt-3-abc-color', '--wxt-3-abc-other'],
+  });
+  expect(output).toContain(css);
+});

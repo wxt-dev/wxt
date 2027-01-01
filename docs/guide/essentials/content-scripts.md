@@ -555,6 +555,12 @@ a shadow root outside `createShadowRootUi()` is not transformed. Registered
 properties also no longer inherit values set under their original names by the
 page; selectors inspecting inline `style` attributes may need updating.
 
+If a generated name collides with an unregistered property in the imported UI
+styles or that UI's `options.css`, `createShadowRootUi()` throws an error. Rename
+the unregistered property to resolve it. It also rejects a dynamic registration
+whose name matches an already scoped imported property. Names introduced
+separately by JavaScript or external stylesheets cannot be checked.
+
 :::warning `rem` Units Are Not Fully Isolated
 
 WXT resets most inherited styles via `all: initial`. This doesn't reset the `<html>` element's font size, which determines the relative size of `rem` units.
