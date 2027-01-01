@@ -93,6 +93,7 @@ export default defineConfig({
             import.meta.url,
             '../public/logo.svg',
           ),
+          react: 'vscode-icons:file-type-reactjs-official',
         },
       }),
       {
