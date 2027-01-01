@@ -6,6 +6,7 @@ import {
   fakeArray,
   fakeBackgroundEntrypoint,
   fakeBuildOutput,
+  fakeBuildStepOutput,
   fakeContentScriptEntrypoint,
   fakeEntrypoint,
   fakeGenericEntrypoint,
@@ -2351,6 +2352,105 @@ describe('Manifest Utils', () => {
       expect(wxt.logger.warnOnce).toHaveBeenCalledWith(
         expect.stringContaining('Firefox requires extension ID'),
       );
+    });
+  });
+
+  describe('actualBrowser compatibility', () => {
+    it('should generate Safari-compatible manifest rules for ios and custom safari targets', async () => {
+      const options = fakeOptionsEntrypoint({
+        outputDir: outDir,
+        skipped: false,
+      });
+      const contentScript = fakeContentScriptEntrypoint({
+        outputDir: contentScriptOutDir,
+        skipped: false,
+        options: {
+          cssInjectionMode: 'ui',
+          matches: ['https://example.com/*'],
+        },
+      });
+      const buildOutput = fakeBuildOutput({
+        steps: [
+          fakeBuildStepOutput({
+            chunks: [
+              {
+                type: 'chunk',
+                fileName: `content-scripts/${contentScript.name}.css`,
+                code: '',
+              } as any,
+            ],
+          }),
+        ],
+      });
+
+      const buildFor = async (
+        browser: string,
+        actualBrowser: 'chromium' | 'firefox' | 'safari',
+      ) => {
+        setFakeWxt({
+          config: {
+            browser,
+            actualBrowser,
+            command: 'build',
+            mode: 'production',
+            manifestVersion: 3,
+            manifest: {
+              name: 'Test Extension',
+              version: '1.0.0',
+            },
+            outDir,
+            suppressWarnings: {
+              firefoxDataCollection: true,
+              firefoxId: true,
+            },
+          },
+        });
+        return (await generateManifest([options, contentScript], buildOutput))
+          .manifest;
+      };
+
+      const safariManifest = await buildFor('safari', 'safari');
+      const iosManifest = await buildFor('ios', 'safari');
+      const customSafariManifest = await buildFor('my-safari', 'safari');
+
+      expect(iosManifest).toEqual(safariManifest);
+      expect(customSafariManifest).toEqual(safariManifest);
+      expect(iosManifest.options_ui?.open_in_tab).toBeUndefined();
+      expect(
+        JSON.stringify(iosManifest.web_accessible_resources),
+      ).not.toContain('use_dynamic_url');
+    });
+
+    it('should apply Firefox manifest rules when actualBrowser is firefox', async () => {
+      const sidepanel = fakeSidepanelEntrypoint({
+        outputDir: outDir,
+        skipped: false,
+      });
+      setFakeWxt({
+        config: {
+          browser: 'my-firefox',
+          actualBrowser: 'firefox',
+          manifestVersion: 3,
+          outDir,
+          manifest: {
+            version: '1.0.0',
+            version_name: '1.0.0-beta',
+          },
+          suppressWarnings: {
+            firefoxDataCollection: true,
+            firefoxId: true,
+          },
+        },
+      });
+
+      const { manifest } = await generateManifest(
+        [sidepanel],
+        fakeBuildOutput(),
+      );
+
+      expect(manifest.version_name).toBeUndefined();
+      expect(manifest.sidebar_action).toBeDefined();
+      expect(manifest.side_panel).toBeUndefined();
     });
   });
 

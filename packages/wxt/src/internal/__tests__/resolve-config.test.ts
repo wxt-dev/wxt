@@ -9,6 +9,7 @@ import { mock } from 'vitest-mock-extended';
 import { pathExists } from '../../internal-utils/fs-utils';
 import type { Logger } from '../../types';
 import { resolveConfig, resolveWxtUserModules } from '../resolve-config';
+import { resolveActualBrowser } from '../target-browser';
 
 vi.mock('../../internal-utils/fs-utils');
 const pathExistsMock = vi.mocked(pathExists);
@@ -124,6 +125,63 @@ describe('resolveConfig', () => {
       const config = await resolveConfig({ logger, imports: false }, 'build');
 
       expect(config.imports.dirs).toEqual([]);
+    });
+  });
+
+  describe('actualBrowser & targetBrowserMap', () => {
+    const logger = mock<Logger>();
+
+    it.each([
+      { browser: 'chrome', expectedActual: 'chromium', expectedMv: 3 },
+      { browser: 'edge', expectedActual: 'chromium', expectedMv: 3 },
+      { browser: 'opera', expectedActual: 'chromium', expectedMv: 3 },
+      { browser: 'brave', expectedActual: 'chromium', expectedMv: 3 },
+      { browser: 'firefox', expectedActual: 'firefox', expectedMv: 2 },
+      { browser: 'safari', expectedActual: 'safari', expectedMv: 2 },
+      { browser: 'ios', expectedActual: 'safari', expectedMv: 2 },
+      { browser: 'arc', expectedActual: 'chromium', expectedMv: 3 },
+    ])(
+      'should resolve $browser to actualBrowser=$expectedActual and mv=$expectedMv',
+      async ({ browser, expectedActual, expectedMv }) => {
+        const config = await resolveConfig({ logger, browser }, 'build');
+
+        expect(config.browser).toBe(browser);
+        expect(config.actualBrowser).toBe(expectedActual);
+        expect(config.manifestVersion).toBe(expectedMv);
+      },
+    );
+
+    it('should support custom targetBrowserMap entries and preserve browser label', async () => {
+      const config = await resolveConfig(
+        {
+          logger,
+          browser: 'my-safari',
+          targetBrowserMap: {
+            'my-safari': 'safari',
+            'my-firefox': 'firefox',
+          },
+        },
+        'build',
+      );
+
+      expect(config.browser).toBe('my-safari');
+      expect(config.actualBrowser).toBe('safari');
+      expect(config.manifestVersion).toBe(2);
+    });
+
+    it('should safely ignore Object.prototype keys and unknown map values', () => {
+      expect(resolveActualBrowser('constructor')).toBe('chromium');
+      expect(resolveActualBrowser('toString')).toBe('chromium');
+      expect(resolveActualBrowser('constructor', { custom: 'safari' })).toBe(
+        'chromium',
+      );
+      const inheritedMap = Object.create({ custom: 'safari' });
+      expect(resolveActualBrowser('custom', inheritedMap)).toBe('chromium');
+      expect(
+        resolveActualBrowser('custom', {
+          custom: 'invalid' as any,
+        }),
+      ).toBe('chromium');
     });
   });
 });
