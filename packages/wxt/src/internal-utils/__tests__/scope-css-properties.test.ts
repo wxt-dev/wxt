@@ -103,6 +103,8 @@ describe('scopeCssProperties', () => {
   --value: if(style(--other: --color):yes;else:no);
   --grouped-value: if(style(--other: (--color)):yes;else:no);
   --function-value: if(style(--other: fn(--color)):yes;else:no);
+  --nested-value: if(style(--other:style(--color)):yes;else:no);
+  --nested-if: if(style(--other:if(style(--color):yes;else:no)):yes;else:no);
   --after: if(style(--color:red):yes;else:no) style(--color:red);
   --branch-value: if(style(--color:red):style(--color:red);else:style(--color));
   --block-value: if(style(--color:red):{a:style(--color:red);b:style(--color:red)};else:no);
@@ -122,6 +124,8 @@ describe('scopeCssProperties', () => {
   --value: if(style(--other: --color):yes;else:no);
   --grouped-value: if(style(--other: (--color)):yes;else:no);
   --function-value: if(style(--other: fn(--color)):yes;else:no);
+  --nested-value: if(style(--other:style(--color)):yes;else:no);
+  --nested-if: if(style(--other:if(style(--wxt-test-color):yes;else:no)):yes;else:no);
   --after: if(style(--wxt-test-color:red):yes;else:no) style(--color:red);
   --branch-value: if(style(--wxt-test-color:red):style(--color:red);else:style(--color));
   --block-value: if(style(--wxt-test-color:red):{a:style(--color:red);b:style(--color:red)};else:no);

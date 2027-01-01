@@ -157,12 +157,13 @@ function rewriteStylesheet(
       if (type === FunctionToken) {
         const name = decodeIdentifier(raw.slice(start, end - 1)).toLowerCase();
         nextVarArgument = name === 'var';
-        const startsStyle = name === 'style' && context?.inIf;
+        const startsStyle =
+          name === 'style' && context?.inIf && !context.inValue;
         contexts.push({
           isIf: name === 'if',
           inIf: name === 'if' || !!context?.inIf,
-          inStyle: !!startsStyle || !!context?.inStyle,
-          inValue: startsStyle ? false : !!context?.inValue,
+          inStyle: name !== 'if' && (!!startsStyle || !!context?.inStyle),
+          inValue: name === 'if' || startsStyle ? false : !!context?.inValue,
         });
         depth++;
       } else if (
