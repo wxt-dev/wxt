@@ -2,3 +2,15 @@ body {
   padding: 2rem;
   background-color: white;
 }
+
+@property --wxt-color {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 16px;
+}
+
+.wxt-page-example {
+  --wxt-color: 24px;
+  color: black;
+  font-size: var(--wxt-color);
+}
