@@ -97,22 +97,30 @@ function rewriteStylesheet(
     offset: number,
     transition: boolean,
     query: boolean,
+    bareStyleQuery = false,
   ) {
     let nextVarArgument = false;
-    let queryName: { name: string; start: number; end: number } | undefined;
+    let queryName:
+      | { name: string; start: number; end: number; bare: boolean }
+      | undefined;
+    let bareQueryStart = bareStyleQuery;
     let depth = 0;
     tokenize(raw, (type, start, end) => {
       if (type !== WhiteSpace && type !== Comment) {
-        if (queryName && type === Colon) {
-          rename(
-            queryName.name,
-            offset + queryName.start,
-            offset + queryName.end,
-          );
+        if (queryName) {
+          const isBareQueryEnd = queryName.bare && type === RightParenthesis;
+
+          if (type === Colon || isBareQueryEnd) {
+            rename(
+              queryName.name,
+              offset + queryName.start,
+              offset + queryName.end,
+            );
+          }
         }
         queryName =
-          query && type === Ident
-            ? { name: raw.slice(start, end), start, end }
+          query && type === Ident && !nextVarArgument
+            ? { name: raw.slice(start, end), start, end, bare: bareQueryStart }
             : undefined;
         if (nextVarArgument && type === Ident) {
           rename(raw.slice(start, end), offset + start, offset + end);
@@ -120,6 +128,11 @@ function rewriteStylesheet(
           rename(raw.slice(start, end), offset + start, offset + end);
         }
         nextVarArgument = false;
+        bareQueryStart =
+          type === LeftParenthesis ||
+          (type === FunctionToken &&
+            decodeIdentifier(raw.slice(start, end - 1)).toLowerCase() ===
+              'style');
       }
       if (type === FunctionToken) {
         nextVarArgument =
@@ -131,6 +144,15 @@ function rewriteStylesheet(
         depth--;
       }
     });
+    if (queryName?.bare && bareStyleQuery) {
+      rename(queryName.name, offset + queryName.start, offset + queryName.end);
+    }
+  }
+
+  function renameRawStyleQuery(node: CssNode): boolean {
+    if (node.type !== 'Raw' || !node.loc) return false;
+    renameRaw(node.value, node.loc.start.offset, false, true, true);
+    return true;
   }
 
   walk(ast, {
@@ -142,6 +164,12 @@ function rewriteStylesheet(
         if (first?.type === 'Identifier' && first.loc) {
           rename(first.name, first.loc.start.offset, first.loc.end.offset);
         }
+      } else if (
+        node.type === 'FeatureFunction' &&
+        decodeIdentifier(node.feature).toLowerCase() === 'style' &&
+        renameRawStyleQuery(node.value)
+      ) {
+        return this.skip;
       } else if (node.type === 'Declaration') {
         if (node.loc) {
           rename(

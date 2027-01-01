@@ -91,6 +91,29 @@ describe('scopeCssProperties', () => {
     );
   });
 
+  it('scopes bare style queries without rewriting values or var arguments twice', () => {
+    const css = String.raw`
+@property --color{syntax:"*";inherits:true}
+.test{--color:red}
+@container style(--color){.test{color:red}}
+@container style( /* before */ --\63 olor /* after */ ){.test{color:red}}
+@container style((--color) and (--other:var(--color))){.test{color:red}}
+@container style(--other: --color){.test{color:red}}
+@container style(--unregistered){.test{color:red}}
+@supports (--other: var(--color)){.test{color:red}}
+`;
+    expect(scopeCssProperties(css, 'wxt-test').css).toBe(`
+@property --wxt-test-color{syntax:"*";inherits:true}
+.test{--wxt-test-color:red}
+@container style(--wxt-test-color){.test{color:red}}
+@container style( /* before */ --wxt-test-color /* after */ ){.test{color:red}}
+@container style((--wxt-test-color) and (--other:var(--wxt-test-color))){.test{color:red}}
+@container style(--other: --color){.test{color:red}}
+@container style(--unregistered){.test{color:red}}
+@supports (--other: var(--wxt-test-color)){.test{color:red}}
+`);
+  });
+
   it('preserves stylesheets without registered properties', () => {
     const css =
       '.test { --custom-variable: red; color: var(--custom-variable) }';
@@ -106,6 +129,7 @@ describe('scopeCssProperties', () => {
   background: url("/--wxt-image.svg");
 }
 @container style(--wxt-3-abc-query: red) { .test { color: red } }
+@container style(--wxt-3-abc-bare) { .test { color: red } }
 `;
     const result = scopeCssStylesheets([css], 'wxt-test');
     expect(result.stylesheets[0]).toBe(css);
@@ -115,6 +139,7 @@ describe('scopeCssProperties', () => {
         '--wxt-3-abc-other',
         '--wxt-3-abc-fallback',
         '--wxt-3-abc-query',
+        '--wxt-3-abc-bare',
       ]),
     );
   });
