@@ -31,6 +31,22 @@ export default defineConfig({
         propsDestructure: true,
       },
     },
+    // Enable JSX/TSX support via @vitejs/plugin-vue-jsx
+    jsx: true,
+  },
+});
+```
+
+You can also pass `@vitejs/plugin-vue-jsx` options directly to `vue.jsx`:
+
+```ts
+// wxt.config.ts
+export default defineConfig({
+  modules: ['@wxt-dev/module-vue'],
+  vue: {
+    jsx: {
+      transformOn: true,
+    },
   },
 });
 ```
