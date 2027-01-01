@@ -216,9 +216,10 @@ declare module "wxt/browser" {
       if (commentLines.length > 0) commentLines.push('');
       commentLines.push(`"${translation}"`);
     }
+    // Escape "*/" so messages like "Allow access to *://*/*" don't end the comment
     const comment =
       commentLines.length > 0
-        ? `/**\n${commentLines.map((line) => `     * ${line}`.trimEnd()).join('\n')}\n     */\n    `
+        ? `/**\n${commentLines.map((line) => `     * ${line.replaceAll('*/', '*\\/')}`.trimEnd()).join('\n')}\n     */\n    `
         : '';
     return `    ${comment}getMessage(
       messageName: ${keyType},
@@ -247,7 +248,8 @@ declare module "wxt/browser" {
 
   return {
     path: 'types/i18n.d.ts',
-    text: template.replace('{{ overrides }}', overrides.join('\n')),
+    // Use a function so "$" patterns in messages, like "$USER$'s", are kept as-is
+    text: template.replace('{{ overrides }}', () => overrides.join('\n')),
     tsReference: true,
   };
 }
