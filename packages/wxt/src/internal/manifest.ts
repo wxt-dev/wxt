@@ -1,9 +1,9 @@
-import { hash } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'path';
 
 import type { Browser } from '@wxt-dev/browser';
 import defu from 'defu';
+import { digest } from 'ohash';
 
 import {
   hashContentScriptOptions,
@@ -515,8 +515,7 @@ async function addDevModeServiceWorker(
     .find((chunk) => chunk.fileName === script);
   if (chunk?.type !== 'chunk' || chunk.code == null) return;
 
-  const codeHash = hash('sha256', chunk.code, 'base64url').slice(0, 12);
-  const fileName = `background-${codeHash}.js`;
+  const fileName = `background-${digest(chunk.code).slice(0, 12)}.js`;
   const src = JSON.stringify(`./${script}`);
   const code =
     background.type === 'module' ? `import ${src};` : `importScripts(${src});`;
