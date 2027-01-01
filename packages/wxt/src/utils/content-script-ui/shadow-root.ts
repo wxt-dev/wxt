@@ -100,14 +100,13 @@ export async function createShadowRootUi<TMounted>(
   };
 
   const mountFunctions = createMountFunctions(
+    ctx,
     {
       mount,
       remove,
     },
     options,
   );
-
-  ctx.onInvalidated(mountFunctions.remove);
 
   return {
     shadow,

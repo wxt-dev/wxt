@@ -4,6 +4,7 @@ import {
   isNotExist as removeDetector,
 } from '@1natsu/wait-element/detectors';
 
+import type { ContentScriptContext } from '../content-script-context';
 import { logger } from '../internal/logger';
 import type {
   ContentScriptAnchoredOptions,
@@ -139,10 +140,21 @@ function isFollowedByText(element: Element): boolean {
 }
 
 export function createMountFunctions<TMounted>(
+  ctx: ContentScriptContext,
   baseFunctions: BaseMountFunctions,
   options: ContentScriptUiOptions<TMounted>,
 ): MountFunctions {
   let autoMountInstance: AutoMount | undefined;
+  let removeInvaridatedListener: (() => void) | undefined;
+
+  const listenForInvalidated = () => {
+    removeInvaridatedListener ??= ctx.onInvalidated(remove);
+  };
+
+  const stopListeningForInvalidated = () => {
+    removeInvaridatedListener?.();
+    removeInvaridatedListener = undefined;
+  };
 
   const stopAutoMount = () => {
     autoMountInstance?.stopAutoMount();
@@ -150,6 +162,7 @@ export function createMountFunctions<TMounted>(
   };
 
   const mount = () => {
+    listenForInvalidated();
     baseFunctions.mount();
   };
 
@@ -158,12 +171,14 @@ export function createMountFunctions<TMounted>(
   const remove = () => {
     stopAutoMount();
     baseFunctions.remove();
+    stopListeningForInvalidated();
   };
 
   const autoMount = (autoMountOptions?: AutoMountOptions) => {
     if (autoMountInstance) {
       logger.warn('autoMount is already set.');
     }
+    listenForInvalidated();
     autoMountInstance = autoMountUi(
       { mount, unmount, stopAutoMount },
       {
