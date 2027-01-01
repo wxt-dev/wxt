@@ -4,6 +4,7 @@ import {
   isNotExist as removeDetector,
 } from '@1natsu/wait-element/detectors';
 
+import type { ContentScriptContext } from '../content-script-context';
 import { logger } from '../internal/logger';
 import type {
   ContentScriptAnchoredOptions,
@@ -141,29 +142,54 @@ function isFollowedByText(element: Element): boolean {
 export function createMountFunctions<TMounted>(
   baseFunctions: BaseMountFunctions,
   options: ContentScriptUiOptions<TMounted>,
+  ctx?: ContentScriptContext,
 ): MountFunctions {
   let autoMountInstance: AutoMount | undefined;
+  let isMounted = false;
+  let removeInvalidatedListener: (() => void) | undefined;
+
+  const ensureInvalidatedListener = () => {
+    if (ctx && !removeInvalidatedListener) {
+      removeInvalidatedListener = ctx.onInvalidated(remove);
+    }
+  };
+
+  const clearInvalidatedListener = () => {
+    removeInvalidatedListener?.();
+    removeInvalidatedListener = undefined;
+  };
 
   const stopAutoMount = () => {
     autoMountInstance?.stopAutoMount();
     autoMountInstance = undefined;
+    if (!isMounted) {
+      clearInvalidatedListener();
+    }
   };
 
   const mount = () => {
+    ensureInvalidatedListener();
+    isMounted = true;
     baseFunctions.mount();
   };
 
-  const unmount = baseFunctions.remove;
+  const unmount = () => {
+    isMounted = false;
+    baseFunctions.remove();
+  };
 
   const remove = () => {
+    isMounted = false;
     stopAutoMount();
     baseFunctions.remove();
+    clearInvalidatedListener();
   };
 
   const autoMount = (autoMountOptions?: AutoMountOptions) => {
     if (autoMountInstance) {
       logger.warn('autoMount is already set.');
     }
+    ensureInvalidatedListener();
     autoMountInstance = autoMountUi(
       { mount, unmount, stopAutoMount },
       {
