@@ -1,5 +1,25 @@
 // Custom TS definitions for non-TS packages
 
+// @types/css-tree only declares the root entry point. The low-level
+// tokenizer helpers below are available only through the subpath.
+declare module 'css-tree/tokenizer' {
+  export function findWhiteSpaceStart(css: string, offset: number): number;
+  export function findWhiteSpaceEnd(css: string, offset: number): number;
+  export function consumeName(css: string, offset: number): number;
+  export function consumeEscaped(css: string, offset: number): number;
+  export function isIdentifierStart(
+    first: number,
+    second: number,
+    third: number,
+  ): boolean;
+  export function isName(code: number): boolean;
+  export function isNewline(code: number): boolean;
+}
+
+declare module 'css-tree/utils' {
+  export { ident } from 'css-tree';
+}
+
 declare module 'web-ext' {
   export interface WebExtRunInstance {
     reloadAllExtensions(): Promise<void>;
@@ -19,7 +39,7 @@ declare module 'web-ext/util/logger' {
   export interface IConsoleStream {
     stopCapturing(): void;
     startCapturing(): void;
-    write(packet: Packet, options: unknown): void;
+    write(jsonString: string, options?: unknown): void;
     flushCapturedLogs(options: unknown): void;
   }
   export interface Packet {
@@ -31,4 +51,9 @@ declare module 'web-ext/util/logger' {
     constructor(options?: { verbose: false });
   }
   export const consoleStream: IConsoleStream;
+  export function createLogger(moduleURL?: string): {
+    info(msg: string): void;
+    warn(msg: string): void;
+    error(msg: string): void;
+  };
 }

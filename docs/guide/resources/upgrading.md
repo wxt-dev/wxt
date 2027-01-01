@@ -90,9 +90,9 @@ In v0.21, `web-ext` is now an optional peer dependency - if it's installed, the 
   pnpm add -D web-ext
   ```
 
-- **If you don't use this feature**: Don't install it and you can delete any `web-ext.config.ts` options and/or remove any `webExt.enabled: false` config
+- **If you don't use this feature**: Don't install it and you can delete any `web-ext.config.ts` options and/or remove any `webExt.disabled: true` config
 
-You can still disable this behavior by setting `webExt.enabled: false` in your `wxt.config.ts` file or `web-ext.config.ts` file if the package is present.
+You can still disable this behavior by setting `webExt.disabled: true` in your `wxt.config.ts` file or `web-ext.config.ts` file if the package is present.
 
 > Projects created with `wxt init` will include `web-ext` in their `package.json`, opting new projects into this feature by default.
 

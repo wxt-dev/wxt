@@ -47,7 +47,7 @@ async function getHelp(command: string): Promise<string> {
     new Response(proc.stdout).text(),
     proc.exited,
   ]);
-  if (exitCode !== 0)
+  if (exitCode)
     throw Error(
       `\`${args.join(' ')} --help\` failed with exit code ${exitCode}`,
     );

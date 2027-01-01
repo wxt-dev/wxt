@@ -3,6 +3,7 @@ import { resolve } from 'path';
 
 import type { Browser } from '@wxt-dev/browser';
 import defu from 'defu';
+import { digest } from 'ohash';
 
 import {
   hashContentScriptOptions,
@@ -148,8 +149,11 @@ export async function generateManifest(
     addDiscoveredThemeIcons(manifest, buildOutput);
   }
 
-  if (wxt.config.command === 'serve') addDevModeCsp(manifest);
-  if (wxt.config.command === 'serve') addDevModePermissions(manifest);
+  if (wxt.config.command === 'serve') {
+    addDevModeCsp(manifest);
+    addDevModePermissions(manifest);
+    await addDevModeServiceWorker(manifest, buildOutput);
+  }
 
   await wxt.hooks.callHook('build:manifestGenerated', wxt, manifest);
 
@@ -275,7 +279,7 @@ function addEntrypoints(
   if (history) {
     if (wxt.config.browser === 'firefox') {
       wxt.logger.warn(
-        'Bookmarks are not supported by Firefox. chrome_url_overrides.history was not added to the manifest',
+        'History is not supported by Firefox. chrome_url_overrides.history was not added to the manifest',
       );
     } else {
       manifest.chrome_url_overrides ??= {};
@@ -491,6 +495,33 @@ function discoverIcons(
   });
 
   return icons.length > 0 ? Object.fromEntries(icons) : undefined;
+}
+
+// Chromium can reuse the previous service worker when reopening a profile.
+// Version the worker URL by the bundled code (including inlined env values)
+// while keeping background.js at its usual path. Chrome 138 rejects queries.
+async function addDevModeServiceWorker(
+  manifest: Browser.runtime.Manifest,
+  buildOutput: Omit<BuildOutput, 'manifest'>,
+) {
+  if (manifest.manifest_version !== 3 || wxt.config.browser === 'safari')
+    return;
+  const background = manifest.background;
+  if (!background?.service_worker) return;
+
+  const script = background.service_worker;
+  const chunk = buildOutput.steps
+    .flatMap((step) => step.chunks)
+    .find((chunk) => chunk.fileName === script);
+  if (chunk?.type !== 'chunk' || chunk.code == null) return;
+
+  const fileName = `background-${digest(chunk.code).slice(0, 12)}.js`;
+  const src = JSON.stringify(`./${script}`);
+  const code =
+    background.type === 'module' ? `import ${src};` : `importScripts(${src});`;
+  await writeFileIfDifferent(resolve(wxt.config.outDir, fileName), code);
+  buildOutput.publicAssets.push({ type: 'asset', fileName });
+  background.service_worker = fileName;
 }
 
 function addDevModeCsp(manifest: Browser.runtime.Manifest): void {

@@ -29,7 +29,8 @@ export async function createShadowRootUi<TMounted>(
     css.push(`/* WXT Shadow Root Reset */ :host{all:initial !important;}`);
   }
   if (options.css) {
-    css.push(options.css);
+    // A stylesheet imported with ?raw can still have its leading BOM.
+    css.push(options.css.replace(/^\uFEFF/, ''));
   }
   if (ctx.options?.cssInjectionMode === 'ui') {
     const entryCss = await loadCss();
@@ -38,7 +39,7 @@ export async function createShadowRootUi<TMounted>(
   }
 
   // Some rules must be applied outside the shadow root, so split the CSS apart
-  const { shadowCss, documentCss } = splitShadowRootCss(css.join('\n').trim());
+  const { shadowCss, documentCss } = splitShadowRootCss(css.join('\n'));
 
   const {
     isolatedElement: uiContainer,
@@ -106,7 +107,7 @@ export async function createShadowRootUi<TMounted>(
     options,
   );
 
-  ctx.onInvalidated(remove);
+  ctx.onInvalidated(mountFunctions.remove);
 
   return {
     shadow,
@@ -141,8 +142,8 @@ export interface ShadowRootContentScriptUi<
 > extends ContentScriptUi<TMounted> {
   /**
    * The `HTMLElement` hosting the shadow root used to isolate the UI's styles.
-   * This is the element that get's added to the DOM. This element's style is
-   * not isolated from the webpage.
+   * This is the element that gets added to the DOM. This element's style is not
+   * isolated from the webpage.
    */
   shadowHost: HTMLElement;
   /**
@@ -171,7 +172,7 @@ export type ShadowRootContentScriptUiOptions<TMounted> =
      * imports/generates CSS and you've set `cssInjectionMode: "ui"`, the
      * imported CSS will be included automatically. You do not need to pass
      * those styles in here. This is for any additional styles not in the
-     * imported CSS.
+     * imported CSS. A single leading byte order mark is ignored.
      */
     css?: string;
     /**

@@ -152,7 +152,7 @@ cli
   .command('init [directory]', 'initialize a new project')
   .option('-t, --template <template>', 'template to use')
   .option('--pm <packageManager>', 'which package manager to use')
-  .option('--git', 'skip initialize git repo')
+  .option('--git', 'initialize git repository without confirmation')
   .action(
     wrapAction(
       async (directory, flags) => {

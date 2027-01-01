@@ -22,7 +22,7 @@ export type RunOptions = {
   chromiumArgs?: string[];
   /**
    * Control how data is persisted between launches. Either save data at a user
-   * level, project level, or don't persist data at all. Defaults to `project`.
+   * level, project level, or don't persist data at all. Defaults to `none`.
    */
   dataPersistence?: 'user' | 'project' | 'none';
   /**
@@ -84,7 +84,7 @@ export async function resolveRunOptions(
     options?.browserBinaries?.[target] ?? (await findBrowserBinary(target));
   if (!_browserBinary)
     throw Error(
-      `Could not find "${target}" binary.\n\nIf it is installed in a custom location, you can specify the path with the browserPaths option.`,
+      `Could not find "${target}" binary.\n\nIf it is installed in a custom location, you can specify the path with the browserBinaries option.`,
     );
 
   // Denormalize the path so it uses the correct path separator for the OS

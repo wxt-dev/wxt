@@ -8,6 +8,6 @@ export default defineContentScript({
       anchor: 'form[action="/search"]',
     });
     ui.mount();
-    console.log('Mounted iframe');
+    console.log('[WXT]: Mounted iframe');
   },
 });

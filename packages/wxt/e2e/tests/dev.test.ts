@@ -1,8 +1,57 @@
+import { writeFile } from 'node:fs/promises';
+
 import { describe, expect, it } from 'vitest';
 
 import { TestProject, occupyPort } from '../utils';
 
 describe('Dev Mode', () => {
+  it.each([
+    { type: undefined, loader: 'importScripts("./background.js")' },
+    { type: 'module', loader: 'import "./background.js"' },
+  ])(
+    'should version the Chrome service worker when an inlined env value changes ($loader)',
+    async ({ type, loader }) => {
+      const project = new TestProject();
+      const env = project.addFile('.env', 'VITE_WXT_TEST_URL=https://one.test');
+      project.addFile(
+        'entrypoints/background.ts',
+        `export default defineBackground({
+          type: ${JSON.stringify(type)},
+          main() { console.log(import.meta.env.VITE_WXT_TEST_URL) },
+        })`,
+      );
+
+      const server = await project.startServer({ webExt: { disabled: true } });
+      const outDir = '.output/chrome-mv3-dev';
+      const getWorker = async () => {
+        const manifest = await project.getOutputManifest(
+          `${outDir}/manifest.json`,
+        );
+        const worker = manifest.background.service_worker;
+        expect(await project.serializeFile(`${outDir}/${worker}`)).toContain(
+          loader,
+        );
+        return worker;
+      };
+
+      try {
+        const initial = await getWorker();
+        await server.restart();
+        expect(await getWorker()).toBe(initial);
+
+        await server.stop();
+        await writeFile(env, 'VITE_WXT_TEST_URL=https://two.test');
+        await server.start();
+        expect(await getWorker()).not.toBe(initial);
+        expect(
+          await project.serializeFile(`${outDir}/background.js`),
+        ).toContain('https://two.test');
+      } finally {
+        await server.stop();
+      }
+    },
+  );
+
   it('should not change ports when restarting the server', async () => {
     const project = new TestProject();
     project.addFile(
