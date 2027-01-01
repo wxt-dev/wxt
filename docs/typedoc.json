@@ -1,5 +1,5 @@
 {
-  "$schema": "https://typedoc.org/schema.json",
+  "$schema": "../node_modules/typedoc-plugin-markdown/typedoc-plugin-markdown.schema.json",
   "name": "API",
   "entryPointStrategy": "packages",
   "docsRoot": ".",
@@ -16,18 +16,15 @@
   ],
   "out": "./api/reference",
   "githubPages": false,
-  "excludePrivate": true,
   "excludeProtected": true,
   "excludeInternal": true,
   "readme": "none",
   "frontmatterGlobals": {
     "editLink": false
   },
-  "textContentMappings": {
-    "breadcrumbs.home": "API",
-    "footer.text": "Generated using [typedoc-plugin-markdown](https://www.npmjs.com/package/typedoc-plugin-markdown) and [TypeDoc](https://typedoc.org/)",
-    "title.indexPage": "API",
-    "title.modulePage": "{kind}: {name}"
+  "pageTitleTemplates": {
+    "index": "API",
+    "module": "{kind}: {name}"
   },
   "locales": {
     "en": {
