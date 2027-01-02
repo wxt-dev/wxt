@@ -161,7 +161,7 @@ function resolveChromiumArgs(
   return deduplicateArgs(
     [
       // Limit features to improve performance
-      ...CHROME_LAUNCHER_DEFAULT_FLAGS,
+      ...mergeDisabledFeatures(CHROME_LAUNCHER_DEFAULT_FLAGS, userArgs),
       // Enable debugging
       `--remote-debugging-port=${chromiumRemoteDebuggingPort}`,
       // Required for installing extensions
@@ -199,6 +199,25 @@ function resolveFirefoxArgs(
       '--remote-debugging-port': `${styleText(['bold', 'yellow'], 'Custom Firefox --remote-debugging-port argument ignored.')} Use ${styleText('cyan', 'firefoxRemoteDebuggingPort')} option instead.`,
       '--profile': `${styleText(['bold', 'yellow'], 'Custom Firefox --profile argument ignored.')} Use ${styleText('cyan', 'dataPersistence')} option instead.`,
     },
+  );
+}
+
+/**
+ * Chrome only reads the last `--disable-features` flag, so the user's features
+ * have to be added to the default flag instead of passed as a second one.
+ */
+function mergeDisabledFeatures(
+  defaultArgs: string[],
+  userArgs: string[] | undefined,
+): string[] {
+  const prefix = '--disable-features=';
+  const userFeatures = (userArgs ?? [])
+    .filter((arg) => arg.startsWith(prefix))
+    .map((arg) => arg.slice(prefix.length))
+    .filter(Boolean);
+
+  return defaultArgs.map((arg) =>
+    arg.startsWith(prefix) ? [arg, ...userFeatures].join(',') : arg,
   );
 }
 

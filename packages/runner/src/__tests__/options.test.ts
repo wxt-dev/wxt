@@ -139,6 +139,28 @@ describe('Options', () => {
       );
     });
 
+    it('should add user provided --disable-features to the default ones', async () => {
+      const defaults = await resolveRunOptions({});
+      const defaultFlag = defaults.chromiumArgs.find((arg) =>
+        arg.startsWith('--disable-features='),
+      );
+
+      const actual = await resolveRunOptions({
+        chromiumArgs: [
+          '--disable-features=DisableLoadExtensionCommandLineSwitch',
+          '--disable-features=FeatureA,FeatureB',
+        ],
+      });
+
+      expect(
+        actual.chromiumArgs.filter((arg) =>
+          arg.startsWith('--disable-features'),
+        ),
+      ).toEqual([
+        `${defaultFlag},DisableLoadExtensionCommandLineSwitch,FeatureA,FeatureB`,
+      ]);
+    });
+
     it('should combine default args with user provided ones', async () => {
       const actual = await resolveRunOptions({
         chromiumArgs: ['--window-size=1920,1080'],
