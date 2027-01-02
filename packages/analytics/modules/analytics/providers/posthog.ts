@@ -19,10 +19,12 @@ export interface PostHogProviderOptions {
   errorTracking?: boolean;
 }
 
+const TRAILING_SLASH_REGEX = /\/$/;
+
 export const posthog = defineAnalyticsProvider<PostHogProviderOptions>(
   (_, config, options) => {
     const apiHost = (options.apiHost ?? 'https://us.i.posthog.com').replace(
-      /\/$/,
+      TRAILING_SLASH_REGEX,
       '',
     );
 

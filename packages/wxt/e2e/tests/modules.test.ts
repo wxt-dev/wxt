@@ -6,6 +6,9 @@ import type { InlineConfig, UnlistedScriptEntrypoint } from '../../src';
 import { normalizePath } from '../../src';
 import { TestProject } from '../utils';
 
+const SCRIPT_SRC_RE = /<script[^>]*\ssrc="([^"]+)"/;
+const LEADING_SLASH_RE = /^\//;
+
 describe('Module Helpers', () => {
   describe('options', () => {
     it('should receive the options defined in wxt.config.ts based on the configKey field', async () => {
@@ -298,12 +301,12 @@ describe('Module Helpers', () => {
           project.resolvePath('.output/chrome-mv3', htmlFile),
           'utf-8',
         );
-        const match = html.match(/<script[^>]*\ssrc="([^"]+)"/);
+        const match = html.match(SCRIPT_SRC_RE);
         if (!match) throw Error(`No script tag in ${htmlFile}`);
         return readFile(
           project.resolvePath(
             '.output/chrome-mv3',
-            match[1].replace(/^\//, ''),
+            match[1].replace(LEADING_SLASH_RE, ''),
           ),
           'utf-8',
         );

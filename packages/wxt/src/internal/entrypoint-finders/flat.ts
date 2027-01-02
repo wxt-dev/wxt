@@ -13,6 +13,8 @@ import type {
 } from '../../types';
 import { VIRTUAL_NOOP_BACKGROUND_MODULE_ID } from '../constants';
 
+const INDEX_FILE_RE = /index\..+$/;
+
 const PATH_GLOB_TO_TYPE_MAP: Record<string, Entrypoint['type']> = {
   'sandbox.html': 'sandbox',
   'sandbox/index.html': 'sandbox',
@@ -96,7 +98,7 @@ export class FlatEntrypointFinder implements EntrypointFinder {
       .filter(({ name, inputPath }, _, entrypointInfos) => {
         // Remove <name>/index.* if <name>/index.html exists
         if (inputPath.endsWith('.html')) return true;
-        const isIndexFile = /index\..+$/.test(inputPath);
+        const isIndexFile = INDEX_FILE_RE.test(inputPath);
         if (!isIndexFile) return true;
 
         const hasIndexHtml = entrypointInfos.some(

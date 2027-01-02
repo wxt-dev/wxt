@@ -9,6 +9,11 @@ import { normalizePath } from '../../../../internal-utils/path-utils';
 import { virtualModules } from '../../../../internal-utils/virtual-modules';
 import type { ResolvedConfig, WxtDevServer } from '../../../../types';
 
+const HTML_FILE_RE = /\.html$/;
+const CHUNK_PATH_RE = new RegExp('^/chunks/');
+// oxlint-disable-next-line no-control-regex
+const NOOP_ID_RE = new RegExp('^\x00noop');
+
 // Stored outside the plugin to effect all instances of the devHtmlPrerender plugin.
 const inlineScriptContents: Record<string, string> = {};
 
@@ -43,7 +48,7 @@ export function devHtmlPrerender(
       // before the paths are replaced with their bundled path
       transform: {
         filter: {
-          id: /\.html$/,
+          id: HTML_FILE_RE,
         },
         handler(code, id) {
           if (config.command !== 'serve' || server == null) return;
@@ -136,7 +141,7 @@ export function devHtmlPrerender(
       apply: 'serve',
       resolveId: {
         filter: {
-          id: [new RegExp(`^${virtualInlineScript}`), new RegExp('^/chunks/')],
+          id: [new RegExp(`^${virtualInlineScript}`), CHUNK_PATH_RE],
         },
         handler(id) {
           // Ignore chunks during HTML file pre-rendering
@@ -149,11 +154,7 @@ export function devHtmlPrerender(
       },
       load: {
         filter: {
-          id: [
-            new RegExp(`^${resolvedVirtualInlineScript}`),
-            //eslint-disable-next-line no-control-regex
-            new RegExp('^\x00noop'),
-          ],
+          id: [new RegExp(`^${resolvedVirtualInlineScript}`), NOOP_ID_RE],
         },
         handler(id) {
           // Ignore chunks during HTML file pre-rendering

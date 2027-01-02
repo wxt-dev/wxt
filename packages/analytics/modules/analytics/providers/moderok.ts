@@ -7,6 +7,7 @@ const SDK_VERSION = 'wxt/0.1.0';
 const DEFAULT_ENDPOINT = 'https://api.moderok.dev/v1/events';
 const PING_STORAGE_KEY = 'moderok:last-ping-date';
 const FIRST_OPEN_STORAGE_KEY = 'moderok:first-open';
+const LAST_PATH_SEGMENT_RE = /\/[^/]*$/;
 
 export interface ModerokProviderOptions {
   appKey: string;
@@ -146,7 +147,7 @@ function buildUninstallUrl(
   redirectUrl?: string,
 ): string {
   const url = new URL(endpoint);
-  url.pathname = url.pathname.replace(/\/[^/]*$/, '/uninstall');
+  url.pathname = url.pathname.replace(LAST_PATH_SEGMENT_RE, '/uninstall');
   url.searchParams.set('app', appKey);
   url.searchParams.set('uid', userId);
   if (redirectUrl) url.searchParams.set('redirect', redirectUrl);

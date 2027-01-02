@@ -3,6 +3,8 @@ import { styleText } from 'node:util';
 
 import { wxt } from './wxt';
 
+const ERROR_LOCATION_RE = /\(\d+:\d+\)$/;
+
 export interface BabelSyntaxError extends SyntaxError {
   code: 'BABEL_PARSER_SYNTAX_ERROR';
   frame?: string;
@@ -23,7 +25,7 @@ export function logBabelSyntaxError(error: BabelSyntaxError) {
     filename = error.id;
   }
   let message = error.message.replace(
-    /\(\d+:\d+\)$/,
+    ERROR_LOCATION_RE,
     `(${filename}:${error.loc.line}:${error.loc.column + 1})`,
   );
   if (error.frame) {
