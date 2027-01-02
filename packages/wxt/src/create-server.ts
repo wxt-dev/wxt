@@ -131,14 +131,16 @@ async function createServerInternal(): Promise<WxtDevServer> {
       keyboardShortcuts.stop();
       await wxt.reloadConfig();
       await wxt.runner.openBrowser();
-      keyboardShortcuts.start();
-      keyboardShortcuts.printHelp({
-        canReopenBrowser:
-          !wxt.config.webExt.config.disabled && !!wxt.runner.canOpen?.(),
-      });
+      await startKeyboardShortcuts();
     },
   };
   const keyboardShortcuts = createKeyboardShortcuts(server);
+  const startKeyboardShortcuts = async () => {
+    const canReopenBrowser =
+      !wxt.config.webExt.config.disabled && !!(await wxt.runner.canOpen?.());
+    keyboardShortcuts.start({ canReopenBrowser });
+    keyboardShortcuts.printHelp();
+  };
 
   const buildAndOpenBrowser = async () => {
     try {
@@ -174,11 +176,7 @@ async function createServerInternal(): Promise<WxtDevServer> {
 
     // Open browser after everything is ready to go.
     await wxt.runner.openBrowser();
-    keyboardShortcuts.start();
-    keyboardShortcuts.printHelp({
-      canReopenBrowser:
-        !wxt.config.webExt.config.disabled && !!wxt.runner.canOpen?.(),
-    });
+    await startKeyboardShortcuts();
   };
 
   builderServer.on?.('close', () => keyboardShortcuts.stop());
