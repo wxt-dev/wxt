@@ -330,8 +330,8 @@ function resolveZipConfig(
       // Tests
       '**/__tests__/**',
       '**/*.+(test|spec).?(c|m)+(j|t)s?(x)',
-      // Output directory
-      `${path.relative(root, outBaseDir)}/**`,
+      // Output directory, relative to the sources root like all other patterns
+      `${path.relative(mergedConfig.zip?.sourcesRoot ?? root, outBaseDir)}/**`,
       // From user
       ...(mergedConfig.zip?.excludeSources ?? []),
     ],
