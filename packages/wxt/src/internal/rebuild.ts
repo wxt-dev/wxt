@@ -38,39 +38,40 @@ export async function rebuild(
   warnings: any[][];
 }> {
   const spinner = createSpinner('Preparing...').start();
+  try {
+    // Update types directory with new files and types
+    await generateWxtDir(allEntrypoints).catch((err) => {
+      wxt.logger.warn('Failed to update .wxt directory:', err);
+      // Throw the error if doing a regular build, don't for dev mode.
+      if (wxt.config.command === 'build') throw err;
+    });
 
-  // Update types directory with new files and types
-  await generateWxtDir(allEntrypoints).catch((err) => {
-    wxt.logger.warn('Failed to update .wxt directory:', err);
-    // Throw the error if doing a regular build, don't for dev mode.
-    if (wxt.config.command === 'build') throw err;
-  });
+    // Build and merge the outputs
+    const newOutput = await buildEntrypoints(entrypointGroups, spinner);
+    const mergedOutput: Omit<BuildOutput, 'manifest'> = {
+      steps: [...existingOutput.steps, ...newOutput.steps],
+      // Do not merge existing because all publicAssets copied every time
+      publicAssets: newOutput.publicAssets,
+    };
 
-  // Build and merge the outputs
-  const newOutput = await buildEntrypoints(entrypointGroups, spinner);
-  const mergedOutput: Omit<BuildOutput, 'manifest'> = {
-    steps: [...existingOutput.steps, ...newOutput.steps],
-    // Do not merge existing because all publicAssets copied every time
-    publicAssets: newOutput.publicAssets,
-  };
+    const { manifest: newManifest, warnings: manifestWarnings } =
+      await generateManifest(allEntrypoints, mergedOutput);
 
-  const { manifest: newManifest, warnings: manifestWarnings } =
-    await generateManifest(allEntrypoints, mergedOutput);
+    const finalOutput: BuildOutput = {
+      manifest: newManifest,
+      ...mergedOutput,
+    };
 
-  const finalOutput: BuildOutput = {
-    manifest: newManifest,
-    ...mergedOutput,
-  };
+    // Write manifest
+    await writeManifest(newManifest, finalOutput);
 
-  // Write manifest
-  await writeManifest(newManifest, finalOutput);
-
-  // Stop the spinner and remove it from the CLI output
-  spinner.clear().stop();
-
-  return {
-    output: finalOutput,
-    manifest: newManifest,
-    warnings: manifestWarnings,
-  };
+    return {
+      output: finalOutput,
+      manifest: newManifest,
+      warnings: manifestWarnings,
+    };
+  } finally {
+    // Stop the spinner and remove it from the CLI output, even if a step throws
+    spinner.clear().stop();
+  }
 }
