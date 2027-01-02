@@ -301,6 +301,35 @@ describe('TypeScript Project', () => {
     `);
   });
 
+  it('should generate valid types when messages contain special characters', async () => {
+    const project = new TestProject();
+    project.addFile('entrypoints/unlisted.html', '<html></html>');
+    project.addFile(
+      'public/_locales/en/messages.json',
+      JSON.stringify({
+        profile: { message: "$USER$'s profile" },
+        command: { message: 'Run `$COMMAND$` for $$5' },
+        hosts: {
+          message: 'Allow access to *://*/*',
+          description: 'Asks for the *://*/* permission',
+        },
+      }),
+    );
+    project.setConfigFileConfig({
+      manifest: {
+        default_locale: 'en',
+      },
+    });
+
+    await project.prepare();
+
+    const output = await project.serializeFile('.wxt/types/i18n.d.ts');
+    expect(output).toContain(`* "$USER$'s profile"\n`);
+    expect(output).toContain('* "Run `$COMMAND$` for $$5"\n');
+    expect(output).toContain('* "Allow access to *://*\\/*"\n');
+    expect(output).toContain('* Asks for the *://*\\/* permission\n');
+  });
+
   it('should reference all the required types in a single declaration file', async () => {
     const project = new TestProject();
     project.addFile('entrypoints/unlisted.html', '<html></html>');
