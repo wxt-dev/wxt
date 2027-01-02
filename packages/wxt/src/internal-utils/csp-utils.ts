@@ -1,3 +1,5 @@
+const WHITESPACE_REGEX = /\s+/;
+
 /**
  * Directive names that make up CSPs. There are more, this is all I need for the
  * plugin.
@@ -17,8 +19,15 @@ export class ContentSecurityPolicy {
     if (csp) {
       const sections = csp.split(';').map((section) => section.trim());
       this.data = sections.reduce<Record<string, string[]>>((data, section) => {
-        const [key, ...values] = section.split(' ').map((item) => item.trim());
-        if (key) data[key] = values;
+        const [rawKey, ...rawValues] = section
+          .split(WHITESPACE_REGEX)
+          .filter(Boolean);
+        const key = rawKey?.toLowerCase();
+        // Per W3C CSP3 §2.2.1, directive names are ASCII case-insensitive and
+        // subsequent duplicate directives are ignored.
+        if (key && !Object.hasOwn(data, key)) {
+          data[key] = rawValues;
+        }
         return data;
       }, {});
     } else {
@@ -28,11 +37,13 @@ export class ContentSecurityPolicy {
 
   /** Ensure a set of values are listed under a directive. */
   add(directive: CspDirective, ...newValues: string[]): ContentSecurityPolicy {
-    const values = this.data[directive] ?? [];
+    const key = directive.toLowerCase();
+    const values = Object.hasOwn(this.data, key) ? this.data[key] : [];
     newValues.forEach((newValue) => {
-      if (!values.includes(newValue)) values.push(newValue);
+      const trimmed = newValue.trim();
+      if (trimmed && !values.includes(trimmed)) values.push(trimmed);
     });
-    this.data[directive] = values;
+    this.data[key] = values;
     return this;
   }
 
@@ -42,6 +53,7 @@ export class ContentSecurityPolicy {
       const ro = ContentSecurityPolicy.DIRECTIVE_ORDER[r] ?? 2;
       return lo - ro;
     });
+    if (directives.length === 0) return '';
     return directives.map((entry) => entry.flat().join(' ')).join('; ') + ';';
   }
 }
