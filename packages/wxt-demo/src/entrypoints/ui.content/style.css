@@ -4,3 +4,14 @@
 html {
   background-color: black;
 }
+
+@property --wxt-color {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: black;
+}
+
+div {
+  --wxt-color: blue !important;
+  color: var(--wxt-color) !important;
+}

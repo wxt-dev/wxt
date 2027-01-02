@@ -31,8 +31,11 @@ const inlineDeps = [
 console.log();
 consola.info('Transforming inline dependencies...');
 const res = await Rolldown.build(
-  [...inlineDeps, 'css-tree'].map((id): Rolldown.BuildOptions => ({
-    input: id === 'css-tree' ? 'src/internal-utils/css-tree.ts' : id,
+  [...inlineDeps, 'css-tree', 'css-ast'].map((id): Rolldown.BuildOptions => ({
+    input:
+      id === 'css-tree' || id === 'css-ast'
+        ? `src/internal-utils/${id}.ts`
+        : id,
     output: {
       dir: 'inline',
       entryFileNames: `${id}/index.mjs`,
@@ -108,6 +111,7 @@ export default defineConfig([
     unbundle: true,
     alias: {
       '../internal-utils/css-tree': resolve('inline/css-tree/index.mjs'),
+      '../internal-utils/css-ast': resolve('inline/css-ast/index.mjs'),
     },
     deps: {
       neverBundle: ['wxt/browser', 'virtual:app-config'],

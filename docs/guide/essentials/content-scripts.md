@@ -524,6 +524,43 @@ Full examples:
 - [react-content-script-ui](https://github.com/wxt-dev/examples/tree/main/examples/react-content-script-ui)
 - [tailwindcss](https://github.com/wxt-dev/examples/tree/main/examples/tailwindcss)
 
+#### Registered CSS Properties
+
+CSS `@property` registrations apply to the entire document, even when they
+come from a shadow root. WXT namespaces registered property names to prevent
+conflicts with the page and other extensions. Unregistered properties are not
+renamed.
+
+WXT transforms imported `cssInjectionMode: 'ui'` styles during the build and
+uses the extension ID to finish the namespace when the UI loads. CSS passed
+through `options.css` is transformed at runtime. The same extension ID produces
+the same names across its UI stylesheets.
+
+If JavaScript reads or writes a registered property, use its scoped name:
+
+```ts
+import { getShadowRootCssPropertyName } from 'wxt/utils/content-script-ui/shadow-root';
+
+element.style.setProperty(getShadowRootCssPropertyName('--progress'), '42px');
+```
+
+Existing JavaScript using the original name must be updated. Call the helper
+only for registered properties, unregistered properties keep their names.
+
+WXT detects registrations in imported UI styles and in the `options.css` passed
+to that UI. It cannot detect registrations added later through other
+stylesheets, `CSS.registerProperty()`, or another UI's dynamic CSS. References
+to those registrations must be coordinated separately. Similarly, CSS added to
+a shadow root outside `createShadowRootUi()` is not transformed. Registered
+properties also no longer inherit values set under their original names by the
+page; selectors inspecting inline `style` attributes may need updating.
+
+If a generated name collides with an unregistered property in the imported UI
+styles or that UI's `options.css`, `createShadowRootUi()` throws an error. Rename
+the unregistered property to resolve it. It also rejects a dynamic registration
+whose name matches an already scoped imported property. Names introduced
+separately by JavaScript or external stylesheets cannot be checked.
+
 :::warning `rem` Units Are Not Fully Isolated
 
 WXT resets most inherited styles via `all: initial`. This doesn't reset the `<html>` element's font size, which determines the relative size of `rem` units.

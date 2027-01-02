@@ -23,6 +23,44 @@ describe('Detect Dev Changes', () => {
     setWxtForTesting(fakeWxt());
   });
 
+  it('rebuilds every UI content script when a UI script changes', () => {
+    const changedPath = '/root/one.content.ts';
+    const first = fakeContentScriptEntrypoint({
+      options: { cssInjectionMode: 'ui' },
+    });
+    const second = fakeContentScriptEntrypoint({
+      options: { cssInjectionMode: 'ui' },
+    });
+    const regular = fakeContentScriptEntrypoint({
+      options: { cssInjectionMode: 'manifest' },
+    });
+    const steps: BuildStepOutput[] = [
+      {
+        entrypoints: first,
+        chunks: [fakeOutputChunk({ moduleIds: [changedPath] })],
+      },
+      {
+        entrypoints: second,
+        chunks: [fakeOutputChunk({ moduleIds: ['/root/two.content.ts'] })],
+      },
+      {
+        entrypoints: regular,
+        chunks: [fakeOutputChunk({ moduleIds: ['/root/regular.content.ts'] })],
+      },
+    ];
+    const result = detectDevChanges([changedPath], {
+      manifest: fakeManifest(),
+      publicAssets: [],
+      steps,
+    });
+
+    expect(result.type).toBe('content-script-reload');
+    if (result.type === 'content-script-reload') {
+      expect(result.rebuildGroups).toEqual([first, second]);
+      expect(result.cachedOutput.steps).toEqual([steps[2]]);
+    }
+  });
+
   describe('No changes', () => {
     it("should return 'no-change' when the changed file isn't used by any of the entrypoints", () => {
       const changes = ['/some/path.ts'];
