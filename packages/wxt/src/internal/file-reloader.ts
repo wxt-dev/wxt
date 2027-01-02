@@ -130,6 +130,8 @@ export function createFileReloader(server: WxtDevServer) {
 
         // Perform reloads
         if (hasNewEntrypoints || changes.type === 'extension-reload') {
+          // MV3 reinjects content scripts when the new background sends
+          // `wxt:background-initialized`. Sending them here would run them twice.
           server.reloadExtension();
           wxt.logger.success(`Reloaded extension`);
         } else if (changes.type === 'html-reload') {

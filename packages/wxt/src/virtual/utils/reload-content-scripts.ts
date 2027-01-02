@@ -4,13 +4,23 @@ import { MatchPattern } from 'wxt/utils/match-patterns';
 import type { ReloadContentScriptPayload } from '../../utils/internal/dev-server-websocket';
 import { logger } from '../../utils/internal/logger';
 
-export function reloadContentScript(payload: ReloadContentScriptPayload) {
+const pendingReloads = new Set<Promise<unknown>>();
+
+export function reloadContentScript(payload: ReloadContentScriptPayload): void {
   const manifest = browser.runtime.getManifest();
-  if (manifest.manifest_version == 2) {
-    void reloadContentScriptMv2(payload);
-  } else {
-    void reloadContentScriptMv3(payload);
-  }
+  const promise = (
+    manifest.manifest_version == 2
+      ? reloadContentScriptMv2(payload)
+      : reloadContentScriptMv3(payload)
+  ).catch((err) => {
+    logger.error('Failed to reload content script:', err);
+  });
+  pendingReloads.add(promise);
+  promise.finally(() => pendingReloads.delete(promise));
+}
+
+export async function waitForPendingContentScriptReloads(): Promise<void> {
+  await Promise.allSettled(pendingReloads);
 }
 
 export async function reloadContentScriptMv3({
@@ -78,7 +88,7 @@ async function reloadManifestContentScriptNow(
     ]);
   }
 
-  await reloadTabsForContentScript(contentScript);
+  await reloadTabsForContentScript(contentScript, existing?.css);
 }
 
 export async function reloadRuntimeContentScriptMv3(
@@ -103,23 +113,69 @@ export async function reloadRuntimeContentScriptMv3(
   }
 
   await browser.scripting.updateContentScripts(matches);
-  await reloadTabsForContentScript(contentScript);
+  // Runtime registrations can narrow the URLs, change the world, or group
+  // several entrypoints. Only reinject the changed files in each registration.
+  await Promise.all(
+    matches.map((script) =>
+      reloadTabsForContentScript({
+        ...script,
+        matches: script.matches ?? [],
+        js: script.js?.filter((file) => contentScript.js?.includes(file)),
+        css: script.css?.filter((file) => contentScript.css?.includes(file)),
+      }),
+    ),
+  );
 }
 
-async function reloadTabsForContentScript(contentScript: ContentScript) {
+async function reloadTabsForContentScript(
+  contentScript: ContentScript,
+  previousCss = contentScript.css,
+) {
   const allTabs = await browser.tabs.query({});
   const matchPatterns = contentScript.matches.map(
+    (match) => new MatchPattern(match),
+  );
+  const excludeMatchPatterns = (contentScript.excludeMatches ?? []).map(
     (match) => new MatchPattern(match),
   );
   const matchingTabs = allTabs.filter((tab) => {
     const url = tab.url;
     if (!url) return false;
-    return !!matchPatterns.find((pattern) => pattern.includes(url));
+    const isMatch = matchPatterns.some((pattern) => pattern.includes(url));
+    if (!isMatch) return false;
+    return !excludeMatchPatterns.some((pattern) => pattern.includes(url));
   });
   await Promise.all(
     matchingTabs.map(async (tab) => {
       try {
-        await browser.tabs.reload(tab.id!);
+        if (contentScript.allFrames) {
+          // Direct injection with allFrames would bypass per-frame URL checks.
+          // Let the browser apply the updated registration in each frame.
+          await browser.tabs.reload(tab.id!);
+          return;
+        }
+        const target = { tabId: tab.id! };
+        if (previousCss?.length) {
+          await browser.scripting
+            .removeCSS({ target, files: previousCss })
+            .catch(() => {});
+        }
+        if (contentScript.css?.length) {
+          await browser.scripting.insertCSS({
+            target,
+            files: contentScript.css,
+          });
+        }
+        if (!contentScript.js?.length) return;
+        // Awaiting executeScript would block the queue if main() waits for
+        // the next reload to invalidate its context.
+        void browser.scripting
+          .executeScript({
+            target,
+            files: contentScript.js,
+            world: contentScript.world,
+          })
+          .catch((err) => logger.warn('Failed to reload tab:', err));
       } catch (err) {
         logger.warn('Failed to reload tab:', err);
       }
