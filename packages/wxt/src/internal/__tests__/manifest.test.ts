@@ -294,6 +294,94 @@ describe('Manifest Utils', () => {
 
         expect((actual.browser_action as any).default_area).toBe('menupanel');
       });
+
+      it.each([
+        {
+          type: 'browser_action',
+          expected: {
+            default_area: 'navbar',
+            theme_icons: [{ light: 'light.png', dark: 'dark.png', size: 16 }],
+          },
+        },
+        { type: 'page_action', expected: {} },
+      ] as const)(
+        'should only keep the settings from `action` that `$type` supports for mv2',
+        async ({ type, expected }) => {
+          const popup = fakePopupEntrypoint({
+            options: {
+              actionType: type,
+              // @ts-expect-error: Force this to be undefined instead of inheriting the random value
+              defaultIcon: null,
+              // @ts-expect-error: Same as above
+              defaultTitle: null,
+            },
+            outputDir: outDir,
+            skipped: false,
+          });
+          const buildOutput = fakeBuildOutput();
+          setFakeWxt({
+            config: {
+              outDir,
+              manifestVersion: 2,
+              manifest: {
+                action: {
+                  default_icon: 'toolbar-16.png',
+                  default_title: 'Action Title',
+                  default_state: 'disabled',
+                  default_area: 'navbar',
+                  theme_icons: [
+                    { light: 'light.png', dark: 'dark.png', size: 16 },
+                  ],
+                },
+              },
+            },
+          });
+
+          const { manifest: actual } = await generateManifest(
+            [popup],
+            buildOutput,
+          );
+
+          expect(actual.action).toBeUndefined();
+          expect(actual[type]).toEqual({
+            default_icon: 'toolbar-16.png',
+            default_title: 'Action Title',
+            default_popup: 'popup.html',
+            ...expected,
+          });
+        },
+      );
+
+      it('should ignore `action` for mv2 when `browser_action` is also defined', async () => {
+        const popup = popupEntrypoint('browser_action');
+        const buildOutput = fakeBuildOutput();
+        setFakeWxt({
+          config: {
+            outDir,
+            manifestVersion: 2,
+            manifest: {
+              action: { default_area: 'navbar' },
+              browser_action: {
+                default_title: 'Browser Action',
+                theme_icons: [],
+              },
+            },
+          },
+        });
+
+        const { manifest: actual } = await generateManifest(
+          [popup],
+          buildOutput,
+        );
+
+        expect(actual.action).toBeUndefined();
+        expect(actual.browser_action).toEqual({
+          default_icon: popup.options.defaultIcon,
+          default_title: popup.options.defaultTitle,
+          default_popup: 'popup.html',
+          theme_icons: [],
+        });
+      });
     });
 
     describe('action without popup', () => {
@@ -338,6 +426,30 @@ describe('Manifest Utils', () => {
         expect(actual.action).toBeUndefined();
         expect(actual.browser_action).toEqual(wxt.config.manifest.action);
         expect(actual.page_action).toBeUndefined();
+      });
+
+      it('should leave `default_state` out of the `browser_action` generated for MV2', async () => {
+        const buildOutput = fakeBuildOutput();
+        setFakeWxt({
+          config: {
+            outDir,
+            manifestVersion: 2,
+            manifest: {
+              action: {
+                default_title: 'Action',
+                default_state: 'disabled',
+                default_area: 'navbar',
+              },
+            },
+          },
+        });
+
+        const { manifest: actual } = await generateManifest([], buildOutput);
+
+        expect(actual.browser_action).toEqual({
+          default_title: 'Action',
+          default_area: 'navbar',
+        });
       });
 
       it('should keep the `page_action` for MV2 when both `action` and `page_action` are defined', async () => {
@@ -723,6 +835,38 @@ describe('Manifest Utils', () => {
         expect((actual.browser_action as any).theme_icons).toEqual([
           { light: 'icon/16-light.png', dark: 'icon/16-dark.png', size: 16 },
         ]);
+      });
+
+      it('should attach theme_icons to browser_action in mv2 when the config has an `action`', async () => {
+        const popup = firefoxPopup();
+        const buildOutput = fakeBuildOutput({
+          publicAssets: [
+            { type: 'asset', fileName: 'icon/16-light.png' },
+            { type: 'asset', fileName: 'icon/16-dark.png' },
+          ],
+        });
+        setFakeWxt({
+          config: {
+            browser: 'firefox',
+            manifestVersion: 2,
+            outDir,
+            manifest: {
+              action: { default_area: 'navbar' },
+            },
+          },
+        });
+
+        const { manifest: actual } = await generateManifest(
+          [popup],
+          buildOutput,
+        );
+
+        expect(actual.browser_action).toMatchObject({
+          default_area: 'navbar',
+          theme_icons: [
+            { light: 'icon/16-light.png', dark: 'icon/16-dark.png', size: 16 },
+          ],
+        });
       });
 
       it('should support every naming pattern (suffix, prefix, with/without folder, with/without WxH)', async () => {

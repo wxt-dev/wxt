@@ -413,6 +413,24 @@ describe('CLI', () => {
       });
     });
 
+    it('should respect passing a custom mode', async () => {
+      mockArgv('prepare', '-m', 'development');
+      await importCli();
+
+      expect(prepareMock).toHaveBeenCalledWith({
+        mode: 'development',
+      });
+    });
+
+    it('should respect passing --mode', async () => {
+      mockArgv('prepare', '--mode', 'staging');
+      await importCli();
+
+      expect(prepareMock).toHaveBeenCalledWith({
+        mode: 'staging',
+      });
+    });
+
     it('should respect passing --debug', async () => {
       mockArgv('prepare', '--debug');
       await importCli();

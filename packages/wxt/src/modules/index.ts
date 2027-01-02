@@ -38,17 +38,21 @@ export function defineWxtModule<TOptions extends WxtModuleOptions>(
  * copy some files instead of bundling them.
  *
  * To extract entrypoint options from a JS/TS file, use
- * `wxt.builder.importEntrypoint` (see example).
+ * `wxt.builder.importEntrypoint` inside the `entrypoints:resolved` hook
+ * (calling it directly in `setup` runs before `config:resolved`, when the
+ * builder is not ready yet).
  *
  * @example
- *   export default defineWxtModule(async (wxt, options) => {
+ *   export default defineWxtModule((wxt, options) => {
  *     const entrypointPath = '/path/to/my-entrypoint.ts';
- *     addEntrypoint(wxt, {
- *       type: 'content-script',
- *       name: 'some-name',
- *       inputPath: entrypointPath,
- *       outputDir: wxt.config.outDir,
- *       options: await wxt.builder.importEntrypoint(entrypointPath),
+ *     wxt.hooks.hook('entrypoints:resolved', async (_, entrypoints) => {
+ *       entrypoints.push({
+ *         type: 'content-script',
+ *         name: 'some-name',
+ *         inputPath: entrypointPath,
+ *         outputDir: wxt.config.outDir,
+ *         options: await wxt.builder.importEntrypoint(entrypointPath),
+ *       });
  *     });
  *   });
  *
