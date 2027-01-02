@@ -29,22 +29,19 @@ export function createIntegratedUi<TMounted>(
     mounted = undefined;
   };
 
-  const mountFunctions = createMountFunctions(
-    {
-      mount,
-      remove,
-    },
-    options,
-  );
-
-  ctx.onInvalidated(mountFunctions.remove);
-
   return {
     get mounted() {
       return mounted;
     },
     wrapper,
-    ...mountFunctions,
+    ...createMountFunctions(
+      {
+        mount,
+        remove,
+      },
+      options,
+      ctx,
+    ),
   };
 }
 

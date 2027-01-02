@@ -894,6 +894,83 @@ describe('Content Script UIs', () => {
             ui.remove();
             expect(onStop).toHaveBeenCalledTimes(2);
           });
+
+          it('should remove the onInvalidated listener when removed and re-register on remount', async () => {
+            const onRemove = vi.fn();
+            ui = await createUiFunction(ctx, {
+              position: 'inline',
+              onMount,
+              onRemove,
+              page: name === 'iframe' ? '/page.html' : undefined,
+              name: 'test-component',
+            });
+
+            // Never mounted: invalidation should not invoke onRemove.
+            const unmountedCtx = new ContentScriptContext('test-unmounted');
+            const unmountedRemove = vi.fn();
+            await createUiFunction(unmountedCtx, {
+              position: 'inline',
+              onMount,
+              onRemove: unmountedRemove,
+              page: name === 'iframe' ? '/page.html' : undefined,
+              name: 'test-component',
+            });
+            unmountedCtx.notifyInvalidated();
+            expect(unmountedRemove).not.toHaveBeenCalled();
+
+            // Mounted then removed: invalidation should not invoke onRemove again.
+            ui.mount();
+            ui.remove();
+            expect(onRemove).toHaveBeenCalledTimes(1);
+            ctx.notifyInvalidated();
+            expect(onRemove).toHaveBeenCalledTimes(1);
+
+            // Remounted on a fresh context: invalidation should invoke onRemove.
+            const remountCtx = new ContentScriptContext('test-remount');
+            const remountRemove = vi.fn();
+            const remountUi = await createUiFunction(remountCtx, {
+              position: 'inline',
+              onMount,
+              onRemove: remountRemove,
+              page: name === 'iframe' ? '/page.html' : undefined,
+              name: 'test-component',
+            });
+            remountUi.mount();
+            remountUi.remove();
+            expect(remountRemove).toHaveBeenCalledTimes(1);
+            remountUi.mount();
+            remountCtx.notifyInvalidated();
+            expect(remountRemove).toHaveBeenCalledTimes(2);
+          });
+
+          it('should release the onInvalidated listener after autoMount once stops', async () => {
+            const dynamicEl = appendTestElement({ id: DYNAMIC_CHILD_ID });
+            const onRemove = vi.fn();
+            const onStop = vi.fn();
+            ui = await createUiFunction(ctx, {
+              position: 'inline',
+              onMount,
+              onRemove,
+              anchor: `#parent > #${DYNAMIC_CHILD_ID}`,
+              page: name === 'iframe' ? '/page.html' : undefined,
+              name: 'test-component',
+            });
+            ui.autoMount({ once: true, onStop });
+            await expect
+              .poll(() => document.querySelector(uiSelector))
+              .not.toBeNull();
+
+            dynamicEl.remove();
+            await expect
+              .poll(() => document.querySelector(uiSelector))
+              .toBeNull();
+            expect(onStop).toHaveBeenCalledTimes(1);
+            expect(onRemove).toHaveBeenCalledTimes(1);
+
+            ctx.notifyInvalidated();
+            expect(onStop).toHaveBeenCalledTimes(1);
+            expect(onRemove).toHaveBeenCalledTimes(1);
+          });
         });
       },
     );
