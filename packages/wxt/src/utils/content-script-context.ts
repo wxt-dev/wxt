@@ -48,6 +48,7 @@ export class ContentScriptContext implements AbortController {
 
   private id: string;
   private abortController: AbortController;
+  private listenerAbortController: AbortController;
   private locationWatcher = createLocationWatcher(this);
 
   constructor(
@@ -56,6 +57,7 @@ export class ContentScriptContext implements AbortController {
   ) {
     this.id = Math.random().toString(36).slice(2);
     this.abortController = new AbortController();
+    this.listenerAbortController = new AbortController();
 
     this.stopOldScripts();
     this.listenForNewerScripts();
@@ -66,6 +68,10 @@ export class ContentScriptContext implements AbortController {
   }
 
   abort(reason?: any): void {
+    // Abort listener signals before the public signal so listeners detach
+    // before ctx.onInvalidated() callbacks run, even if a listener on
+    // ctx.signal calls stopImmediatePropagation().
+    this.listenerAbortController.abort(reason);
     return this.abortController.abort(reason);
   }
 
@@ -223,19 +229,32 @@ export class ContentScriptContext implements AbortController {
     handler: (event: Event) => void,
     options?: AddEventListenerOptions,
   ): void {
-    if (type === 'wxt:locationchange') {
+    const isLocationChange = type === 'wxt:locationchange';
+    // Preserve lazy runtime.id invalidation before reading options getters.
+    if (isLocationChange && !this.isValid) return;
+
+    const { options: resolvedOptions, userSignal } =
+      snapshotAddEventListenerOptions(options);
+
+    if (this.signal.aborted || userSignal?.aborted) return;
+
+    if (isLocationChange) {
       // Start the location watcher when adding the event for the first time
-      if (this.isValid) this.locationWatcher.run();
+      this.locationWatcher.run();
     }
 
-    target.addEventListener?.(
-      type.startsWith('wxt:') ? getUniqueEventName(type) : type,
-      handler,
-      {
-        ...options,
-        signal: this.signal,
-      },
-    );
+    const eventType = type.startsWith('wxt:') ? getUniqueEventName(type) : type;
+    const signal =
+      userSignal === undefined ||
+      userSignal === null ||
+      userSignal === this.signal
+        ? this.signal
+        : combineAbortSignals(this.listenerAbortController.signal, userSignal);
+
+    target.addEventListener?.(eventType, handler, {
+      ...resolvedOptions,
+      signal,
+    });
   }
 
   /**
@@ -307,4 +326,53 @@ export class ContentScriptContext implements AbortController {
 
 export interface WxtWindowEventMap extends WindowEventMap {
   'wxt:locationchange': WxtLocationChangeEvent;
+}
+
+function snapshotAddEventListenerOptions(
+  options: AddEventListenerOptions | undefined,
+): { options?: AddEventListenerOptions; userSignal?: AbortSignal } {
+  if (
+    options === undefined ||
+    options === null ||
+    (typeof options !== 'object' && typeof options !== 'function')
+  ) {
+    return {};
+  }
+
+  // Spread own enumerable fields (including custom EventTarget options) once,
+  // then copy inherited or non-enumerable standard fields without re-reading.
+  const snapshot: AddEventListenerOptions = { ...options };
+  for (const key of ['capture', 'once', 'passive'] as const) {
+    if (!Object.prototype.hasOwnProperty.call(snapshot, key)) {
+      const value = options[key];
+      if (value !== undefined) snapshot[key] = value;
+    }
+  }
+  const userSignal = Object.prototype.hasOwnProperty.call(snapshot, 'signal')
+    ? snapshot.signal
+    : options.signal;
+
+  return { options: snapshot, userSignal };
+}
+
+function combineAbortSignals(
+  listenerSignal: AbortSignal,
+  userSignal: AbortSignal,
+): AbortSignal {
+  if (typeof AbortSignal.any === 'function') {
+    return AbortSignal.any([listenerSignal, userSignal]);
+  }
+
+  const controller = new AbortController();
+  const onListenerAbort = () => {
+    userSignal.removeEventListener('abort', onUserAbort);
+    controller.abort(listenerSignal.reason);
+  };
+  const onUserAbort = () => {
+    listenerSignal.removeEventListener('abort', onListenerAbort);
+    controller.abort(userSignal.reason);
+  };
+  listenerSignal.addEventListener('abort', onListenerAbort, { once: true });
+  userSignal.addEventListener('abort', onUserAbort, { once: true });
+  return controller.signal;
 }
