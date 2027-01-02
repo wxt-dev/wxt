@@ -1,6 +1,10 @@
 import type { Browser } from '@wxt-dev/browser';
 
-import type { ContentScriptEntrypoint, ResolvedConfig } from '../types';
+import type {
+  ContentScriptEntrypoint,
+  Entrypoint,
+  ResolvedConfig,
+} from '../types';
 import { getEntrypointBundlePath } from './entrypoint-utils';
 import type { ManifestContentScript } from './type-utils';
 
@@ -83,6 +87,14 @@ export function mapWxtOptionsToRegisteredContentScript(
     css,
     world: options.world,
   };
+}
+
+export function requiresDevManifestRegistration(entry: Entrypoint): boolean {
+  return (
+    entry.type === 'content-script' &&
+    entry.options.registration !== 'runtime' &&
+    entry.options.matchAboutBlank === true
+  );
 }
 
 export function getContentScriptJs(

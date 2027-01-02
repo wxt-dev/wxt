@@ -7,6 +7,7 @@ import { filterTruthy, toArray } from '../internal-utils/array-utils';
 import {
   getContentScriptJs,
   mapWxtOptionsToRegisteredContentScript,
+  requiresDevManifestRegistration,
 } from '../internal-utils/content-script-utils';
 import {
   getEntrypointBundlePath,
@@ -128,8 +129,18 @@ export function createFileReloader(server: WxtDevServer) {
         server.currentOutput = newOutput;
         await wxt.runner.reloadExtension?.();
 
+        const hasManifestContentScriptChange =
+          wxt.config.manifestVersion === 3 &&
+          changes.type !== 'no-change' &&
+          (changes.rebuildGroups.flat().some(requiresDevManifestRegistration) ||
+            rebuildGroups.flat().some(requiresDevManifestRegistration));
+
         // Perform reloads
-        if (hasNewEntrypoints || changes.type === 'extension-reload') {
+        if (
+          hasNewEntrypoints ||
+          changes.type === 'extension-reload' ||
+          hasManifestContentScriptChange
+        ) {
           server.reloadExtension();
           wxt.logger.success(`Reloaded extension`);
         } else if (changes.type === 'html-reload') {
@@ -261,6 +272,7 @@ export function reloadContentScripts(
 
       const entry = step.entrypoints;
       if (Array.isArray(entry) || entry.type !== 'content-script') return;
+      if (requiresDevManifestRegistration(entry)) return;
 
       const js = getContentScriptJs(wxt.config, entry);
       const cssMap = getContentScriptsCssMap(server.currentOutput, [entry]);
