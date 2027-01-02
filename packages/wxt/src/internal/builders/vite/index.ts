@@ -220,6 +220,7 @@ export class ViteBuilder implements WxtBuilder {
     config.plugins.push(
       wxtPlugins.devHtmlPrerender(this.config, server),
       wxtPlugins.devServerGlobals(this.config, server),
+      wxtPlugins.extensionProtocol(this.config),
       wxtPlugins.tsconfigPaths(this.config),
       wxtPlugins.noopBackground(),
       wxtPlugins.addRuntimeEnvEntries(this.config),

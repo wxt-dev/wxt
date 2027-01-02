@@ -6,6 +6,7 @@ export * from './define-import-meta';
 export * from './dev-html-prerender';
 export * from './dev-server-globals';
 export * from './extension-api-mock';
+export * from './extension-protocol';
 export * from './iife-anonymous';
 export * from './iife-footer';
 export * from './noop-background';
