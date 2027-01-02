@@ -62,7 +62,7 @@
     "rxjs": "^7.8.2",
     "tsdown": "catalog:",
     "tslib": "^2.8.1",
-    "typescript": "catalog:",
+    "typescript": "~6.0.3",
     "vite": "catalog:",
     "wxt": "workspace:*"
   },
