@@ -18,6 +18,8 @@ import type {
   WxtModuleSetup,
 } from '../types';
 
+export { formatImportPath } from '../internal-utils/path-utils';
+
 // Re-export to prevent TS2742 type errors
 export type { WxtModule };
 

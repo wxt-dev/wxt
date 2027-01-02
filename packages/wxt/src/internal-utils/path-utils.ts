@@ -1,4 +1,5 @@
 import systemPath from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import normalize from 'normalize-path';
 
@@ -8,6 +9,34 @@ import normalize from 'normalize-path';
  */
 export function normalizePath(path: string): string {
   return normalize(path);
+}
+
+/**
+ * Format a Windows or Unix path for a JavaScript import. Absolute paths become
+ * file URLs. Pass `true` to resolve relative paths from the working directory.
+ *
+ * @example
+ *   formatImportPath("src/it's here.ts"); // "./src/it%27s%20here.ts"
+ */
+export function formatImportPath(
+  filePath: string,
+  isAbsolute = systemPath.isAbsolute(filePath),
+): string {
+  if (isAbsolute) {
+    const windows = !filePath.startsWith('/') || filePath.startsWith('//');
+    return pathToFileURL(filePath, { windows }).href.replaceAll("'", '%27');
+  }
+
+  const specifier = normalizePath(filePath)
+    .split('/')
+    .map(encodeURIComponent)
+    .join('/')
+    .replaceAll("'", '%27');
+
+  if (specifier.startsWith('./') || specifier.startsWith('../')) {
+    return specifier;
+  }
+  return './' + specifier;
 }
 
 /**
