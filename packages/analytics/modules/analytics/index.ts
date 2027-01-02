@@ -1,6 +1,6 @@
 import 'wxt';
 import 'wxt/utils/define-app-config';
-import { relative, resolve } from 'node:path';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 import { normalizePath } from 'wxt';
 import {
@@ -31,6 +31,14 @@ export default defineWxtModule({
     const pluginModuleId = process.env.NPM
       ? '@wxt-dev/analytics/background-plugin'
       : resolve(wxt.config.modulesDir, 'analytics/background-plugin');
+    const clientPathFromSrc = relative(wxt.config.srcDir, clientModuleId);
+    const clientImport = process.env.NPM
+      ? clientModuleId
+      : clientPathFromSrc !== '..' &&
+          !clientPathFromSrc.startsWith(`..${sep}`) &&
+          !isAbsolute(clientPathFromSrc)
+        ? `@/${normalizePath(clientPathFromSrc)}`
+        : normalizePath(relative(wxtAnalyticsFolder, clientModuleId));
 
     // Add required permissions
     wxt.hook('build:manifestGenerated', (_, manifest) => {
@@ -41,11 +49,7 @@ export default defineWxtModule({
     });
 
     // Generate #analytics module
-    const wxtAnalyticsCode = `import { createAnalytics } from '${
-      process.env.NPM
-        ? clientModuleId
-        : normalizePath(relative(wxtAnalyticsFolder, clientModuleId))
-    }';
+    const wxtAnalyticsCode = `import { createAnalytics } from '${clientImport}';
 import { useAppConfig } from '#imports';
 
 export const analytics = createAnalytics(useAppConfig().analytics);

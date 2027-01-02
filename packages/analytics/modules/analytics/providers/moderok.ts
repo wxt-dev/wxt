@@ -106,7 +106,7 @@ function sendEvent(
         timestamp: event.timestamp,
         userId: event.userId,
         context: event.context,
-        ...(event.properties && Object.keys(event.properties).length > 0
+        ...(event.properties && Object.keys(event.properties).length
           ? { properties: event.properties }
           : {}),
       },
@@ -132,7 +132,7 @@ function cleanProperties(
   for (const [key, value] of Object.entries(raw)) {
     if (value != null) clean[key] = value;
   }
-  return Object.keys(clean).length > 0 ? clean : undefined;
+  return Object.keys(clean).length ? clean : undefined;
 }
 
 function utcDateStamp(): string {

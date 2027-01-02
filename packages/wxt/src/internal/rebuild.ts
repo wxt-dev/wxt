@@ -18,7 +18,6 @@ import { wxt } from './wxt';
  * 3. Generate the latest manifest for all entrypoints
  * 4. Write the new manifest to the file system
  *
- * @param config Internal config containing all the project information.
  * @param allEntrypoints List of entrypoints used to generate the types inside
  *   .wxt directory.
  * @param entrypointGroups The list of entrypoint groups to build.

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-import { normalizePath } from '../../src/internal-utils/path-utils';
+import { normalizePath } from '../../src';
 import { TestProject } from '../utils';
 
 describe('User Config', () => {
