@@ -105,6 +105,49 @@ export default defineContentScript({
 });
 ```
 
+## Custom Fonts
+
+When loading custom fonts (or other public assets) from CSS in content scripts or shared stylesheets, each browser uses a different extension URL protocol (`chrome-extension:`, `moz-extension:`, or `safari-web-extension:`), and `chrome-extension://__MSG_@@extension_id__` does not work in extension pages served from the dev server during `wxt dev`.
+
+To work across all browsers in both development and production, place your font files in `public/` and reference them with the `wxt-extension:` protocol:
+
+```css
+@font-face {
+  font-family: 'MyFont';
+  src: url('wxt-extension://__MSG_@@extension_id__/fonts/my-font.woff2')
+    format('woff2');
+}
+```
+
+If the font is used inside a content script, also expose it via `web_accessible_resources`:
+
+```ts [wxt.config.ts]
+export default defineConfig({
+  manifest: {
+    web_accessible_resources: [
+      {
+        resources: ['fonts/*'],
+        matches: ['*://*/*'],
+      },
+    ],
+  },
+});
+```
+
+WXT automatically handles `wxt-extension:` URLs in CSS:
+
+- **During builds**: Replaces `wxt-extension:` with the target browser's protocol:
+
+  | Browser                | Protocol                |
+  | ---------------------- | ----------------------- |
+  | Chrome, Edge, Chromium | `chrome-extension:`     |
+  | Firefox                | `moz-extension:`        |
+  | Safari                 | `safari-web-extension:` |
+
+- **During development**: Strips `wxt-extension://__MSG_@@extension_id__` in CSS served by the dev server so extension pages (such as popups and options pages) load fonts as absolute paths from the dev server, while keeping the target browser protocol in built content scripts.
+
+If you explicitly write `chrome-extension:`, `moz-extension:`, or `safari-web-extension:`, WXT leaves the protocol as-is.
+
 ## WASM
 
 How a `.wasm` file is loaded varies greatly between packages, but most follow a basic setup: Use a JS API to load and execute the `.wasm` file.
