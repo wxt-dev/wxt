@@ -121,6 +121,12 @@ const PARSERS: Record<MessageFormat, (text: string) => MessagesObject> = {
   TOML: parseTOML,
 };
 
+/**
+ * Characters allowed in a messages.json message name. See
+ * https://developer.chrome.com/docs/extensions/how-to/ui/localization-message-formats#name
+ */
+const VALID_MESSAGE_NAME = /^[A-Za-z0-9_@]+$/;
+
 const ALLOWED_CHROME_MESSAGE_KEYS: Set<string> = new Set<keyof ChromeMessage>([
   'description',
   'message',
@@ -286,11 +292,35 @@ export async function generateTypeFile(
 export function generateChromeMessages(
   messages: ParsedMessage[],
 ): Record<string, ChromeMessage> {
+  // The key each messages.json name came from, to report collisions
+  const sources = new Map<string, string>();
+
   return messages.reduce<Record<string, ChromeMessage>>((acc, message) => {
     // Use _ for deep keys in _locales/.../messages.json
     const key = message.key.join('_');
     // Don't output predefined messages
-    if (PREDEFINED_MESSAGES[key]) return acc;
+    if (Object.hasOwn(PREDEFINED_MESSAGES, key)) return acc;
+
+    const source = message.key.join('.');
+    if (!VALID_MESSAGE_NAME.test(key)) {
+      throw Error(
+        `"${source}" is not a valid message name. Browsers only allow A-Z, a-z, 0-9, _ and @ in message names.`,
+      );
+    }
+    if (key.startsWith('@@')) {
+      throw Error(
+        `"${source}" is not a valid message name. Names starting with "@@" are reserved for the browser's predefined messages.`,
+      );
+    }
+    // Browsers look up message names without regard to case
+    const lowerKey = key.toLowerCase();
+    const existing = sources.get(lowerKey);
+    if (existing != null) {
+      throw Error(
+        `"${existing}" and "${source}" both become the message name "${key}". Message names use "_" for nesting and ignore case, so rename one of them.`,
+      );
+    }
+    sources.set(lowerKey, source);
 
     switch (message.type) {
       case 'chrome':
