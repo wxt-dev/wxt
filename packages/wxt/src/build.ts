@@ -1,5 +1,5 @@
 import { internalBuild } from './internal/internal-build';
-import { registerWxt } from './internal/wxt';
+import { registerWxt } from './internal/register-wxt';
 import type { BuildOutput, InlineConfig } from './types';
 
 /**

@@ -11,7 +11,8 @@ import { safeFilename } from './internal-utils/string-utils';
 import { formatDuration } from './internal-utils/time-utils';
 import { internalBuild } from './internal/internal-build';
 import { getPackageJson } from './internal/package';
-import { registerWxt, wxt } from './internal/wxt';
+import { registerWxt } from './internal/register-wxt';
+import { wxt } from './internal/wxt';
 import type { InlineConfig } from './types';
 
 /**

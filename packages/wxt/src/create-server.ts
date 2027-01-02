@@ -8,15 +8,15 @@ import {
 import { internalBuild } from './internal/internal-build';
 import { createKeyboardShortcuts } from './internal/keyboard-shortcuts';
 import {
-  isBabelSyntaxError,
-  logBabelSyntaxError,
-} from './internal/syntax-errors';
-import {
   deinitWxtModules,
   initWxtModules,
   registerWxt,
-  wxt,
-} from './internal/wxt';
+} from './internal/register-wxt';
+import {
+  isBabelSyntaxError,
+  logBabelSyntaxError,
+} from './internal/syntax-errors';
+import { wxt } from './internal/wxt';
 import type { InlineConfig, ServerInfo, WxtDevServer } from './types';
 
 /**

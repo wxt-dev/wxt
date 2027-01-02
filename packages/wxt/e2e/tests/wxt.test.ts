@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { registerWxt, wxt } from '../../src/internal/wxt';
+import { registerWxt } from '../../src/internal/register-wxt';
+import { wxt } from '../../src/internal/wxt';
 import { TestProject, occupyPort } from '../utils';
 
 describe('WXT Global', () => {

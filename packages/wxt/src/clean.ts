@@ -4,7 +4,8 @@ import { styleText } from 'node:util';
 
 import { glob } from 'tinyglobby';
 
-import { registerWxt, wxt } from './internal/wxt';
+import { registerWxt } from './internal/register-wxt';
+import { wxt } from './internal/wxt';
 import type { InlineConfig } from './types';
 
 /**
