@@ -1,3 +1,4 @@
+import { levels } from '@suveshmoza/zlog/cli';
 import cac from 'cac';
 
 import { build, clean, createServer, initialize, prepare, zip } from '../index';
@@ -12,7 +13,7 @@ const cli = cac('wxt');
 cli.option('--debug', 'enable debug mode');
 cli.option(
   '--level <level>',
-  'specify log level ("silent" | "fatal" | "error" | "warn" | "log" | "info" | "success" | "fail" | "ready" | "start" | "box" | "debug" | "trace" | "verbose")',
+  `specify log level ("${Object.keys(levels).join('" | "')}")`,
 );
 
 // DEV

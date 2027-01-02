@@ -28,8 +28,6 @@ Set Shell "bash"
 
 # Terminal prompt. It looks like "● command ..."
 Env PS1 "\e[0;32m●\e[0m "
-# Ensure enough columns for consola's fancy reporter to right-align timestamps (#2461)
-Env COLUMNS "100"
 # Suppress Nodejs deprecation warnings 
 Env NODE_NO_WARNINGS "1"
 
@@ -41,8 +39,8 @@ Hide
 # Create a temporary folder for demo
 Type 'mkdir packages/wxt/init-demo' Enter
 Type 'cd packages/wxt/init-demo' Enter
-# Unset CI variables inherited from the GitHub Actions runner so consola
-# picks its fancy reporter instead of the basic one (#2461)
+# Unset CI variables inherited from the GitHub Actions runner to enable
+# terminal formatting (#2461)
 Type 'unset CI GITHUB_ACTIONS' Enter
 Type 'clear' Enter
 Show

@@ -1,4 +1,4 @@
-import { LogLevels } from 'consola';
+import { levels } from '@suveshmoza/zlog/cli';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -80,9 +80,9 @@ describe('createWxtLogger', () => {
 
       expect(logger.level).toBe(inner.level);
 
-      logger.level = LogLevels.debug;
+      logger.level = levels.debug;
 
-      expect(inner.level).toBe(LogLevels.debug);
+      expect(inner.level).toBe(levels.debug);
     });
   });
 });
