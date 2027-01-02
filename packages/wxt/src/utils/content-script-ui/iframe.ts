@@ -35,7 +35,11 @@ export function createIframeUi<TMounted>(
     mounted = undefined;
   };
 
-  const mountFunctions = createMountFunctions({ mount, remove }, options);
+  const mountFunctions = createMountFunctions(
+    { mount, remove },
+    options,
+    wrapper,
+  );
 
   ctx.onInvalidated(mountFunctions.remove);
 
