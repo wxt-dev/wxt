@@ -30,6 +30,14 @@ jobs:
             exit 1
           fi
 
+      - name: Cache CSpell
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/cspell
+          key: ${{ runner.os }}-cspell-${{ hashFiles('bun.lock', 'cspell.yml') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-cspell-${{ hashFiles('bun.lock', 'cspell.yml') }}-
+
       - name: Basic Checks
         run: bun run check
 
