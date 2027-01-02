@@ -19,7 +19,10 @@ export function createKeyboardShortcuts(
   const handleInput = (line: string) => {
     // Only handle our specific command
     if (line.trim() === 'o') {
-      server.restartBrowser();
+      // `restartBrowser` is typed as returning void, so wrap it to catch errors
+      Promise.resolve(server.restartBrowser()).catch((error) =>
+        wxt.logger.error(error),
+      );
     }
   };
 
@@ -38,7 +41,8 @@ export function createKeyboardShortcuts(
     },
 
     stop() {
-      rl?.removeListener('line', handleInput);
+      rl?.close();
+      rl = undefined;
     },
 
     printHelp(flags) {
