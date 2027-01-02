@@ -258,25 +258,31 @@ function createStorage(): WxtStorage {
     },
 
     setItems: async (items) => {
-      const areaToKeyValueMap: Partial<
-        Record<StorageArea, Array<{ key: string; value: any }>>
-      > = {};
+      const areaToKeyValueMap = new Map<StorageArea, Map<string, any>>();
       items.forEach((item) => {
         const { driverArea, driverKey } = resolveKey(
           'key' in item ? item.key : item.item.key,
         );
-        areaToKeyValueMap[driverArea] ??= [];
-        areaToKeyValueMap[driverArea].push({
-          key: driverKey,
-          value: item.value,
-        });
+        const values = areaToKeyValueMap.get(driverArea) ?? new Map();
+        values.set(driverKey, item.value);
+        areaToKeyValueMap.set(driverArea, values);
       });
 
       await Promise.all(
-        Object.entries(areaToKeyValueMap).map(async ([driverArea, values]) => {
-          const driver = getDriver(driverArea as StorageArea);
-          await driver.setItems(values);
-        }),
+        Array.from(areaToKeyValueMap.entries()).map(
+          async ([driverArea, values]) => {
+            const driver = getDriver(driverArea);
+            const writes: Array<{ key: string; value: any }> = [];
+            const removals: string[] = [];
+            // Partition after deduplicating so the last operation for a key wins.
+            for (const [key, value] of values) {
+              if (value == null) removals.push(key);
+              else writes.push({ key, value });
+            }
+            if (writes.length) await driver.setItems(writes);
+            if (removals.length) await driver.removeItems(removals);
+          },
+        ),
       );
     },
 
